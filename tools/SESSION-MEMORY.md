@@ -655,3 +655,26 @@ mémoire. Le tampon est maintenant aussi écrit dans un dossier privé.
   test réel `student_call` → `omnivox_status` et `moodle_status` refusé quand
   Moodle est désactivé. Binaire installé mis à jour (sauvegardes
   `student-mcp.bak-*`).
+
+## 21. Catalogue stable : garder les outils des services configurés (29 novembre 2026)
+
+- Préférence utilisateur : voir tous les outils sur Grok et laisser Grok choisir.
+  Le changement de `tools/list` après activation/désactivation d'un compte est
+  plus gênant que la présence d'outils temporairement inutilisables.
+- `tool_definitions` inclut maintenant les outils de tout service **configuré**,
+  même si son compte est désactivé. Désactiver Moodle ne fait donc plus
+  disparaître `moodle_*` de `tools/list` : la surface reste stable pour les
+  clients qui cachent le catalogue.
+- Les appels restent sûrs : `student_status` et les enums `account_id`
+  n'exposent que les comptes activés ; un outil Moodle appelé pendant que
+  Moodle est désactivé retourne « The moodle service is disabled. Re-enable it
+  in the student-mcp window. »
+- Configuration actuelle : 75 outils exposés (26 Moodle + 47 Omnivox +
+  `student_status` + `student_call`), alors que seul Omnivox est activé. Grok
+  peut choisir ; les outils Moodle échouent proprement tant que Moodle reste
+  désactivé. `student_call` reste le filet de sécurité pour les anciens caches.
+- Coût : catalogue plus gros et tokens `tools/list` plus élevés ; c'est le
+  compromis accepté pour éviter le bug d'affichage/reconnexion de Grok.
+- Vérifications : `cargo test --offline` — 320 tests lib + 3 CLI réussis,
+  13 ignorés ; Clippy propre ; binaire installé mis à jour (sauvegarde
+  `student-mcp.bak-*`).

@@ -27,7 +27,7 @@ clients over cosmetic renames.
 | Rule | Detail |
 |------|--------|
 | Case | `snake_case` only |
-| Multi-account | Every platform tool accepts `account_id` (injected centrally). Optional when that platform has one enabled account. Required, with an `enum` of ids and names in the description, when several accounts are enabled. Disabled accounts are omitted from `tools/list`, `initialize` instructions and `student_status`. |
+| Multi-account | Every platform tool accepts `account_id` (injected centrally). Optional when that platform has one enabled account. Required, with an `enum` of ids and names in the description, when several accounts are enabled. Disabled accounts are omitted from `account_id` enums, `initialize` instructions and `student_status`. Their service's tools may stay in `tools/list` so toggling an account does not change the client catalogue; calls return an explicit disabled-service error. |
 | Course filter | Singular `courseid` / `course_id` for one course; plural `courseids` for lists |
 | IDs | Positive integers when the platform uses numeric IDs; strings when the platform does (Omnivox `course_id` like `2434K5EM.1011`) |
 | Limits | Always bound (`minimum` / `maximum`); clamp server-side too |

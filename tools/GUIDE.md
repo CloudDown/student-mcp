@@ -163,11 +163,13 @@ API 1.82.
 
 Saved accounts have check, reconnect and disconnect actions. The switch beside
 each name enables that account for assistants without deleting the login; a
-disabled account is omitted from `student_status` and from platform tools.
-Several accounts may share one platform and one MCP link. When more than one
-account of a platform is enabled, those tools require `account_id` (`enum` of
-the live ids). `initialize` instructions list the enabled accounts (name,
-platform, host, id). Connected services expose their full tool list. Write
+disabled account is omitted from `student_status` and from `account_id` enums.
+Its platform tools may stay in `tools/list` so toggling an account does not
+change the client catalogue, but calls return an explicit disabled-service
+error. Several accounts may share one platform and one MCP link. When more than
+one account of a platform is enabled, those tools require `account_id` (`enum`
+of the live ids). `initialize` instructions list the enabled accounts (name,
+platform, host, id). Configured services expose their full tool list. Write
 tools keep `readOnlyHint: false` and `destructiveHint: true` so Claude or
 ChatGPT can ask before changing school data. Older `tools.advanced` /
 `tools.allow_changes` / `allow_write` fields are ignored on load and omitted on
