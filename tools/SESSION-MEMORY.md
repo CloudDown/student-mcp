@@ -707,3 +707,29 @@ mémoire. Le tampon est maintenant aussi écrit dans un dossier privé.
 - Vérifications : `cargo test --offline` — 325 tests lib + 3 CLI réussis,
   13 ignorés ; `cargo clippy --offline --all-targets -- -D warnings` propre.
   Binaire installé à mettre à jour pour le client MCP.
+
+## 23. Captures d'écran de preuve (29 novembre 2026)
+
+- `student_screenshot` est un outil partagé aux quatre services. Il renvoie un
+  bloc image PNG et un texte de contexte ; aucune action scolaire n'est faite.
+- Paramètres : `service`, `page` optionnelle, `selector` optionnel,
+  `full_page` optionnel, `account_id` optionnel. Sans `selector`, il choisit la
+  zone principale ; avec `selector`, il recadre cet élément.
+- Omnivox : une route SPA (`#!NotesFinales.Default`, `LeaEtudiant.DocumentsListe`,
+  etc.) est ouverte via le routeur officiel `NaviguerPage`, pas par une simple
+  ancre qui ne déclenche pas la vue. Testé sur l'accueil et la page Notes
+  finales : image reçue avec `type=image`.
+- Pas de liste blanche de pages ni de confirmation supplémentaire, mais deux
+  limites techniques sont conservées : la page doit rester sur l'origine du
+  compte, et les pages de connexion/MFA sont refusées. Sans cela, l'outil
+  pourrait exposer des identifiants ou naviguer vers un site arbitraire.
+- Une capture peut contenir des notes, messages, nom ou dossier : aucune image
+  n'est écrite dans les logs, le dépôt ou un dossier persistant ; le client et
+  l'utilisateur décident de la partager. L'outil exige un profil navigateur
+  (`Connect with browser`), pas seulement un jeton API.
+- Benchmark Omnivox : un cas supplémentaire capture la page Notes finales et
+  vérifie la présence du bloc image. Résultat : **69 PASS, 0 FAIL, 0 SKIP —
+  100 %**, 266,5 s, médiane 3,68 s, 181 840 tokens.
+- Vérifications : `cargo test --offline` — 327 tests lib + 3 CLI réussis,
+  13 ignorés ; Clippy propre ; test réel Omnivox accueil + Notes finales.
+  Binaire installé mis à jour ; commit à pousser.

@@ -1,6 +1,7 @@
 use crate::catalog::Catalog;
 use crate::config::{Settings, VERSION};
 use crate::moodle::{request_mobile_token, MoodleClient};
+use base64::Engine;
 use serde_json::{json, Value};
 
 pub type ToolResult = Result<Value, String>;
@@ -157,7 +158,11 @@ pub fn service_tool_definitions(service: &str) -> Option<Vec<Value>> {
     Some(
         definitions_for_services(moodle, omnivox, brightspace, canvas)
             .into_iter()
-            .filter(|tool| tool["name"] != "student_status" && tool["name"] != "student_call")
+            .filter(|tool| {
+                tool["name"] != "student_status"
+                    && tool["name"] != "student_call"
+                    && tool["name"] != "student_screenshot"
+            })
             .collect(),
     )
 }
@@ -183,6 +188,22 @@ fn definitions_for_services(
                     "service": {"type": "string", "enum": ["moodle", "omnivox", "brightspace", "canvas"], "description": "School service that owns the tool."},
                     "tool": {"type": "string", "description": "Exact read-only tool name, e.g. omnivox_mio_search. Omit to list the available read-only tools for this service."},
                     "args": {"type": "object", "description": "Arguments for the named tool. Must be an object."},
+                    "account_id": {"type": "string", "description": "Account ID from student_status when several accounts are enabled."}
+                },
+                "required": ["service"]
+            },
+            "annotations": { "readOnlyHint": true }
+        }),
+        json!({
+            "name": "student_screenshot",
+            "description": "Take a screenshot of the authenticated school interface for visual proof. Returns an image block. It performs no school action. Same-origin pages only, and sign-in/MFA pages are refused. By default it crops the main content; selector overrides the crop. Screenshots may contain personal data: take one only when the student asks for visual proof.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "service": {"type": "string", "enum": ["moodle", "omnivox", "brightspace", "canvas"], "description": "School service to capture."},
+                    "page": {"type": "string", "description": "Same-origin path or URL. Omnivox also accepts a SPA route such as #!NotesFinales.Default. Omit for the account home page."},
+                    "selector": {"type": "string", "description": "CSS selector for the area to crop. Omit to auto-detect the main content."},
+                    "full_page": {"type": "boolean", "description": "Capture the whole scrollable page instead of the main-content crop."},
                     "account_id": {"type": "string", "description": "Account ID from student_status when several accounts are enabled."}
                 },
                 "required": ["service"]
@@ -446,6 +467,9 @@ pub fn dispatch_tool(settings: &Settings, name: &str, args: &Value) -> Value {
 fn dispatch_tool_inner(settings: &Settings, name: &str, args: &Value) -> Value {
     if name == "student_call" {
         return student_call(settings, args);
+    }
+    if name == "student_screenshot" {
+        return student_screenshot(settings, args);
     }
     let service = tool_service(name);
     let mut selected = None;
@@ -1047,6 +1071,127 @@ fn optional_i64_list(value: Option<&Value>) -> Result<Option<Vec<i64>>, String> 
         ids.push(id);
     }
     Ok(Some(ids))
+}
+
+fn student_screenshot(settings: &Settings, args: &Value) -> Value {
+    let service = match args.get("service").and_then(Value::as_str) {
+        Some(service @ ("moodle" | "omnivox" | "brightspace" | "canvas")) => service,
+        _ => return tool_error("Provide service as moodle, omnivox, brightspace or canvas."),
+    };
+    let accounts = settings.account_list(service);
+    let enabled = settings.enabled_account_list(service);
+    if enabled.is_empty() {
+        return tool_error(if accounts.is_empty() {
+            "Screenshot needs a connected service."
+        } else {
+            "This service is disabled. Re-enable it in the student-mcp window."
+        });
+    }
+    let requested = args.get("account_id").and_then(Value::as_str);
+    let id = match (requested, enabled.len()) {
+        (Some(id), _) if enabled.iter().any(|(known, _)| known == id) => id.to_string(),
+        (Some(id), _) if accounts.iter().any(|(known, _)| known == id) => {
+            return tool_error("This account is disabled. Re-enable it in the student-mcp window.")
+        }
+        (Some(_), _) => {
+            return tool_error(
+                "Unknown account_id for this platform. Call student_status to list accounts.",
+            )
+        }
+        (None, 1) => enabled[0].0.clone(),
+        (None, _) => {
+            return tool_error(
+                "Several accounts are connected. Call student_status and provide account_id.",
+            )
+        }
+    };
+    let page = args
+        .get("page")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if page.is_some_and(|value| value.len() > 2048 || value.chars().any(char::is_control)) {
+        return tool_error(
+            "Provide page as a same-origin path or URL, without control characters.",
+        );
+    }
+    let selector = args
+        .get("selector")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if selector.is_some_and(|value| value.len() > 500 || value.chars().any(char::is_control)) {
+        return tool_error("Provide selector as a CSS selector, without control characters.");
+    }
+    let full_page = match args.get("full_page") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(value)) => *value,
+        Some(_) => return tool_error("Provide full_page as a boolean."),
+    };
+    let scoped = settings.for_account(service, &id);
+    let (kind, origin, token) = match service {
+        "moodle" => match scoped.moodle() {
+            Some(config) => ("moodle", config.base_url, config.token),
+            None => return tool_error("Moodle is not configured."),
+        },
+        "omnivox" => match scoped.omnivox() {
+            Some(config) => ("omnivox", config.base_url, config.token),
+            None => return tool_error("Omnivox is not configured."),
+        },
+        "brightspace" => match scoped.brightspace() {
+            Some(config) => ("brightspace", config.base_url, config.token),
+            None => return tool_error("Brightspace is not configured."),
+        },
+        "canvas" => match scoped.canvas() {
+            Some(config) => ("canvas", config.base_url, config.token),
+            None => return tool_error("Canvas is not configured."),
+        },
+        _ => return tool_error("Unknown service."),
+    };
+    if !crate::browser::is_profile(&token) {
+        return tool_error("Screenshot needs Connect with browser for this account; an API token or cookie session cannot render the web interface.");
+    }
+    let connection = crate::browser::Connection::new(kind, &origin, &token);
+    match connection.screenshot(page, selector, full_page) {
+        Ok(shot) => {
+            let display = url::Url::parse(&shot.page)
+                .map(|url| {
+                    format!(
+                        "{}://{}{}{}",
+                        url.scheme(),
+                        url.host_str().unwrap_or(""),
+                        url.path(),
+                        url.fragment()
+                            .map(|fragment| format!("#{fragment}"))
+                            .unwrap_or_default()
+                    )
+                })
+                .unwrap_or_else(|_| "page".into());
+            let crop = shot.selector.as_deref().unwrap_or("auto main content");
+            let text = format!(
+                "Screenshot of {service} ({display}), {crop}, {}x{}. It may contain personal school data; share it only when the student asked. No school action was performed.",
+                shot.width, shot.height
+            );
+            let image = base64::engine::general_purpose::STANDARD.encode(&shot.png);
+            json!({
+                "content": [
+                    {"type": "text", "text": text},
+                    {"type": "image", "data": image, "mimeType": "image/png"}
+                ],
+                "structuredContent": {
+                    "service": service,
+                    "page": display,
+                    "selector": shot.selector,
+                    "width": shot.width,
+                    "height": shot.height,
+                    "bytes": shot.png.len(),
+                    "readOnly": true
+                },
+                "isError": false
+            })
+        }
+        Err(message) => tool_error(&message),
+    }
 }
 
 fn student_call(settings: &Settings, args: &Value) -> Value {
@@ -1696,6 +1841,44 @@ mod protocol_tests {
     }
 
     #[test]
+    fn student_screenshot_is_read_only_and_requires_a_browser_profile() {
+        let settings = Settings {
+            moodle: Some(MoodleSettings {
+                url: Some("https://moodle.example.org".into()),
+                token: Some("api-token".into()),
+                allow_write: Some(false),
+            }),
+            ..Default::default()
+        };
+        let tools = tool_definitions(&settings);
+        let screenshot = tools
+            .iter()
+            .find(|tool| tool["name"] == "student_screenshot")
+            .unwrap();
+        assert_eq!(screenshot["annotations"]["readOnlyHint"], true);
+        assert_eq!(
+            screenshot["inputSchema"]["properties"]["service"]["enum"],
+            json!(["moodle", "omnivox", "brightspace", "canvas"])
+        );
+        let result = dispatch_tool(
+            &settings,
+            "student_screenshot",
+            &json!({"service":"moodle"}),
+        );
+        assert_eq!(result["isError"], true);
+        assert!(result["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Connect with browser"));
+        let missing = dispatch_tool(
+            &Settings::default(),
+            "student_screenshot",
+            &json!({"service":"moodle"}),
+        );
+        assert_eq!(missing["isError"], true);
+    }
+
+    #[test]
     fn student_call_lists_and_routes_read_only_tools() {
         let settings = Settings {
             omnivox: Some(crate::config::OmnivoxSettings {
@@ -2163,7 +2346,7 @@ mod protocol_tests {
             }
         }
         assert!(service_tool_definitions("unknown").is_none());
-        assert_eq!(tool_definitions(&Settings::default()).len(), 2);
+        assert_eq!(tool_definitions(&Settings::default()).len(), 3);
     }
 
     #[test]
@@ -2208,7 +2391,7 @@ mod protocol_tests {
             assert!(names.iter().any(|name| name == extra), "missing {extra}");
         }
         assert_eq!(
-            &tool_definitions(&settings)[2..],
+            &tool_definitions(&settings)[3..],
             service_tool_definitions("moodle").unwrap()
         );
     }
@@ -2227,10 +2410,11 @@ mod protocol_tests {
         let tools = tool_definitions(&settings);
         assert_eq!(
             tools.len(),
-            2 + service_tool_definitions("moodle").unwrap().len()
+            3 + service_tool_definitions("moodle").unwrap().len()
         );
         assert_eq!(tools[0]["name"], "student_status");
         assert_eq!(tools[1]["name"], "student_call");
+        assert_eq!(tools[2]["name"], "student_screenshot");
         assert!(tools.iter().any(|tool| tool["name"] == "moodle_status"));
         let status = student_status(&settings).unwrap();
         assert_eq!(status["services"], json!([]));

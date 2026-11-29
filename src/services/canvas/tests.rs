@@ -360,7 +360,11 @@ fn new_tools_use_shared_account_selection_and_catalogue() {
     let catalogue = crate::mcp::service_tool_definitions("canvas").unwrap();
     let published: Vec<_> = crate::mcp::tool_definitions(&settings)
         .into_iter()
-        .filter(|t| t["name"] != "student_status" && t["name"] != "student_call")
+        .filter(|t| {
+            t["name"] != "student_status"
+                && t["name"] != "student_call"
+                && t["name"] != "student_screenshot"
+        })
         .collect();
     let names = |tools: &[Value]| {
         tools

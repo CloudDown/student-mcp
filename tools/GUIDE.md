@@ -406,6 +406,10 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   accounts. `student_call` is always advertised as a stable read-only gateway:
   pass `service` + `tool` (+ `args`), or omit `tool` to list that service's
   read-only tools. It never calls a write-capable tool.
+- `student_screenshot` captures the authenticated interface as an image for
+  visual proof. It stays on the account origin, refuses sign-in/MFA pages,
+  crops the main content by default and stores nothing. It needs a browser
+  profile (**Connect with browser**), not just an API token.
 - Tool naming, parameters, annotations and result shape follow
   [MCP tool conventions](MCP-CONVENTIONS.md). Restart student-mcp after upgrades
   so assistants reload the live `tools/list` catalogue.

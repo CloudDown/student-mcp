@@ -425,6 +425,14 @@ pub struct Reply {
     pub bytes: Vec<u8>,
 }
 
+pub struct Screenshot {
+    pub png: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+    pub page: String,
+    pub selector: Option<String>,
+}
+
 impl Reply {
     pub fn json(self) -> Result<Value, String> {
         if !(200..300).contains(&self.status) {
@@ -498,6 +506,17 @@ impl Connection {
             return Err("Final grades are only available for Omnivox.".into());
         }
         self.with_browser(|browser| browser.omnivox_notes())
+    }
+
+    /// Capture the authenticated interface. Same-origin only; sign-in and MFA
+    /// pages are refused so a screenshot cannot expose credentials.
+    pub fn screenshot(
+        &self,
+        page: Option<&str>,
+        selector: Option<&str>,
+        full_page: bool,
+    ) -> Result<Screenshot, String> {
+        self.with_browser(|browser| browser.screenshot(page, selector, full_page))
     }
 
     fn with_browser<T>(
@@ -1210,6 +1229,190 @@ impl Browser {
         Ok(html.to_string())
     }
 
+    fn omnivox_route(page: Option<&str>) -> Option<String> {
+        let raw = page?.trim();
+        let route = if let Some((_, rest)) = raw.split_once("#!") {
+            rest
+        } else if let Some(rest) = raw.strip_prefix("#!") {
+            rest
+        } else if !raw.starts_with('/') && !raw.starts_with("http") && raw.contains('.') {
+            raw
+        } else {
+            return None;
+        };
+        if route.is_empty()
+            || route.len() > 500
+            || route
+                .chars()
+                .any(|character| character.is_control() || character.is_whitespace())
+        {
+            return None;
+        }
+        Some(route.to_string())
+    }
+
+    fn resolve_screenshot_url(&self, page: Option<&str>) -> Result<url::Url, String> {
+        let origin = url::Url::parse(&self.profile.origin)
+            .map_err(|_| "Invalid account origin.".to_string())?;
+        let raw = page
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(&self.profile.home);
+        let url = if raw.starts_with("http://") || raw.starts_with("https://") {
+            url::Url::parse(raw).map_err(|_| "Invalid screenshot address.".to_string())?
+        } else {
+            let path = if raw.starts_with('#') {
+                if self.profile.service == "omnivox" {
+                    format!("/Mobl/{raw}")
+                } else {
+                    format!("/{raw}")
+                }
+            } else if raw.starts_with('/') {
+                raw.to_string()
+            } else if self.profile.service == "omnivox" && !raw.contains('/') {
+                format!("/Mobl/#!{raw}")
+            } else {
+                format!("/{raw}")
+            };
+            origin
+                .join(&path)
+                .map_err(|_| "Invalid screenshot path.".to_string())?
+        };
+        if url.origin() != origin.origin() {
+            return Err("Screenshots are restricted to the connected account origin.".into());
+        }
+        if !url.username().is_empty() || url.password().is_some() {
+            return Err("Screenshot addresses cannot contain credentials.".into());
+        }
+        Ok(url)
+    }
+
+    fn screenshot(
+        &mut self,
+        page: Option<&str>,
+        selector: Option<&str>,
+        full_page: bool,
+    ) -> Result<Screenshot, String> {
+        let url = self.resolve_screenshot_url(page)?;
+        let route = if self.profile.service == "omnivox" {
+            Self::omnivox_route(page)
+        } else {
+            None
+        };
+        if let Some(route) = route {
+            let route = serde_json::to_string(&route).unwrap_or_else(|_| "null".into());
+            let navigated = self.evaluate(format!(
+                "(()=>{{try{{Skytech.Commun.Controller.ControllerWorker.NaviguerPage({route});return true}}catch{{return false}}}})()"
+            ))?;
+            if navigated != Value::Bool(true) {
+                self.call("Page.navigate", json!({"url":url.as_str()}))?;
+            }
+        } else {
+            self.call("Page.navigate", json!({"url":url.as_str()}))?;
+        }
+        let _ = self.evaluate(
+            "new Promise(resolve=>{if(document.readyState==='complete')resolve(true);else{window.addEventListener('load',()=>resolve(true),{once:true});setTimeout(()=>resolve(false),15000)}})".into(),
+        )?;
+        std::thread::sleep(Duration::from_millis(1500));
+        if let Some(selector) = selector {
+            let selector = serde_json::to_string(selector).unwrap_or_else(|_| "null".into());
+            let _ = self.evaluate(format!(
+                "new Promise(resolve=>{{const start=Date.now();const tick=()=>{{if(document.querySelector({selector}))resolve(true);else if(Date.now()-start>8000)resolve(false);else setTimeout(tick,200)}};tick()}})"
+            ))?;
+        }
+        let href = self.evaluate("location.href".into())?;
+        let href = href
+            .as_str()
+            .ok_or("The browser did not return a page address.")?;
+        let current = url::Url::parse(href).map_err(|_| "Invalid browser address.".to_string())?;
+        let origin = url::Url::parse(&self.profile.origin)
+            .map_err(|_| "Invalid account origin.".to_string())?;
+        if current.origin() != origin.origin() {
+            return Err("Screenshot navigation left the connected account origin.".into());
+        }
+        let path = current.path().to_ascii_lowercase();
+        if [
+            "login",
+            "mfa",
+            "password",
+            "signin",
+            "auth/",
+            "verification",
+        ]
+        .iter()
+        .any(|marker| path.contains(marker))
+        {
+            return Err("Refusing to screenshot a sign-in or verification page.".into());
+        }
+        let selector_json = serde_json::to_string(&selector).unwrap_or_else(|_| "null".into());
+        let script = format!(
+            r#"(function(){{
+                const selector={selector_json};
+                const fullPage={full_page};
+                if(fullPage){{
+                    const root=document.documentElement;
+                    return {{x:0,y:0,width:Math.max(1,root.scrollWidth),height:Math.max(1,root.scrollHeight)}};
+                }}
+                const candidates=selector?[selector]:['#region-main','main','[role="main"]','#content','#main','.d2l-page-main','#viewSlider','#NotesFinalesDefault','#LeaDocumentsListe','#MioDefault','#DocMessageCollegeDefault','#CollegeDefault'];
+                let element=null;
+                for(const candidate of candidates){{
+                    const found=document.querySelector(candidate);
+                    if(!found)continue;
+                    const measured=found.getBoundingClientRect();
+                    if(measured.width>=320&&measured.height>=160){{element=found;break;}}
+                }}
+                if(selector&&!element)return {{error:'selector'}};
+                if(!element)element=document.body;
+                if(!element)return {{error:'page'}};
+                if(selector)element.scrollIntoView({{block:'start',inline:'nearest'}});
+                const rect=element.getBoundingClientRect();
+                return {{x:Math.max(0,Math.round(rect.left+window.scrollX)),y:Math.max(0,Math.round(rect.top+window.scrollY)),width:Math.max(1,Math.round(rect.width)),height:Math.max(1,Math.round(rect.height))}};
+            }})()"#,
+            selector_json = selector_json,
+            full_page = if full_page { "true" } else { "false" }
+        );
+        let rect = self.evaluate(script)?;
+        if let Some(error) = rect.get("error").and_then(Value::as_str) {
+            return Err(match error {
+                "selector" => "The CSS selector did not match a visible element.".into(),
+                _ => "The page has no visible content to capture.".into(),
+            });
+        }
+        let x = rect["x"].as_f64().unwrap_or(0.0).max(0.0);
+        let y = rect["y"].as_f64().unwrap_or(0.0).max(0.0);
+        let width = rect["width"].as_f64().unwrap_or(0.0);
+        let height = rect["height"].as_f64().unwrap_or(0.0);
+        if !(1.0..=100_000.0).contains(&width) || !(1.0..=100_000.0).contains(&height) {
+            return Err("The screenshot area is invalid.".into());
+        }
+        let scale = (1600.0 / width).min(1.0).min(2400.0 / height).max(0.15);
+        let capture = self.call(
+            "Page.captureScreenshot",
+            json!({
+                "format":"png",
+                "fromSurface":true,
+                "captureBeyondViewport":true,
+                "clip":{"x":x,"y":y,"width":width,"height":height,"scale":scale}
+            }),
+        )?;
+        let data = capture["data"]
+            .as_str()
+            .ok_or("The browser did not return screenshot data.")?;
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .map_err(|_| "Invalid screenshot data.".to_string())?;
+        if png.len() > 4 * 1024 * 1024 {
+            return Err("The screenshot is too large. Capture a smaller area.".into());
+        }
+        Ok(Screenshot {
+            png,
+            width: (width * scale).round() as u32,
+            height: (height * scale).round() as u32,
+            page: url.to_string(),
+            selector: selector.map(str::to_string),
+        })
+    }
+
     fn request_input(
         &self,
         method: &str,
@@ -1595,6 +1798,25 @@ mod tests {
         assert!(!valid_cookie_text("a\n", 128));
         assert!(valid_cookie_name("TKSMAIP"));
         assert!(!valid_cookie_name("bad;name"));
+    }
+
+    #[test]
+    fn omnivox_route_only_accepts_spa_routes() {
+        assert_eq!(
+            Browser::omnivox_route(Some("#!NotesFinales.Default")),
+            Some("NotesFinales.Default".into())
+        );
+        assert_eq!(
+            Browser::omnivox_route(Some("/Mobl/#!LeaEtudiant.DocumentsListe")),
+            Some("LeaEtudiant.DocumentsListe".into())
+        );
+        assert_eq!(
+            Browser::omnivox_route(Some("NotesFinales.Default")),
+            Some("NotesFinales.Default".into())
+        );
+        assert_eq!(Browser::omnivox_route(Some("/Mobl/")), None);
+        assert_eq!(Browser::omnivox_route(Some("https://example.com")), None);
+        assert_eq!(Browser::omnivox_route(Some("bad route")), None);
     }
 
     #[test]

@@ -38,6 +38,11 @@ def cases(ref: dict) -> list[portal.Case]:
         field = assignment["instructions_field"]
         return portal.instructions_check((row.get(field) for row in portal.objects(data)), assignment["instructions"])
 
+    def screenshot_check(data, result):
+        if result.get("image_count") == 1 and isinstance(data, dict) and data.get("readOnly") is True:
+            return "PASS", "Capture PNG reçue en lecture seule."
+        return "FAIL", "La capture d'écran n'a pas été livrée comme image en lecture seule."
+
     def term_check(data, _result):
         terms = data.get("available_terms") if isinstance(data, dict) else None
         available = terms.get("AnSessionDisponible") if isinstance(terms, dict) else None
@@ -57,6 +62,9 @@ def cases(ref: dict) -> list[portal.Case]:
         portal.Case("« Quelle est ma note à cette évaluation ? »", "omnivox_grades", args,
                     (lambda data, _: portal.grade_check(data, grade)) if grade else None),
         portal.deadlines_case(NAME, {"course_ids": [course["id"]]}, course["id"], ref.get("deadlines")),
+        portal.Case("« Montre-moi une preuve visuelle de la page Notes finales. »", "student_screenshot",
+                    {"service": "omnivox", "page": "#!NotesFinales.Default", "selector": "#NotesFinalesDefault"},
+                    screenshot_check),
     ]
     if term:
         cases.insert(0, portal.Case("« Quel est le trimestre courant ? »", "omnivox_terms", {}, term_check))

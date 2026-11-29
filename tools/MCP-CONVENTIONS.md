@@ -56,6 +56,16 @@ client with a cached `tools/list` usable after switching accounts:
 - It is a fallback, not a replacement: prefer the named platform tool when the
   client already lists it.
 
+## Screenshots
+
+`student_screenshot` is a shared read-only tool that returns a PNG image block:
+`service`, optional `page`, `selector`, `full_page`, `account_id`. It uses the
+account's saved browser profile, stays on the account origin, refuses sign-in
+and MFA pages, and crops the main content unless `selector` overrides it. It
+performs no school action and stores nothing; the description warns that a
+screenshot may contain personal data. A token/cookie-only account must be
+reconnected with **Connect with browser** first.
+
 ## Descriptions
 
 Write for the assistant that must choose a tool:
