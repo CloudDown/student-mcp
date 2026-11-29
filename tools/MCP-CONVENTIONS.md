@@ -15,6 +15,8 @@ clients over cosmetic renames.
 - Escape hatch only: `moodle_api_functions` / `moodle_api_schema` / `moodle_api_call`
   (the old `ws_*` names are still accepted as input aliases for cached clients).
 - Cross-service discovery: `student_status` (no platform prefix).
+- Stable read-only gateway: `student_call` (`service`, optional `tool`, `args`).
+  Always advertised; routes to the named platform tool and refuses writes.
 - Prefer verbs for writes and multi-step actions (`_submit`, `_create`, `_delete`).
 - Prefer nouns for reads (`_grades`, `_deadlines`, `_course_content`).
 - Keep platform vocabulary when the upstream product uses it
@@ -34,6 +36,25 @@ clients over cosmetic renames.
 
 Do **not** rename established keys only for symmetry (`courseid` vs
 `course_id`). Document the platform difference instead.
+
+## Stable read-only gateway
+
+`student_call` is always present, even when no service is connected. It keeps a
+client with a cached `tools/list` usable after switching accounts:
+
+```json
+{"service": "omnivox", "tool": "omnivox_mio_search",
+ "args": {"query": "absence"}}
+```
+
+- `service` is `moodle`, `omnivox`, `brightspace` or `canvas`.
+- Omit `tool` to list that service's read-only tools.
+- It refuses any tool whose `readOnlyHint` is not `true`; write tools are never
+  reachable through it.
+- Account selection, disabled accounts/services, argument validation and
+  response shape stay on the normal platform tool path.
+- It is a fallback, not a replacement: prefer the named platform tool when the
+  client already lists it.
 
 ## Descriptions
 

@@ -629,3 +629,29 @@ mémoire. Le tampon est maintenant aussi écrit dans un dossier privé.
   18 tests Python réussis ; `git diff --check` propre.
 - La référence privée `~/.student-mcp.eval/omnivox-reference.json` contient le
   message d'absence (0600, hors dépôt). Aucune donnée scolaire dans Git.
+
+## 20. Passerelle stable `student_call` (29 novembre 2026)
+
+- Symptôme : après désactivation de Moodle et activation d'Omnivox, le
+  connecteur Grok affichait encore uniquement `moodle_*`. Le serveur, lui,
+  lisait bien la config (`tools/list` = 47 Omnivox + `student_status`) et
+  refusait un appel Moodle mis en cache avec « The moodle service is disabled ».
+  Le client gardait donc un `tools/list` figé.
+- Ajout de `student_call`, toujours exposé et en lecture seule :
+  `service` (`moodle`, `omnivox`, `brightspace`, `canvas`), `tool` optionnel,
+  `args` objet, `account_id` optionnel.
+  - sans `tool`, il liste les outils de lecture du service ;
+  - avec `tool`, il route vers l'outil réel en conservant la validation des
+    arguments, la sélection de compte et le refus des comptes/services
+    désactivés ;
+  - il refuse tout outil dont `readOnlyHint` n'est pas `true` ; aucun outil
+    d'écriture n'est accessible par cette passerelle.
+- Les outils nommés restent la voie principale ; `student_call` est le filet de
+  sécurité pour les clients qui cachent `tools/list` après un changement de
+  compte. Une dernière reconnexion du client est nécessaire pour qu'il voie
+  `student_call`, puis les changements suivants ne cassent plus la surface.
+- Vérifications : `cargo test --offline` — 320 tests lib + 3 CLI réussis,
+  13 ignorés ; `cargo clippy --offline --all-targets -- -D warnings` propre ;
+  test réel `student_call` → `omnivox_status` et `moodle_status` refusé quand
+  Moodle est désactivé. Binaire installé mis à jour (sauvegardes
+  `student-mcp.bak-*`).

@@ -400,6 +400,10 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   or custom profiles not visible to the student-mcp process.
 - The tool list follows the window: add or remove a service and the tools appear
   or disappear on the next call (the config is re-read every time).
+- Some clients cache `tools/list` and keep an old catalogue after switching
+  accounts. `student_call` is always advertised as a stable read-only gateway:
+  pass `service` + `tool` (+ `args`), or omit `tool` to list that service's
+  read-only tools. It never calls a write-capable tool.
 - Tool naming, parameters, annotations and result shape follow
   [MCP tool conventions](MCP-CONVENTIONS.md). Restart student-mcp after upgrades
   so assistants reload the live `tools/list` catalogue.
