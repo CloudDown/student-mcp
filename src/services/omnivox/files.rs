@@ -7,10 +7,10 @@ const MAX_BYTES: usize = 12 * 1024 * 1024;
 
 pub(super) fn tool() -> Value {
     json!({"name":"omnivox_file",
-        "description":"Use kind and IDs from the corresponding Léa/MIO listing: documents, assignment instructions, submissions, corrected copies or attachments (12 MiB maximum). Downloads only, no acknowledgement or message-read action.",
+        "description":"Use kind and IDs from the corresponding Léa/MIO/college listing: course documents, assignment instructions, submissions, corrected copies, MIO attachments or official college documents (12 MiB maximum). Downloads only, no acknowledgement, message-read or form action.",
         "inputSchema":{"type":"object","properties":{
-            "kind":{"type":"string","enum":["document","assignment_instruction","submission","corrected","mio_attachment"],"description":"File category (default document)."},
-            "file_id":{"type":"string","minLength":1,"maxLength":200,"description":"IdDocCoursDocument, IDDocumentTravail, IDDepotEtudiant, or IDFichierAttachement from the corresponding listing/detail tool."},
+            "kind":{"type":"string","enum":["document","assignment_instruction","submission","corrected","mio_attachment","college_document"],"description":"File category (default document). college_document uses IDDocument from omnivox_college_documents."},
+            "file_id":{"type":"string","minLength":1,"maxLength":200,"description":"IdDocCoursDocument, IDDocumentTravail, IDDepotEtudiant, IDFichierAttachement or IDDocument from the corresponding listing/detail tool."},
             "course_id":{"type":"string","description":"Required for Léa files: ID from omnivox_my_courses."},
             "assignment_id":{"type":"string","description":"Required for assignment instructions/submissions/corrected copies: IDTravail."},
             "message_id":{"type":"string","description":"Required for a MIO attachment: its parent message Id."},
@@ -91,6 +91,9 @@ pub(super) fn read(
     args: &Value,
     query: &crate::delivery::FileQuery,
 ) -> Result<Value, String> {
+    if args.get("kind").and_then(Value::as_str) == Some("college_document") {
+        return read_college_document(client, args, query);
+    }
     // Validate every selector before resolving a term or contacting the school.
     let mut download = download(args)?;
     if let Some(term) = &download.term {
@@ -108,6 +111,14 @@ pub(super) fn read(
             .iter()
             .map(|(key, value)| (*key, value.as_str())),
     );
+    let (mime, filename, bytes) = fetch_document(client, &url)?;
+    finish_document(client, mime, filename, bytes, query)
+}
+
+fn fetch_document(
+    client: &OmnivoxClient,
+    url: &url::Url,
+) -> Result<(String, String, Vec<u8>), String> {
     let (mime, filename, bytes) = if client.browser.enabled() {
         let reply = client
             .browser
@@ -162,6 +173,16 @@ pub(super) fn read(
     if bytes.is_empty() {
         return Err("Omnivox returned an empty file.".into());
     }
+    Ok((mime, filename, bytes))
+}
+
+fn finish_document(
+    client: &OmnivoxClient,
+    mime: String,
+    filename: String,
+    bytes: Vec<u8>,
+    query: &crate::delivery::FileQuery,
+) -> Result<Value, String> {
     let mut result = crate::delivery::read_document(
         &filename,
         &mime,
@@ -173,6 +194,62 @@ pub(super) fn read(
         result["note"] = json!(note.replace("moodle_file", "omnivox_file"));
     }
     Ok(result)
+}
+
+fn find_college_document(value: &Value, id: &str) -> Option<Value> {
+    match value {
+        Value::Object(map) => {
+            if map.get("IDDocument").and_then(Value::as_str) == Some(id) {
+                return Some(value.clone());
+            }
+            for child in map.values() {
+                if let Some(found) = find_college_document(child, id) {
+                    return Some(found);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                if let Some(found) = find_college_document(child, id) {
+                    return Some(found);
+                }
+            }
+        }
+        _ => {}
+    }
+    None
+}
+
+fn read_college_document(
+    client: &OmnivoxClient,
+    args: &Value,
+    query: &crate::delivery::FileQuery,
+) -> Result<Value, String> {
+    let id = reads::required_text(args, "file_id", 200)?;
+    let model = client.mobl("DocMessageCollege/GetDefaultModel", json!({}))?;
+    let row = find_college_document(&model, &id)
+        .ok_or("College document not found. Use IDDocument from omnivox_college_documents.")?;
+    if row.get("TypeDocument").and_then(Value::as_i64) == Some(2) {
+        return Err("This college document is a secure upload or acknowledgement form, not a downloadable file. Open it in Omnivox.".into());
+    }
+    let extension = row.get("Extention").and_then(Value::as_str).unwrap_or("");
+    let filename = row.get("NomDocument").and_then(Value::as_str).unwrap_or("");
+    let type_document = row
+        .get("TypeDocument")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .to_string();
+    let mut url = url::Url::parse(&client.config.base_url)
+        .map_err(|_| "Invalid Omnivox address.")?
+        .join("/Mobl/DocMessageCollege/GetContenuDocument")
+        .map_err(|_| "Invalid Omnivox document path.")?;
+    url.query_pairs_mut()
+        .append_pair("idDocument", &id)
+        .append_pair("extension", extension)
+        .append_pair("nomFichier", filename)
+        .append_pair("typeDocument", &type_document);
+    let (mime, filename, bytes) = fetch_document(client, &url)?;
+    finish_document(client, mime, filename, bytes, query)
 }
 
 #[cfg(test)]
@@ -218,6 +295,32 @@ mod tests {
         ] {
             assert!(download(&args).is_err(), "accepted {args}");
         }
+    }
+
+    #[test]
+    fn college_document_lookup_finds_metadata_and_marks_secure_forms() {
+        let model = json!({
+            "ListeDocumentsMessages": {
+                "ListeDocuments": [{
+                    "IDDocument": "doc",
+                    "NomDocument": "guide.pdf",
+                    "Extention": ".pdf",
+                    "TypeDocument": 0
+                }],
+                "ListeContrats": [{
+                    "IDDocument": "form",
+                    "NomDocument": "",
+                    "Extention": "",
+                    "TypeDocument": 2
+                }]
+            }
+        });
+        let document = find_college_document(&model, "doc").unwrap();
+        assert_eq!(document["NomDocument"], "guide.pdf");
+        assert_eq!(document["TypeDocument"], 0);
+        let form = find_college_document(&model, "form").unwrap();
+        assert_eq!(form["TypeDocument"], 2);
+        assert!(find_college_document(&model, "missing").is_none());
     }
 
     fn file_server(

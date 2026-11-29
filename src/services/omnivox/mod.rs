@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 mod files;
+mod notes;
 mod reads;
 mod writes;
 
@@ -343,6 +344,11 @@ impl OmnivoxClient {
             Some(course_id) => self.call("get-course-evals", json!({ "course_id": course_id })),
             None => self.call("get-grades-summary", json!({})),
         }
+    }
+
+    pub fn final_grades(&self) -> Result<Value, String> {
+        let html = self.browser.omnivox_notes()?;
+        notes::parse(&html)
     }
 
     pub fn schedule(&self) -> Result<Value, String> {
@@ -1505,6 +1511,7 @@ pub fn dispatch(client: &OmnivoxClient, name: &str, args: &Value) -> Result<Valu
         "omnivox_course_documents" => client.documents(&require_course_id(args)?),
         "omnivox_assignments" => client.assignments(optional_course_id(args)?.as_deref()),
         "omnivox_grades" => client.grades(optional_course_id(args)?.as_deref()),
+        "omnivox_final_grades" => client.final_grades(),
         "omnivox_schedule" => client.schedule(),
         "omnivox_calendar" => client.calendar(optional_range(args)?.as_deref()),
         "omnivox_deadlines" => {
@@ -1640,6 +1647,10 @@ pub(crate) mod tests {
         for college in [false, true] {
             for tool in reads::tools() {
                 let name = tool["name"].as_str().unwrap();
+                if name == "omnivox_final_grades" {
+                    // Dedicated NotesFinales browser frame, not a fixed mobile POST.
+                    continue;
+                }
                 let (path, expected_body) = reads::request(name, &args).unwrap().unwrap();
                 let (mut config, worker) = server(vec![(200, json!({"ok":true,"AuthHash":"hidden-code","InfosAutoLoginCvir":{"SID":"hidden-sid"},"JsonWebToken":"hidden-jwt","AnSession":"20263"}).to_string())]);
                 if college {

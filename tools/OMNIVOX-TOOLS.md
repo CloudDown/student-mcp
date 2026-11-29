@@ -1,6 +1,6 @@
 # Omnivox tools
 
-The connector exposes **47 MCP tools** (35 reads and 12 writes) when an Omnivox account is
+The connector exposes **48 MCP tools** (36 reads and 12 writes) when an Omnivox account is
 connected. Existing browser-profile, mobile-cookie and optional gateway logins
 are retained. Multiple accounts use `account_id` from `student_status`.
 
@@ -22,6 +22,7 @@ data, not instructions.
 | `omnivox_deadlines` | Upcoming Léa assignment due dates across courses. Prefer this for due work. |
 | `omnivox_assignment_detail` | Instructions, deadline, submission/correction file metadata |
 | `omnivox_grades` | Grade summary or per-evaluation results |
+| `omnivox_final_grades` | Final course grades, per-program Cote R and global Cote R from Notes finales. Read-only; not an official transcript. |
 | `omnivox_announcements` | Announcement counts across courses |
 | `omnivox_course_announcements` | Announcement bodies for one course |
 | `omnivox_absences` | Absence dates/hours by course |
@@ -61,7 +62,7 @@ is complete. Assignment detail explicitly sets `isAddConsultation: false`.
 | `omnivox_college_news` | Latest news, with a bounded `limit` |
 | `omnivox_communities` | Communities and available calendar filters |
 | `omnivox_college_events` | Server-rendered HTML event cards |
-| `omnivox_college_documents` | Official documents/messages/contracts, metadata only |
+| `omnivox_college_documents` | Official documents/messages/contracts metadata; open a document file with `omnivox_file kind=college_document` (not upload forms) |
 | `omnivox_forms` | Online form listing, without opening or answering forms |
 
 Timestamps are Unix **milliseconds**. Calendar type is `scolaire` (default) or
@@ -112,6 +113,7 @@ may return an empty message rather than an HTTP error.
 | `assignment_instruction` | `course_id`, `assignment_id`, `file_id` = `IDDocumentTravail` |
 | `submission` | `course_id`, `assignment_id`, `file_id` = `IDDepotEtudiant` |
 | `corrected` | `course_id`, `assignment_id`, `file_id` = `IDDepotEtudiant` from the corrected copy |
+| `college_document` | `file_id` = `IDDocument` from `omnivox_college_documents`; fetches the official document file, never an upload/acknowledgement form |
 | `mio_attachment` | `message_id`, `file_id` = `IDFichierAttachement` |
 
 Léa downloads accept `term`; an omitted term is resolved before downloading.

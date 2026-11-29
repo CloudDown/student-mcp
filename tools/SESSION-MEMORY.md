@@ -678,3 +678,32 @@ mémoire. Le tampon est maintenant aussi écrit dans un dossier privé.
 - Vérifications : `cargo test --offline` — 320 tests lib + 3 CLI réussis,
   13 ignorés ; Clippy propre ; binaire installé mis à jour (sauvegarde
   `student-mcp.bak-*`).
+
+## 22. Notes finales, Cote R et documents officiels Omnivox (29 novembre 2026)
+
+- Lacune identifiée : la Cote R et les notes finales sont dans le module
+  Omnivox « Notes finales et Cote R », pas dans `omnivox_grades`. Le MCP ne
+  pouvait pas ouvrir cette page, ni les fichiers de `omnivox_college_documents`.
+- `omnivox_final_grades` (lecture seule) appelle le modèle
+  `NotesFinales/GetNotesFinalesModel`, récupère le `SID` et l'hôte Léa, puis
+  ouvre la frame officielle `cvir/note/Notes.ovx` avec les cookies de session.
+  La page est parsée localement : `coteRGlobale`, `rScore`, `coteRProgramme` et
+  les notes finales par cours (`code`, `title`, `grade`, `remark`, `average`,
+  `coteR`, `units`, `session`, `establishment`). La page n'est pas un relevé
+  officiel ; le bulletin officiel reste dans Omnivox.
+- `omnivox_file kind=college_document` ouvre un fichier de
+  `omnivox_college_documents` à partir de `IDDocument` : l'outil récupère les
+  métadonnées (`Extention`, `NomDocument`, `TypeDocument`) puis télécharge
+  `DocMessageCollege/GetContenuDocument` via la même livraison bornée que les
+  autres fichiers. Les formulaires de téléversement/acquittement
+  (`TypeDocument=2`) sont refusés, jamais ouverts ni soumis.
+- La lecture reste strictement en lecture : aucune consultation, signature,
+  remise, acquittement ou marquage lu n'est déclenché. Test réel : relevé
+  d'impôt officiel PDF ouvert et extrait page 1.
+- Référence privée rafraîchie pour les compteurs volatils (documents, notes,
+  enseignants, sites, documents officiels, MIO, calendrier) ; ajout de la Cote R
+  et du document officiel. Résultat Omnivox : **68 PASS, 0 FAIL, 0 SKIP —
+  100 %**, 276,8 s au total, médiane 3,94 s, 181 765 tokens.
+- Vérifications : `cargo test --offline` — 325 tests lib + 3 CLI réussis,
+  13 ignorés ; `cargo clippy --offline --all-targets -- -D warnings` propre.
+  Binaire installé à mettre à jour pour le client MCP.

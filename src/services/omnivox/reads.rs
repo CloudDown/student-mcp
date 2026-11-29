@@ -50,6 +50,7 @@ pub(super) fn tools() -> Vec<Value> {
         tool("documents_summary", "Read document counts and new-document titles across all courses.", json!({"term":term}), &[]),
         tool("assignment_detail", "Read full assignment instructions, deadline, submitted-file metadata and corrected-copy metadata. Does not mark it consulted or submit anything. EstRemis only means at least one file was deposited, not that the work is complete.", json!({"term":term,"course_id":course(),"assignment_id":text("IDTravail from omnivox_assignments.",200)}), &["course_id","assignment_id"]),
         tool("absences", "Read the student's absence dates and total absence hours by course. These are the student's absences, not a professor's leave; search MIO for a professor's absence.", json!({"term":term}), &[]),
+        tool("final_grades", "Read final grades and the Cote R / R score from Omnivox Notes finales. Returns the global Cote R, per-program Cote R and final course grades. Read-only; this is not an official transcript.", json!({}), &[]),
         tool("teachers", "List teachers with their OID, office, department and phone number. This is directory data, not an absence notice; check MIO for a professor's leave or extended absence.", json!({"term":term}), &[]),
         tool("teacher_detail", "Read a teacher's email, office, telephone, website and posted availability. Posted availability is not a leave notice; search MIO for absence or extended leave.", json!({"term":term,"teacher_id":text("Teacher OID from omnivox_teachers.",200)}), &["teacher_id"]),
         tool("websites", "Read the Léa teacher-website summary and associated courses; this endpoint may return counts rather than individual links.", json!({"term":term}), &[]),
@@ -62,7 +63,7 @@ pub(super) fn tools() -> Vec<Value> {
         tool("calendar_page", "Read a paginated college or Léa calendar, optionally filtered by term and course. Inspect previous/next-page flags before changing offset. A calendar event is not an absence notice; search MIO for a professor's leave.", json!({"term":term,"course_id":course(),"calendar_type":kind,"offset":integer("Page offset relative to the current page (default 0).",-120,120)}), &[]),
         tool("calendar_month", "Read college or Léa calendar events for a specific month. A calendar event is not an absence notice; search MIO for a professor's leave.", json!({"term":term,"course_id":course(),"calendar_type":kind,"month_start":timestamp}), &["month_start"]),
         tool("schedule_week", "Read the timetable for a specific week's Monday, including teachers and rooms. A timetable is not an absence notice; search MIO for a professor's leave.", json!({"term":term,"week_start":timestamp}), &["week_start"]),
-        tool("college_documents", "List official college documents, messages and contracts with mandatory/consulted flags. Metadata only; does not acknowledge, sign or mark documents consulted.", json!({}), &[]),
+        tool("college_documents", "List official college documents, messages and contracts with mandatory/consulted flags. Metadata only; open a document file with omnivox_file kind=college_document. It does not acknowledge, sign or mark documents consulted, and upload forms are refused.", json!({}), &[]),
         tool("forms", "List available online forms and whether they are active. Does not open SSO links or submit answers.", json!({}), &[]),
     ]
 }
@@ -540,6 +541,11 @@ mod tests {
                     "{name} must require {required}"
                 );
             }
+            if name == "omnivox_final_grades" {
+                // Uses the dedicated NotesFinales browser frame, not a fixed
+                // mobile POST endpoint.
+                continue;
+            }
             let (path, _) = request(name, &args).unwrap().unwrap();
             assert!(
                 path.starts_with("Mio/Get")
@@ -552,7 +558,7 @@ mod tests {
                 "unexpected endpoint {path}"
             );
         }
-        assert_eq!(names.len(), 26);
+        assert_eq!(names.len(), 27);
     }
 
     #[test]
