@@ -405,10 +405,14 @@ def run(binary: Path, account: dict | None, service: str, build_cases: Callable,
         raise SystemExit("Impossible de lire la liste des outils MCP.") from None
     definitions = {tool["name"]: tool for tool in tools}
     cases = build_cases(ref) if ref else []
-    gateway = definitions.get("student_call") or {}
-    gateway_properties = (gateway.get("inputSchema") or {}).get("properties") or {}
+    gateway = definitions.get("student_call")
     hidden = {}
-    if "query" in gateway_properties and (gateway.get("annotations") or {}).get("readOnlyHint") is True:
+    # The legacy gateway remains callable even when it is no longer advertised.
+    # Only use missing tool names after the gateway confirms their read-only schema.
+    if gateway is None or (
+        "query" in ((gateway.get("inputSchema") or {}).get("properties") or {})
+        and (gateway.get("annotations") or {}).get("readOnlyHint") is True
+    ):
         missing = list(dict.fromkeys(case.tool for case in cases if case.check and case.tool not in definitions))
         if missing:
             try:

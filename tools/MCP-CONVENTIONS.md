@@ -15,8 +15,8 @@ clients over cosmetic renames.
 - Escape hatch only: `moodle_api_functions` / `moodle_api_schema` / `moodle_api_call`
   (the old `ws_*` names are still accepted as input aliases for cached clients).
 - Cross-service discovery: `student_status` (no platform prefix).
-- Stable read-only gateway: `student_call` (`service`, optional `query`, `tool`, `args`).
-  Always advertised; routes to the named platform tool and refuses writes.
+- Legacy read-only gateway: `student_call` (`service`, optional `query`, `tool`, `args`).
+  Callable for compatibility; omitted from `tools/list`.
 - Prefer verbs for writes and multi-step actions (`_submit`, `_create`, `_delete`).
 - Prefer nouns for reads (`_grades`, `_deadlines`, `_course_content`).
 - Keep platform vocabulary when the upstream product uses it
@@ -48,15 +48,15 @@ schema for the configured services. Each shared call routes to one platform
 handler and returns its result, including native continuation and coverage
 fields and MCP file blocks.
 
-Keep frequently used and platform-specific workflows direct, including writes.
-Selected advanced reads are available through `student_call`. The local app
-still lists the full platform catalogues, and clients with cached tool
-definitions can still call the original names with their original arguments.
+Keep frequently used and platform-specific workflows direct, including writes,
+Brightspace checklists, the Omnivox calendar, Canvas to-dos and Moodle course
+updates. The local app still lists the full platform catalogues. Clients can
+call the original names with their original arguments.
 
-## Stable read-only gateway
+## Legacy read-only gateway
 
-`student_call` is always present, even when no service is connected. Search by
-keyword or exact name, then run the selected tool with its native arguments:
+Existing clients can still use `student_call` to search by keyword or exact
+name, then run the selected tool with its native arguments:
 
 ```json
 {"service": "brightspace", "query": "checklist"}

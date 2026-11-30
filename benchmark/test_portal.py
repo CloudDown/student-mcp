@@ -207,11 +207,9 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(rows[0]["wire_bytes"], 160)
         self.assertEqual(one.call_args.args[1], {"account_id": "brightspace", "bookmark": "page2"})
 
-    def test_hidden_reads_use_the_gateway_and_preserve_continuation(self):
+    def test_hidden_reads_use_unlisted_gateway_and_preserve_continuation(self):
         path = ROOT / "references" / "brightspace.example.json"
         tool = "brightspace_my_courses"
-        gateway = {"name": "student_call", "annotations": {"readOnlyHint": True},
-                   "inputSchema": {"properties": {"query": {"type": "string"}}}}
         spec = {"name": tool, "annotations": {"readOnlyHint": True},
                 "inputSchema": {"properties": {"account_id": {"type": "string"}}}}
         pages = [
@@ -221,8 +219,8 @@ class RunnerTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {portal.REFERENCE_ENV: str(path)}),
             patch.object(harness.MCP, "batch", side_effect=[
-                ([gateway], []),
-                ([gateway], [{"structured": {"tools": [spec]}}]),
+                ([], []),
+                ([], [{"structured": {"tools": [spec]}}]),
             ]) as batch,
             patch.object(harness.MCP, "one", side_effect=[(page, 0.1) for page in pages]) as one,
         ):

@@ -24,19 +24,16 @@ fn read_only(tool: &Value) -> bool {
     tool["annotations"]["readOnlyHint"] == true
 }
 
-// Reads used mainly for a specific administrative view or as an alternate route
-// to data already reachable from a featured tool. Discoverable via student_call
-// and still callable by their original names.
+// Less common or redundant reads kept in the local catalogue and callable by
+// their original names.
 const ON_DEMAND_READS: &[&str] = &[
     "moodle_status",
     "moodle_resources",
-    "moodle_course_updates",
     "omnivox_status",
     "omnivox_services",
     "omnivox_communities",
     "omnivox_college_events",
     "omnivox_websites",
-    "omnivox_calendar",
     "omnivox_calendar_month",
     "omnivox_forms",
     "brightspace_status",
@@ -51,8 +48,6 @@ const ON_DEMAND_READS: &[&str] = &[
     "brightspace_category_groups",
     "brightspace_my_sections",
     "brightspace_classlist",
-    "brightspace_checklists",
-    "brightspace_checklist_items",
     "brightspace_surveys",
     "brightspace_my_profile",
     "brightspace_my_locale",
@@ -60,7 +55,6 @@ const ON_DEMAND_READS: &[&str] = &[
     "brightspace_notification_subscriptions",
     "canvas_status",
     "canvas_pages",
-    "canvas_todo",
 ];
 
 pub(super) fn advertised(settings: &Settings) -> Vec<Value> {

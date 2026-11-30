@@ -405,11 +405,10 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   `student_deadlines`, `student_grades` and `student_file` work across the
   configured services. Use `service` and the account ID when needed. MIO, Cote R,
   course search and student writes retain direct tools where available.
-- For an advanced read missing from the list, use `student_call` with
-  `service` + `query` to find its parameters, then `service` + `tool` + `args`
-  to run it. The local app shows the full list, and cached clients can still
-  call the original tool names. Reconnect clients that cache `tools/list` to
-  get the compact list.
+- Brightspace checklists, the Omnivox calendar, Canvas to-dos and Moodle course
+  updates have direct tools. The local app shows the full list. Cached clients
+  can still call `student_call` and the original platform names. Reconnect
+  clients that cache `tools/list` to refresh their catalogue.
 - `student_screenshot` captures the authenticated interface as an image for
   visual proof. It verifies the requested page and crops the main content or
   the selected element. It requires a saved browser profile. Moodle sign-in
