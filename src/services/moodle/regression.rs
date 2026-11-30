@@ -8,7 +8,6 @@ fn book_chapter_download_and_study_preserve_html_without_marking_it_viewed() {
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url.clone(),
         token: "fixture-secret".into(),
-        allow_write: false,
     });
     let fileurl = format!("{url}/pluginfile.php/44/mod_book/chapter/7/index.html");
     let original = client
@@ -90,7 +89,6 @@ fn file_download_distinguishes_login_unexpected_html_and_challenges() {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url.clone(),
             token: "secret".into(),
-            allow_write: false,
         });
         let error = client
             .download_file(
@@ -122,7 +120,6 @@ fn assignments_summary_omits_large_bodies_and_preserves_dates_warnings_and_ids()
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "secret".into(),
-        allow_write: false,
     });
     let result = client.assignments(Some(&[42]), false).unwrap();
     assert_eq!(result["count"], 4);
@@ -160,7 +157,6 @@ fn assignments_malformed_reply_is_not_an_empty_success() {
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "fixture".into(),
-        allow_write: false,
     });
     assert!(client.assignments(None, false).is_err());
     worker.join().unwrap();
@@ -177,7 +173,6 @@ fn assignment_status_accepts_a_course_module_id_and_resolves_it() {
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "fixture".into(),
-        allow_write: false,
     });
     let status = client.assignment_status(10, None).unwrap();
     assert_eq!(status["assignid"], 77);
@@ -195,7 +190,6 @@ fn assignment_status_explains_the_difference_instead_of_leaking_invalidrecord() 
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "fixture".into(),
-        allow_write: false,
     });
     let error = client.assignment_status(10, None).unwrap_err();
     assert!(error.contains("not an assignment"), "{error}");
@@ -209,7 +203,6 @@ fn assignment_status_explains_the_difference_instead_of_leaking_invalidrecord() 
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "fixture".into(),
-        allow_write: false,
     });
     let error = client.assignment_status(999, None).unwrap_err();
     assert!(error.contains("assignment instance id"), "{error}");
@@ -230,7 +223,6 @@ fn assignments_full_status_queries_every_assignment() {
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "full-status-fixture".into(),
-        allow_write: false,
     });
     let result = client.assignments(None, true).unwrap();
     assert_eq!(result["fullStatus"], true);
@@ -254,7 +246,6 @@ fn assignment_statuses_are_cached_for_a_short_time() {
     let client = MoodleClient::new(&MoodleConfig {
         base_url: url,
         token: "cache-fixture".into(),
-        allow_write: false,
     });
     assert_eq!(
         client.assignments(None, false).unwrap()["statusesQueried"],

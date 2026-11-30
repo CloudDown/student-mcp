@@ -82,10 +82,10 @@ keyword or exact name, then run the selected tool with its native arguments:
 `student_screenshot` is a shared read-only tool that returns a PNG image block:
 `service`, optional `page`, `selector`, `full_page`, `account_id`. It uses the
 account's saved browser profile, stays on the account origin, refuses sign-in
-and MFA pages, and crops the main content unless `selector` overrides it. It
-performs no school action and stores nothing; the description warns that a
-screenshot may contain personal data. A token/cookie-only account must be
-reconnected with **Connect with browser** first.
+and MFA pages, and verifies that the requested page has opened. By default it
+crops the main content; `selector` targets a visible element and `full_page`
+captures the whole page. A screenshot may contain personal data. Moodle
+sign-in keeps an API token rather than a saved browser profile.
 
 ## Descriptions
 

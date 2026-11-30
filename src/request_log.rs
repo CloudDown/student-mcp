@@ -2,7 +2,7 @@
 use serde_json::{json, Value};
 use std::{
     fs::{self, OpenOptions},
-    io::Write,
+    io::{self, Write},
     path::{Path, PathBuf},
 };
 
@@ -40,6 +40,26 @@ pub(crate) fn now_seconds() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_secs())
         .unwrap_or(0)
+}
+
+/// Count the serialized result for the log without holding a second JSON buffer.
+pub(crate) fn json_size(value: &Value) -> usize {
+    #[derive(Default)]
+    struct Counter(usize);
+
+    impl Write for Counter {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0 += bytes.len();
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let mut counter = Counter::default();
+    serde_json::to_writer(&mut counter, value).map_or(0, |_| counter.0)
 }
 
 /// Structured local activity log: MCP tools, Moodle calls and file deliveries.
@@ -124,6 +144,12 @@ pub(crate) fn append(path: &Path, line: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn json_size_counts_utf8_and_escaped_bytes() {
+        let value = json!({"content":[{"type":"text","text":"Échéance \"confirmée\"\n"}]});
+        assert_eq!(json_size(&value), serde_json::to_vec(&value).unwrap().len());
+    }
 
     #[test]
     fn connector_tokens_and_controls_never_reach_the_log() {

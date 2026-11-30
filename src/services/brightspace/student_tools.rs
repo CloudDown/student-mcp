@@ -374,7 +374,6 @@ mod tests {
         let client = BrightspaceClient::new(BrightspaceConfig {
             base_url: format!("http://{}", listener.local_addr().unwrap()),
             token: "fixture-private".into(),
-            allow_write: true,
         });
         let worker = std::thread::spawn(move || {
             let mut requests = Vec::new();
@@ -438,19 +437,13 @@ mod tests {
                 },
             ));
             let (client, worker) = server(replies);
-            let mut settings = crate::config::Settings {
+            let settings = crate::config::Settings {
                 brightspace: Some(crate::config::BrightspaceSettings {
                     url: Some(client.config.base_url.clone()),
                     token: Some(client.config.token.clone()),
-                    allow_write: Some(false),
                 }),
                 ..Default::default()
             };
-            settings.tools.advanced = true;
-            settings
-                .tools
-                .allow_changes
-                .insert("brightspace/brightspace".into(), true);
             let result = crate::mcp::dispatch_tool(&settings, &name, &args());
             assert_eq!(result["isError"], false, "{name}: {result}");
             assert!(!result.to_string().contains("fixture-private"));
@@ -484,7 +477,6 @@ mod tests {
         let client = BrightspaceClient::new(BrightspaceConfig {
             base_url: "http://127.0.0.1:1".into(),
             token: "secret".into(),
-            allow_write: false,
         });
         for invalid in [
             json!({"courseid":"../evil"}),
@@ -566,7 +558,6 @@ mod tests {
         let client = BrightspaceClient::new(BrightspaceConfig {
             base_url: "http://127.0.0.1:1".into(),
             token: "secret".into(),
-            allow_write: true,
         });
         for bad in [
             json!(14),

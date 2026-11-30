@@ -395,7 +395,6 @@ fn warm_search_makes_no_school_requests_and_explicit_refresh_replaces_the_snapsh
         let config = MoodleConfig {
             base_url: url,
             token: "private-token".into(),
-            allow_write: false,
         };
         let cold = MoodleClient::new(&config)
             .with_index("a", false)
@@ -445,7 +444,6 @@ fn a_course_name_does_not_suppress_the_global_fallback_or_its_next_page() {
         let config = MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         };
         let client = MoodleClient::new(&config).with_index("a", false);
         let found = client.search("PHS0102 aiguille", 0, None).unwrap();
@@ -488,7 +486,6 @@ fn a_broad_search_visits_all_course_windows() {
         let config = MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         };
         let client = MoodleClient::new(&config).with_index("a", false);
         let first = client.search("quantique", 0, None).unwrap();
@@ -533,7 +530,6 @@ fn metadata_result_pagination_does_not_drop_hits_after_forty() {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         })
         .with_index("a", false);
         let first = client.search("quantique", 0, Some(42)).unwrap();
@@ -560,7 +556,6 @@ fn a_failed_course_and_malformed_global_reply_are_reported_as_partial_not_absent
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         })
         .with_index("a", false);
         let found = client.search("quantique", 0, Some(42)).unwrap();
@@ -593,7 +588,6 @@ fn mcp_overview_then_full_detail_reuses_the_same_account_snapshot() {
             moodle: Some(crate::config::MoodleSettings {
                 url: Some(url),
                 token: Some("private-token".into()),
-                allow_write: None,
             }),
             ..Default::default()
         };
@@ -633,7 +627,6 @@ fn a_bulk_courseids_argument_is_not_reported_as_a_missing_courseid() {
         moodle: Some(crate::config::MoodleSettings {
             url: Some("http://127.0.0.1:0".into()),
             token: Some("fixture".into()),
-            allow_write: None,
         }),
         ..Default::default()
     };
@@ -655,7 +648,6 @@ fn new_mcp_selectors_are_validated_before_school_requests() {
         moodle: Some(crate::config::MoodleSettings {
             url: Some("http://127.0.0.1:0".into()),
             token: Some("fixture".into()),
-            allow_write: None,
         }),
         ..Default::default()
     };
@@ -720,7 +712,6 @@ fn mcp_detail_full_with_query_needs_no_second_call() {
             moodle: Some(crate::config::MoodleSettings {
                 url: Some(url),
                 token: Some("private-token".into()),
-                allow_write: None,
             }),
             ..Default::default()
         };

@@ -5,6 +5,7 @@ use crate::config::BrightspaceConfig;
 use crate::session;
 use base64::Engine;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -423,130 +424,161 @@ impl BrightspaceClient {
         let mut events = Vec::new();
         // Brightspace caps multi-OU queries; batch a few courses per request.
         for chunk in course_ids.chunks(10) {
-            let csv = chunk
-                .iter()
-                .map(|id| id.to_string())
-                .collect::<Vec<_>>()
-                .join(",");
-            let page = self.get(
-                &format!("/d2l/api/le/{LE}/calendar/events/myEvents/"),
-                &[
-                    ("orgUnitIdsCSV", csv),
-                    ("startDateTime", start.clone()),
-                    ("endDateTime", end.clone()),
-                ],
-            )?;
-            push_list_items(&mut events, &page);
+            let page = self.calendar_page(chunk, &start, &end, false)?;
+            events.extend(list_objects(&page).into_iter().map(compact_event));
         }
         Ok(json!({
             "days": days,
             "startDateTime": start,
             "endDateTime": end,
-            "events": events.into_iter().map(compact_event).collect::<Vec<_>>(),
+            "events": events,
         }))
+    }
+
+    fn calendar_page(
+        &self,
+        course_ids: &[i64],
+        start: &str,
+        end: &str,
+        due_only: bool,
+    ) -> Result<Value, String> {
+        let csv = course_ids
+            .iter()
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let mut query = vec![
+            ("orgUnitIdsCSV", csv),
+            ("startDateTime", start.into()),
+            ("endDateTime", end.into()),
+        ];
+        if due_only {
+            query.push(("eventType", "6".into())); // Valence EVENTTYPE_T: DueDate
+        }
+        self.get(
+            &format!("/d2l/api/le/{LE}/calendar/events/myEvents/"),
+            &query,
+        )
     }
 
     pub fn deadlines(&self, days: i64, courseids: Option<Vec<i64>>) -> Result<Value, String> {
         let days = days.clamp(1, 365);
-        let names = self.course_labels()?;
-        let course_ids = match courseids {
+        let (names, all_courses) = self.course_labels()?;
+        let mut sources = DeadlineSources::default();
+        let mut course_ids = match courseids {
             Some(ids) if !ids.is_empty() => ids,
-            _ => names.keys().copied().collect(),
+            _ => {
+                if !all_courses {
+                    sources.errors.push(json!({"source":"courses",
+                        "error":"Brightspace enrollments were not fully paginated. Select course IDs to narrow the scan."}));
+                }
+                names.keys().copied().collect()
+            }
         };
-        let now = utc_now();
-        let end = utc_plus_days(days);
+        let mut visited = HashSet::new();
+        course_ids.retain(|id| visited.insert(*id));
+        let (now, end) = window_utc(days);
         let mut items = Vec::new();
-        for courseid in course_ids {
-            let course_name = names.get(&courseid).cloned().unwrap_or(Value::Null);
-            if let Ok(folders) = self.course_get(courseid, "dropbox/folders/") {
-                for folder in as_array(&folders) {
-                    if folder.get("IsHidden").and_then(Value::as_bool) == Some(true) {
+        let mut seen = HashSet::new();
+        for &courseid in &course_ids {
+            let course_name = names.get(&courseid);
+            for (kind, path, excluded) in [
+                ("assignment", "dropbox/folders/", ("IsHidden", true)),
+                ("quiz", "quizzes/", ("IsActive", false)),
+            ] {
+                let rows = sources.rows(self.course_get(courseid, path), kind, &[courseid]);
+                for row in rows {
+                    if row.get(excluded.0).and_then(Value::as_bool) == Some(excluded.1) {
                         continue;
                     }
-                    if let Some(due) = folder.get("DueDate").and_then(Value::as_str) {
-                        if due >= now.as_str() && due <= end.as_str() {
-                            items.push(json!({
-                                "type": "assignment",
-                                "courseid": courseid,
-                                "course": course_name,
-                                "id": folder.get("Id"),
-                                "name": folder.get("Name"),
-                                "due": due,
-                            }));
-                        }
-                    }
-                }
-            }
-            if let Ok(page) = self.course_get(courseid, "quizzes/") {
-                for quiz in list_objects(&page) {
-                    if quiz.get("IsActive").and_then(Value::as_bool) == Some(false) {
+                    let Some(due) = row["DueDate"].as_str() else {
+                        continue;
+                    };
+                    if !in_deadline_window(due, &now, &end, false) {
                         continue;
                     }
-                    if let Some(due) = quiz.get("DueDate").and_then(Value::as_str) {
-                        if due >= now.as_str() && due <= end.as_str() {
-                            items.push(json!({
-                                "type": "quiz",
-                                "courseid": courseid,
-                                "course": course_name,
-                                "id": quiz.get("QuizId").or_else(|| quiz.get("Id")),
-                                "name": quiz.get("Name"),
-                                "due": due,
-                            }));
-                        }
-                    }
-                }
-            }
-        }
-        if let Ok(cal) = self.calendar(None, days) {
-            if let Some(events) = cal.get("events").and_then(Value::as_array) {
-                for event in events {
-                    let event_type = event.get("EventType").and_then(Value::as_i64).unwrap_or(0);
-                    // 6 = DueDate in Valence EVENTTYPE_T
-                    if event_type != 0 && event_type != 6 {
-                        continue;
-                    }
-                    let due = event
-                        .get("StartDateTime")
-                        .and_then(Value::as_str)
-                        .or_else(|| event.get("StartDay").and_then(Value::as_str));
-                    let Some(due) = due else { continue };
-                    if due < now.as_str() || due > end.as_str() {
+                    let id = if kind == "quiz" {
+                        row.get("QuizId").or_else(|| row.get("Id"))
+                    } else {
+                        row.get("Id")
+                    };
+                    if id.and_then(Value::as_i64).is_some_and(|id| {
+                        !seen.insert((kind, courseid, id, deadline_time_key(due).to_string()))
+                    }) {
                         continue;
                     }
                     items.push(json!({
-                        "type": "calendar",
-                        "courseid": event.get("OrgUnitId"),
-                        "course": event.get("OrgUnitName").or_else(|| event.get("OrgUnitCode")),
-                        "id": event.get("CalendarEventId"),
-                        "name": event.get("Title"),
-                        "due": due,
-                        "eventType": event.get("EventType"),
+                        "type": kind, "courseid": courseid, "course": course_name,
+                        "id": id, "name": row.get("Name"), "due": due,
                     }));
                 }
             }
         }
+        for chunk in course_ids.chunks(10) {
+            let events = sources.rows(
+                self.calendar_page(chunk, &now, &end, true),
+                "calendar",
+                chunk,
+            );
+            for event in events {
+                let Some(courseid) = event["OrgUnitId"].as_i64().filter(|id| chunk.contains(id))
+                else {
+                    continue;
+                };
+                if !matches!(event["EventType"].as_i64(), None | Some(0 | 6)) {
+                    continue;
+                }
+                let start = event["StartDateTime"].as_str();
+                let Some(due) = start.or_else(|| event["StartDay"].as_str()) else {
+                    continue;
+                };
+                if !in_deadline_window(due, &now, &end, start.is_none()) {
+                    continue;
+                }
+                let time = deadline_time_key(due).to_string();
+                let associated = &event["AssociatedEntity"];
+                let kind = match associated["AssociatedEntityType"].as_str() {
+                    Some("D2L.LE.Dropbox.Dropbox") => Some("assignment"),
+                    Some("D2L.LE.Quizzing.Quiz") => Some("quiz"),
+                    _ => None,
+                };
+                if kind
+                    .zip(associated["AssociatedEntityId"].as_i64())
+                    .is_some_and(|(kind, id)| seen.contains(&(kind, courseid, id, time.clone())))
+                {
+                    continue;
+                }
+                if event["CalendarEventId"]
+                    .as_i64()
+                    .is_some_and(|id| !seen.insert(("calendar", courseid, id, time)))
+                {
+                    continue;
+                }
+                items.push(json!({
+                    "type": "calendar", "courseid": courseid,
+                    "course": event.get("OrgUnitName").or_else(|| event.get("OrgUnitCode")).or_else(|| names.get(&courseid)),
+                    "id": event.get("CalendarEventId"), "name": event.get("Title"),
+                    "due": due, "eventType": event.get("EventType"),
+                }));
+            }
+        }
+        if sources.read == 0 && !sources.errors.is_empty() {
+            return Err(format!(
+                "All Brightspace deadline sources failed: {}",
+                json!(sources.errors)
+            ));
+        }
         items.sort_by(|a, b| {
             let left = a.get("due").and_then(Value::as_str).unwrap_or("");
             let right = b.get("due").and_then(Value::as_str).unwrap_or("");
-            left.cmp(right)
-        });
-        // Drop obvious calendar duplicates of assignment/quiz dues already listed.
-        let mut seen = std::collections::HashSet::new();
-        items.retain(|item| {
-            let key = format!(
-                "{}|{}|{}",
-                item.get("type").and_then(Value::as_str).unwrap_or(""),
-                item.get("courseid")
-                    .map(|v| v.to_string())
-                    .unwrap_or_default(),
-                item.get("name").and_then(Value::as_str).unwrap_or("")
-            );
-            seen.insert(key)
+            deadline_time_key(left).cmp(deadline_time_key(right))
         });
         Ok(json!({
             "days": days,
             "from": now,
             "until": end,
+            "partial": !sources.errors.is_empty(),
+            "errors": sources.errors,
             "items": items,
         }))
     }
@@ -567,20 +599,19 @@ impl BrightspaceClient {
     }
 
     fn course_ids(&self) -> Result<Vec<i64>, String> {
-        Ok(self.course_labels()?.keys().copied().collect())
+        Ok(self.course_labels()?.0.into_keys().collect())
     }
 
-    fn course_labels(&self) -> Result<std::collections::BTreeMap<i64, Value>, String> {
+    fn course_labels(&self) -> Result<(std::collections::BTreeMap<i64, Value>, bool), String> {
         let mut labels = std::collections::BTreeMap::new();
         let mut bookmark: Option<String> = None;
+        let mut seen = HashSet::new();
         for _ in 0..20 {
             let page = self.courses(bookmark.as_deref())?;
-            for item in page
-                .get("Items")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default()
-            {
+            let items = page["Items"]
+                .as_array()
+                .ok_or("Brightspace did not return course enrollments.")?;
+            for item in items {
                 if let Some(id) = item
                     .pointer("/OrgUnit/Id")
                     .and_then(Value::as_i64)
@@ -599,17 +630,18 @@ impl BrightspaceClient {
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
             if !more {
-                break;
+                return Ok((labels, true));
             }
-            bookmark = page
+            let next = page
                 .pointer("/PagingInfo/Bookmark")
                 .and_then(Value::as_str)
-                .map(str::to_string);
-            if bookmark.as_ref().is_none_or(String::is_empty) {
+                .filter(|value| !value.is_empty());
+            let Some(next) = next.filter(|value| seen.insert((*value).to_string())) else {
                 break;
-            }
+            };
+            bookmark = Some(next.to_string());
         }
-        Ok(labels)
+        Ok((labels, false))
     }
 }
 
@@ -617,7 +649,6 @@ pub fn activate(
     settings: &mut crate::config::Settings,
     url: &str,
     token: &str,
-    allow_write: bool,
 ) -> Result<String, String> {
     let token = token.trim();
     if token.is_empty() {
@@ -630,20 +661,10 @@ pub fn activate(
             "Enter an access token without spaces, or both d2lSessionVal and d2lSecureSessionVal cookie values.".into(),
         );
     }
-    persist(settings, url, token, allow_write)
-}
-
-fn persist(
-    settings: &mut crate::config::Settings,
-    url: &str,
-    token: &str,
-    allow_write: bool,
-) -> Result<String, String> {
     let base_url = crate::config::normalize_brightspace_url(url)?;
     let client = BrightspaceClient::new(BrightspaceConfig {
         base_url: base_url.clone(),
         token: token.into(),
-        allow_write,
     });
     client.whoami()?;
     // Verify useful student access too, rather than saving a profile-only token.
@@ -655,9 +676,7 @@ fn persist(
     updated.brightspace = Some(crate::config::BrightspaceSettings {
         url: Some(base_url),
         token: Some(token.into()),
-        allow_write: Some(allow_write),
     });
-    updated.remember_changes_allowed("brightspace", allow_write);
     updated.save_service("brightspace").map_err(|error| {
         format!("Cannot save Brightspace credentials to the private config file: {error}")
     })?;
@@ -751,7 +770,7 @@ pub fn tools() -> Vec<Value> {
         json!({"name":"brightspace_quizzes","description":"Quizzes in a course, including DueDate / StartDate / EndDate when set.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
         json!({"name":"brightspace_quiz_status","description":"One quiz definition plus the connected student's attempts when available.","inputSchema":{"type":"object","properties":{"courseid":course,"quizid":{"type":"integer","minimum":1}},"required":["courseid","quizid"]},"annotations":{"readOnlyHint":true}}),
         json!({"name":"brightspace_calendar","description":"Upcoming calendar events for the student. Optional courseid limits to one course; days defaults to 60.","inputSchema":{"type":"object","properties":{"courseid":course,"days":{"type":"integer","minimum":1,"maximum":365}}},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_deadlines","description":"Upcoming due work from assignments, quizzes and calendar DueDate events, sorted by date. Prefer this for due work.","inputSchema":{"type":"object","properties":{"days":{"type":"integer","minimum":1,"maximum":365,"description":"How many days ahead to look (default 60)."},"courseids":{"type":"array","items":{"type":"integer"}}}},"annotations":{"readOnlyHint":true}}),
+        json!({"name":"brightspace_deadlines","description":"Upcoming due work from assignments, quizzes and calendar DueDate events, sorted by date. Check partial/errors for missing sources.","inputSchema":{"type":"object","properties":{"days":{"type":"integer","minimum":1,"maximum":365,"description":"How many days ahead to look (default 60)."},"courseids":{"type":"array","items":{"type":"integer"}}}},"annotations":{"readOnlyHint":true}}),
         json!({"name":"brightspace_news","description":"Course news / announcements for one Brightspace course.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
     ];
     for tool in &mut tools {
@@ -918,15 +937,82 @@ fn as_array(value: &Value) -> Vec<Value> {
 }
 
 fn list_objects(page: &Value) -> Vec<Value> {
+    list_rows(page).cloned().unwrap_or_default()
+}
+
+fn list_rows(page: &Value) -> Option<&Vec<Value>> {
     page.get("Objects")
         .or_else(|| page.get("Items"))
         .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_else(|| as_array(page))
+        .or_else(|| page.as_array())
 }
 
-fn push_list_items(out: &mut Vec<Value>, page: &Value) {
-    out.extend(list_objects(page));
+#[derive(Default)]
+struct DeadlineSources {
+    read: usize,
+    errors: Vec<Value>,
+}
+
+impl DeadlineSources {
+    fn rows(
+        &mut self,
+        reply: Result<Value, String>,
+        source: &str,
+        course_ids: &[i64],
+    ) -> Vec<Value> {
+        let page = reply.and_then(|page| {
+            if list_rows(&page).is_none() {
+                return Err("Brightspace did not return a list.".into());
+            }
+            Ok(page)
+        });
+        match page {
+            Ok(page) => {
+                self.read += 1;
+                if page.pointer("/PagingInfo/HasMoreItems") == Some(&Value::Bool(true))
+                    || page["Next"].as_str().is_some_and(|next| !next.is_empty())
+                {
+                    self.errors
+                        .push(json!({"source":source,"courseids":course_ids,
+                        "error":"Brightspace returned more pages than were checked."}));
+                }
+                list_objects(&page)
+            }
+            Err(error) => {
+                self.errors
+                    .push(json!({"source":source,"courseids":course_ids,"error":error}));
+                Vec::new()
+            }
+        }
+    }
+}
+
+// Brightspace UTC dates are ISO strings. Treat whole seconds with and without
+// a zero millisecond suffix alike; keep the exact date in the response.
+fn deadline_time_key(value: &str) -> &str {
+    let Some(utc) = value.strip_suffix('Z') else {
+        return value;
+    };
+    if let Some((whole, fraction)) = utc.split_once('.') {
+        let fraction = fraction.trim_end_matches('0');
+        if fraction.is_empty() {
+            return whole;
+        }
+        return &utc[..whole.len() + 1 + fraction.len()];
+    }
+    utc
+}
+
+fn in_deadline_window(due: &str, start: &str, end: &str, all_day: bool) -> bool {
+    let Some(day) = due.get(..10) else {
+        return false;
+    };
+    if all_day {
+        // StartDay is a local calendar date; do not invent an exact UTC time.
+        return day >= &start[..10] && day <= &end[..10];
+    }
+    let due = deadline_time_key(due);
+    due >= deadline_time_key(start) && due <= deadline_time_key(end)
 }
 
 fn utc_now() -> String {
@@ -992,7 +1078,6 @@ mod tests {
         let config = BrightspaceConfig {
             base_url: format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port()),
             token: "test-private-token".into(),
-            allow_write: false,
         };
         let worker = std::thread::spawn(move || {
             let mut requests = Vec::new();
@@ -1029,7 +1114,6 @@ mod tests {
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some(config.base_url),
                 token: Some(config.token),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -1117,7 +1201,6 @@ mod tests {
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some("http://127.0.0.1:1".into()),
                 token: Some("secret".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -1193,7 +1276,6 @@ mod tests {
         let config = BrightspaceConfig {
             base_url: format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port()),
             token: "d2lSessionVal=sess; d2lSecureSessionVal=secure".into(),
-            allow_write: false,
         };
         let worker = std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
@@ -1260,13 +1342,11 @@ mod tests {
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some("https://old.example".into()),
                 token: Some("old-token".into()),
-                allow_write: Some(true),
             }),
             ..Default::default()
         };
-        assert!(activate(&mut settings, &config.base_url, &config.token, false).is_err());
+        assert!(activate(&mut settings, &config.base_url, &config.token).is_err());
         assert_eq!(settings.brightspace().unwrap().token, "old-token");
-        assert!(settings.brightspace().unwrap().allow_write);
         worker.join().unwrap();
     }
 
@@ -1281,10 +1361,9 @@ mod tests {
                 ),
             ]);
             let mut settings = crate::config::Settings::default();
-            activate(&mut settings, &config.base_url, &config.token, true).unwrap();
+            activate(&mut settings, &config.base_url, &config.token).unwrap();
             let saved = crate::config::Settings::load();
             assert_eq!(saved.brightspace().unwrap().token, config.token);
-            assert_eq!(saved.brightspace.as_ref().unwrap().allow_write, None);
             assert_eq!(saved.services_active(), vec!["brightspace"]);
             assert!(crate::mcp::tool_definitions(&saved)
                 .iter()
@@ -1294,36 +1373,88 @@ mod tests {
     }
 
     #[test]
-    fn deadlines_merge_assignments_and_quizzes() {
-        // Stay inside the default 60-day window used by deadlines().
+    fn deadlines_merge_calendar_and_keep_distinct_assignments_with_the_same_title() {
         let future = utc_plus_days(14);
+        let second = utc_plus_days(15);
+        let calendar_day = utc_plus_days(16);
         let (config, worker) = server(vec![
-            (
-                200,
-                r#"{"Items":[{"OrgUnit":{"Id":42,"Name":"CIVE"}}],"PagingInfo":{"HasMoreItems":false}}"#
-                    .into(),
-            ),
-            (
-                200,
-                format!(
-                    r#"[{{"Id":9,"Name":"HW1","DueDate":"{future}","IsHidden":false}}]"#
-                ),
-            ),
-            (
-                200,
-                format!(
-                    r#"{{"Objects":[{{"QuizId":3,"Name":"Quiz 1","DueDate":"{future}","IsActive":true}}]}}"#
-                ),
-            ),
-            // calendar batch (deadlines also loads myEvents)
-            (200, r#"{"Objects":[]}"#.into()),
+            (200, r#"{"Items":[{"OrgUnit":{"Id":42,"Name":"CIVE"}},{"OrgUnit":{"Id":43}}]}"#.into()),
+            (200, json!([
+                {"Id":9,"Name":"HW","DueDate":future,"IsHidden":false},
+                {"Id":10,"Name":"HW","DueDate":second,"IsHidden":false}
+            ]).to_string()),
+            (200, json!({"Objects":[{"QuizId":3,"Name":"Quiz 1","DueDate":future,"IsActive":true}]}).to_string()),
+            (200, json!({"Objects":[
+                {"CalendarEventId":21,"OrgUnitId":42,"Title":"Calendar only","EventType":6,
+                 "StartDateTime":null,"StartDay":&calendar_day[..10]},
+                {"CalendarEventId":22,"OrgUnitId":43,"Title":"Outside the filter","EventType":6,"StartDateTime":future},
+                {"CalendarEventId":23,"OrgUnitId":42,"Title":"Assignment in calendar","EventType":6,
+                 "StartDateTime":future.replace(".000Z","Z"),
+                 "AssociatedEntity":{"AssociatedEntityType":"D2L.LE.Dropbox.Dropbox","AssociatedEntityId":9}},
+                {"CalendarEventId":24,"OrgUnitId":42,"Title":"Reminder, no deadline","EventType":1,"StartDateTime":future}
+            ]}).to_string()),
         ]);
-        let client = BrightspaceClient::new(config);
-        let result = client.deadlines(60, Some(vec![42])).unwrap();
-        assert_eq!(result["items"].as_array().unwrap().len(), 2);
-        assert_eq!(result["items"][0]["type"], "assignment");
-        assert_eq!(result["items"][1]["type"], "quiz");
-        worker.join().unwrap();
+        let settings = crate::config::Settings {
+            brightspace: Some(crate::config::BrightspaceSettings {
+                url: Some(config.base_url),
+                token: Some(config.token),
+            }),
+            ..Default::default()
+        };
+        let reply = crate::mcp::dispatch_tool(
+            &settings,
+            "student_deadlines",
+            &json!({"service":"brightspace","course_ids":["42","42"]}),
+        );
+        assert_eq!(reply["isError"], false, "{reply}");
+        let result = &reply["structuredContent"];
+        assert_eq!(result["partial"], false);
+        let ids: Vec<_> = result["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| &item["id"])
+            .collect();
+        assert_eq!(json!(ids), json!([9, 3, 10, 21]));
+        assert_eq!(result["items"][3]["due"], &calendar_day[..10]);
+        let calls = worker.join().unwrap();
+        assert_eq!(calls.len(), 4);
+        assert!(calls[3].contains("orgUnitIdsCSV=42&"));
+        assert!(calls[3].contains("eventType=6"));
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| call.contains("myenrollments"))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn deadlines_report_incomplete_sources_and_fail_when_all_sources_fail() {
+        for (quiz_status, quiz_body) in [
+            (200, r#"{"Objects":[],"Next":"another-page"}"#),
+            (503, "{}"),
+        ] {
+            let (config, worker) = server(vec![
+                (200, r#"{"Items":[{"OrgUnit":{"Id":42}}]}"#.into()),
+                (503, "{}".into()),
+                (quiz_status, quiz_body.into()),
+                (200, r#"{"unexpected":"not a list"}"#.into()),
+            ]);
+            let result = BrightspaceClient::new(config).deadlines(60, None);
+            worker.join().unwrap();
+            if quiz_status == 200 {
+                let result = result.unwrap();
+                assert_eq!(result["items"], json!([]));
+                assert_eq!(result["partial"], true);
+                assert_eq!(result["errors"].as_array().unwrap().len(), 3);
+            } else {
+                assert!(result
+                    .unwrap_err()
+                    .contains("All Brightspace deadline sources failed"));
+            }
+        }
     }
 
     #[test]
@@ -1336,7 +1467,6 @@ mod tests {
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some(config.base_url),
                 token: Some(config.token),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -1361,18 +1491,13 @@ mod tests {
 
     #[test]
     fn assignment_submit_rejects_invalid_arguments_before_network() {
-        let mut settings = crate::config::Settings {
+        let settings = crate::config::Settings {
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some("http://127.0.0.1:1".into()),
                 token: Some("secret".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
-        settings
-            .tools
-            .allow_changes
-            .insert("brightspace/brightspace".into(), true);
         let reply = crate::mcp::dispatch_tool(
             &settings,
             "brightspace_assignment_submit",
@@ -1388,7 +1513,6 @@ mod tests {
         let config = BrightspaceConfig {
             base_url: format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port()),
             token: "d2lSessionVal=sess; d2lSecureSessionVal=secure".into(),
-            allow_write: false,
         };
         let worker = std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
@@ -1444,7 +1568,7 @@ mod tests {
     }
 
     #[test]
-    fn assignment_submit_tool_accepts_text_payload_when_writes_enabled() {
+    fn assignment_submit_tool_accepts_text_payload() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let worker = std::thread::spawn(move || {
@@ -1481,7 +1605,6 @@ mod tests {
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some(format!("http://127.0.0.1:{port}")),
                 token: Some("test-private-token".into()),
-                allow_write: Some(true),
             }),
             ..Default::default()
         };

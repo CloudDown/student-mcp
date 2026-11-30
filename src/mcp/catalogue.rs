@@ -111,7 +111,7 @@ const SHARED_READS: &[SharedRead] = &[
     SharedRead {
         name: "student_deadlines",
         suffix: "deadlines",
-        description: "Get upcoming due work sorted by date. Use course_ids to restrict the scan. Omnivox covers Léa assignment dates; other services also use quizzes and calendar events. Check coverage and partial/errors when present. Brightspace can omit failed sources from its list. include_expired is Moodle only.",
+        description: "Get upcoming due work sorted by date. Use course_ids to restrict the scan. Omnivox covers Léa assignment dates; other services also use quizzes and calendar events. Check coverage and partial/errors before claiming nothing is due. include_expired is Moodle only.",
     },
     SharedRead {
         name: "student_grades",

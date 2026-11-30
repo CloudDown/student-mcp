@@ -2728,7 +2728,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: "http://127.0.0.1:0".into(),
             token: "private-token".into(),
-            allow_write: false,
         });
         for key in [
             "wsfunction",
@@ -2759,7 +2758,6 @@ pub(crate) mod tests {
             moodle: Some(crate::config::MoodleSettings {
                 url: Some(url),
                 token: Some("PRIVATE-TOKEN".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -2866,7 +2864,6 @@ pub(crate) mod tests {
         let error = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "PRIVATE-TOKEN".into(),
-            allow_write: false,
         })
         .call("core_webservice_get_site_info", &json!({}))
         .unwrap_err();
@@ -2884,7 +2881,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: "http://127.0.0.1:0".into(),
             token: "private-token".into(),
-            allow_write: false,
         });
         let error = client
             .call(
@@ -3039,7 +3035,6 @@ pub(crate) mod tests {
             let client = MoodleClient::new(&MoodleConfig {
                 base_url: url.clone(),
                 token: "private-token".into(),
-                allow_write: false,
             });
             let fileurl = format!("{url}/pluginfile.php/1/mod_resource/content/0/ch3.pdf");
             let listener = crate::http::bind(0).unwrap();
@@ -3170,7 +3165,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&crate::config::MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let compact = client.my_courses(false).unwrap();
         let ids: Vec<i64> = compact["courses"]
@@ -3252,7 +3246,6 @@ pub(crate) mod tests {
             moodle: Some(crate::config::MoodleSettings {
                 url: Some(url.clone()),
                 token: Some("PRIVATE-TOKEN".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -3286,7 +3279,6 @@ pub(crate) mod tests {
             moodle: Some(crate::config::MoodleSettings {
                 url: Some(url.clone()),
                 token: Some("private-cache-token".into()),
-                allow_write: None,
             }),
             ..Default::default()
         };
@@ -3342,7 +3334,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url.clone(),
             token: "private-token".into(),
-            allow_write: false,
         });
         let fileurl = format!("{url}/pluginfile.php/1/mod_resource/content/0/notes.pdf");
         let data = client
@@ -3373,7 +3364,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         });
         let resources = client.resources(42).unwrap();
         assert_eq!(resources["sectionDataAvailable"], true);
@@ -3396,7 +3386,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         });
         let grades = client.grades_for_course(15).unwrap();
         assert_eq!(grades["weightsAvailable"], true);
@@ -3421,7 +3410,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         });
         let open = client.assignment_status(5, None).unwrap();
         assert_eq!(open["status"], "open");
@@ -3461,7 +3449,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         });
         assert!(client.deadlines(1, None, false).unwrap()["deadlines"]
             .as_array()
@@ -3482,7 +3469,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "private-token".into(),
-            allow_write: false,
         });
         assert!(client.resources(1).unwrap_err().contains("invalidtoken"));
         assert_eq!(worker.join().unwrap().len(), 1);
@@ -3655,7 +3641,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "private-token".into(),
-            allow_write: false,
         });
         let result = client.recent_grades(Some(vec![1, 2]), 1).unwrap();
         assert_eq!(result["count"], 1);
@@ -3680,7 +3665,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "private-token".into(),
-            allow_write: false,
         });
         let result = client.course_updates(5476, 100).unwrap();
         assert_eq!(result["count"], 1);
@@ -3707,7 +3691,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let all = client.course_content(5476, None, false, 0, None).unwrap();
         assert_eq!(all["courseid"], 5476);
@@ -3760,7 +3743,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let found = client.search("PHS0102 TD5", 0, None).unwrap();
         assert_eq!(found["total"], 1);
@@ -3812,7 +3794,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let grades = client.grades_for_course(15).unwrap();
         assert_eq!(grades["courseid"], 15);
@@ -3841,7 +3822,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let grades = client.grades_for_course(15).unwrap();
         assert_eq!(grades["weightsAvailable"], true);
@@ -3880,7 +3860,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let grades = client.grades_overview().unwrap();
         assert_eq!(grades["count"], 1);
@@ -3927,7 +3906,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "token".into(),
-            allow_write: false,
         });
         let deadlines = client.deadlines(7, None, false).unwrap();
         assert_eq!(deadlines["count"], 1);
@@ -3947,7 +3925,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         });
         let result = client.deadlines(7, None, false).unwrap();
         assert_eq!(result["partial"], true);
@@ -3978,7 +3955,6 @@ pub(crate) mod tests {
             let client = MoodleClient::new(&MoodleConfig {
                 base_url: url,
                 token: "fixture".into(),
-                allow_write: false,
             });
             let result = client.deadlines(7, None, false).unwrap();
             assert_eq!(result["partial"], capped);
@@ -3998,7 +3974,6 @@ pub(crate) mod tests {
         let client = MoodleClient::new(&MoodleConfig {
             base_url: url,
             token: "fixture".into(),
-            allow_write: false,
         });
         assert!(client
             .deadlines(7, None, false)

@@ -157,7 +157,8 @@ session cookies never leave the configured site.
 exactly one of `path` (file on the machine running student-mcp),
 `content_base64` + `filename`, or `text`. Write tools advertise
 `readOnlyHint: false` so MCP clients can require confirmation. Course lists retain `PagingInfo`; supply `bookmark` to request
-the next page. Prefer `brightspace_deadlines` for upcoming work. Sessions expire
+the next page. Use `student_deadlines` for upcoming work and check `partial`
+and `errors` for sources that could not be fully checked. Sessions expire
 and must be replaced via **Edit sign-in**. The connector uses LP API 1.49 and LE
 API 1.82.
 
@@ -410,9 +411,9 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   call the original tool names. Reconnect clients that cache `tools/list` to
   get the compact list.
 - `student_screenshot` captures the authenticated interface as an image for
-  visual proof. It stays on the account origin, refuses sign-in/MFA pages,
-  crops the main content by default and stores nothing. It needs a browser
-  profile (**Connect with browser**), not just an API token.
+  visual proof. It verifies the requested page and crops the main content or
+  the selected element. It requires a saved browser profile. Moodle sign-in
+  currently leaves only an API token, so Moodle screenshots are unavailable.
 - Tool naming, parameters, annotations and result shape follow
   [MCP tool conventions](MCP-CONVENTIONS.md). Restart student-mcp after upgrades
   so assistants reload the live `tools/list` catalogue.

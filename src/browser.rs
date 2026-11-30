@@ -1233,8 +1233,6 @@ impl Browser {
         let raw = page?.trim();
         let route = if let Some((_, rest)) = raw.split_once("#!") {
             rest
-        } else if let Some(rest) = raw.strip_prefix("#!") {
-            rest
         } else if !raw.starts_with('/') && !raw.starts_with("http") && raw.contains('.') {
             raw
         } else {
@@ -1287,50 +1285,31 @@ impl Browser {
         Ok(url)
     }
 
-    fn screenshot(
-        &mut self,
-        page: Option<&str>,
-        selector: Option<&str>,
-        full_page: bool,
-    ) -> Result<Screenshot, String> {
-        let url = self.resolve_screenshot_url(page)?;
-        let route = if self.profile.service == "omnivox" {
-            Self::omnivox_route(page)
-        } else {
-            None
-        };
-        if let Some(route) = route {
-            let route = serde_json::to_string(&route).unwrap_or_else(|_| "null".into());
-            let navigated = self.evaluate(format!(
-                "(()=>{{try{{Skytech.Commun.Controller.ControllerWorker.NaviguerPage({route});return true}}catch{{return false}}}})()"
-            ))?;
-            if navigated != Value::Bool(true) {
-                self.call("Page.navigate", json!({"url":url.as_str()}))?;
-            }
-        } else {
-            self.call("Page.navigate", json!({"url":url.as_str()}))?;
+    fn screenshot_page_script(input: Value) -> String {
+        include_str!("resources/browser/screenshot.js")
+            .replace("__STUDENT_SCREENSHOT_INPUT__", &input.to_string())
+    }
+
+    fn screenshot_page_matches(actual: &url::Url, expected: &url::Url) -> bool {
+        if actual.path().trim_end_matches('/') != expected.path().trim_end_matches('/')
+            || expected
+                .fragment()
+                .is_some_and(|hash| actual.fragment() != Some(hash))
+        {
+            return false;
         }
-        let _ = self.evaluate(
-            "new Promise(resolve=>{if(document.readyState==='complete')resolve(true);else{window.addEventListener('load',()=>resolve(true),{once:true});setTimeout(()=>resolve(false),15000)}})".into(),
-        )?;
-        std::thread::sleep(Duration::from_millis(1500));
-        if let Some(selector) = selector {
-            let selector = serde_json::to_string(selector).unwrap_or_else(|_| "null".into());
-            let _ = self.evaluate(format!(
-                "new Promise(resolve=>{{const start=Date.now();const tick=()=>{{if(document.querySelector({selector}))resolve(true);else if(Date.now()-start>8000)resolve(false);else setTimeout(tick,200)}};tick()}})"
-            ))?;
-        }
-        let href = self.evaluate("location.href".into())?;
-        let href = href
-            .as_str()
-            .ok_or("The browser did not return a page address.")?;
-        let current = url::Url::parse(href).map_err(|_| "Invalid browser address.".to_string())?;
-        let origin = url::Url::parse(&self.profile.origin)
-            .map_err(|_| "Invalid account origin.".to_string())?;
-        if current.origin() != origin.origin() {
+        let mut actual_query: Vec<_> = actual.query_pairs().collect();
+        let mut expected_query: Vec<_> = expected.query_pairs().collect();
+        actual_query.sort_unstable();
+        expected_query.sort_unstable();
+        actual_query == expected_query
+    }
+
+    fn check_screenshot_page(actual: &url::Url, expected: &url::Url) -> Result<(), String> {
+        if actual.origin() != expected.origin() {
             return Err("Screenshot navigation left the connected account origin.".into());
         }
-        let path = current.path().to_ascii_lowercase();
+        let path = actual.path().to_ascii_lowercase();
         if [
             "login",
             "mfa",
@@ -1344,40 +1323,89 @@ impl Browser {
         {
             return Err("Refusing to screenshot a sign-in or verification page.".into());
         }
-        let selector_json = serde_json::to_string(&selector).unwrap_or_else(|_| "null".into());
-        let script = format!(
-            r#"(function(){{
-                const selector={selector_json};
-                const fullPage={full_page};
-                if(fullPage){{
-                    const root=document.documentElement;
-                    return {{x:0,y:0,width:Math.max(1,root.scrollWidth),height:Math.max(1,root.scrollHeight)}};
-                }}
-                const candidates=selector?[selector]:['#region-main','main','[role="main"]','#content','#main','.d2l-page-main','#viewSlider','#NotesFinalesDefault','#LeaDocumentsListe','#MioDefault','#DocMessageCollegeDefault','#CollegeDefault'];
-                let element=null;
-                for(const candidate of candidates){{
-                    const found=document.querySelector(candidate);
-                    if(!found)continue;
-                    const measured=found.getBoundingClientRect();
-                    if(measured.width>=320&&measured.height>=160){{element=found;break;}}
-                }}
-                if(selector&&!element)return {{error:'selector'}};
-                if(!element)element=document.body;
-                if(!element)return {{error:'page'}};
-                if(selector)element.scrollIntoView({{block:'start',inline:'nearest'}});
-                const rect=element.getBoundingClientRect();
-                return {{x:Math.max(0,Math.round(rect.left+window.scrollX)),y:Math.max(0,Math.round(rect.top+window.scrollY)),width:Math.max(1,Math.round(rect.width)),height:Math.max(1,Math.round(rect.height))}};
-            }})()"#,
-            selector_json = selector_json,
-            full_page = if full_page { "true" } else { "false" }
-        );
-        let rect = self.evaluate(script)?;
-        if let Some(error) = rect.get("error").and_then(Value::as_str) {
-            return Err(match error {
-                "selector" => "The CSS selector did not match a visible element.".into(),
-                _ => "The page has no visible content to capture.".into(),
-            });
+        Ok(())
+    }
+
+    fn screenshot(
+        &mut self,
+        page: Option<&str>,
+        selector: Option<&str>,
+        full_page: bool,
+    ) -> Result<Screenshot, String> {
+        let url = self.resolve_screenshot_url(page)?;
+        Self::check_screenshot_page(&url, &url)?;
+        let selector = selector.filter(|_| !full_page);
+        let route = if self.profile.service == "omnivox" {
+            Self::omnivox_route(page)
+        } else {
+            None
+        };
+        let mobile_navigation = match route {
+            Some(route) => {
+                self.evaluate(Self::screenshot_page_script(json!({"route":route})))?
+                    == Value::Bool(true)
+            }
+            None => false,
+        };
+        let navigation = if mobile_navigation {
+            Value::Null
+        } else {
+            self.call("Page.navigate", json!({"url":url.as_str()}))?
+        };
+        if navigation["errorText"].is_string() || navigation["isDownload"] == true {
+            return Err("The requested screenshot page could not be opened.".into());
         }
+        let loader = navigation["loaderId"].as_str();
+        let script =
+            Self::screenshot_page_script(json!({"selector":selector,"fullPage":full_page}));
+        let timeout = Instant::now() + Duration::from_secs(10);
+        let mut missing_crop = false;
+        let (mut current, rect) = loop {
+            if Instant::now() >= timeout {
+                return Err(if selector.is_some() && missing_crop {
+                    "The CSS selector did not match a visible element."
+                } else {
+                    "The requested screenshot page did not finish loading."
+                }
+                .into());
+            }
+            // A new document must commit before a matching URL or a selector
+            // left over from the previous page can be treated as ready.
+            let committed = if let Some(loader) = loader {
+                self.call("Page.getFrameTree", json!({}))?
+                    .pointer("/frameTree/frame/loaderId")
+                    .and_then(Value::as_str)
+                    == Some(loader)
+            } else {
+                true
+            };
+            if committed {
+                let probe = self.evaluate(script.clone())?;
+                let href = probe["href"]
+                    .as_str()
+                    .ok_or("The browser did not return a page address.")?;
+                let current = url::Url::parse(href).map_err(|_| "Invalid browser address.")?;
+                Self::check_screenshot_page(&current, &url)?;
+                if page.is_none() || Self::screenshot_page_matches(&current, &url) {
+                    match probe["error"].as_str() {
+                        Some("selector") => return Err("Provide a valid CSS selector.".into()),
+                        Some("http") => {
+                            return Err("The requested page returned an HTTP error.".into())
+                        }
+                        _ => {}
+                    }
+                    if let Some(rect) = probe.get("rect") {
+                        break (current, rect.clone());
+                    }
+                    missing_crop = probe["missingCrop"] == true;
+                } else if !mobile_navigation && loader.is_some() {
+                    return Err(
+                        "The browser opened a different page from the one requested.".into(),
+                    );
+                }
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        };
         let x = rect["x"].as_f64().unwrap_or(0.0).max(0.0);
         let y = rect["y"].as_f64().unwrap_or(0.0).max(0.0);
         let width = rect["width"].as_f64().unwrap_or(0.0);
@@ -1395,6 +1423,9 @@ impl Browser {
                 "clip":{"x":x,"y":y,"width":width,"height":height,"scale":scale}
             }),
         )?;
+        if self.evaluate("location.href".into())?.as_str() != Some(current.as_str()) {
+            return Err("The page navigated while the screenshot was being taken.".into());
+        }
         let data = capture["data"]
             .as_str()
             .ok_or("The browser did not return screenshot data.")?;
@@ -1404,11 +1435,24 @@ impl Browser {
         if png.len() > 4 * 1024 * 1024 {
             return Err("The screenshot is too large. Capture a smaller area.".into());
         }
+        current.set_query(None);
+        if self.profile.service != "omnivox"
+            || !current.fragment().is_some_and(|fragment| {
+                fragment.strip_prefix('!').is_some_and(|route| {
+                    !route.is_empty()
+                        && route
+                            .bytes()
+                            .all(|ch| ch.is_ascii_alphanumeric() || ch == b'.' || ch == b'_')
+                })
+            })
+        {
+            current.set_fragment(None);
+        }
         Ok(Screenshot {
             png,
             width: (width * scale).round() as u32,
             height: (height * scale).round() as u32,
-            page: url.to_string(),
+            page: current.to_string(),
             selector: selector.map(str::to_string),
         })
     }
@@ -1624,7 +1668,6 @@ impl Login {
                     let client = crate::moodle::MoodleClient::new(&crate::config::MoodleConfig {
                         base_url: worker_origin.clone(),
                         token: token.clone(),
-                        allow_write: false,
                     });
                     client.site_info()?;
                     install::check_cancelled(&stop)?;
@@ -1664,22 +1707,16 @@ impl Login {
             let mut settings = crate::config::Settings::load().for_account(&self.service, &self.id);
             match self.service.as_str() {
                 "moodle" => {
-                    let allow = settings.changes_allowed("moodle");
                     settings.moodle = Some(crate::config::MoodleSettings {
                         url: Some(url),
                         token: Some(token),
-                        allow_write: Some(allow),
                     });
-                    settings.remember_changes_allowed("moodle", allow);
                 }
                 "brightspace" => {
-                    let allow = settings.changes_allowed("brightspace");
                     settings.brightspace = Some(crate::config::BrightspaceSettings {
                         url: Some(url),
                         token: Some(token),
-                        allow_write: Some(allow),
                     });
-                    settings.remember_changes_allowed("brightspace", allow);
                 }
                 "omnivox" => {
                     settings.omnivox = Some(crate::config::OmnivoxSettings {
@@ -2066,7 +2103,6 @@ mod tests {
                 moodle: Some(crate::config::MoodleSettings {
                     url: Some("https://moodle.example".into()),
                     token: Some("existing".into()),
-                    ..Default::default()
                 }),
                 ..Default::default()
             };
@@ -2153,6 +2189,31 @@ mod tests {
                         "/d2l/home" => {
                             headers.push(("Content-Type", "text/html"));
                             "<html>School fixture</html>".into()
+                        }
+                        "/d2l/confirmation?fixture=private" => {
+                            headers.push(("Content-Type", "text/html"));
+                            r#"<main><div id="confirmation" style="display:none;width:84px;height:24px">Saved</div></main>
+                            <script>setTimeout(() => document.querySelector('#confirmation').style.display = 'block', 250)</script>"#.into()
+                        }
+                        "/d2l/confirmation-redirect" => {
+                            status = 302;
+                            headers.push(("Location", "/d2l/home"));
+                            String::new()
+                        }
+                        "/Mobl/" => {
+                            headers.push(("Content-Type", "text/html"));
+                            r#"<div id="CollegeDefault" style="width:350px;height:180px">Home</div>
+                            <script>
+                            location.hash = '!College.Default';
+                            window.Skytech = {Commun:{Controller:{ControllerWorker:{NaviguerPage(route) {
+                              location.hash = '!' + route;
+                              setTimeout(() => {
+                                document.querySelector('#CollegeDefault').remove();
+                                document.body.insertAdjacentHTML('afterbegin',
+                                  '<div id="NotesFinalesDefault" style="width:123px;height:55px">Grades</div>');
+                              }, 250);
+                            }}}}};
+                            </script>"#.into()
                         }
                         "/d2l/api/lp/1.49/users/whoami" => {
                             if cookie.contains("session=") {
@@ -2258,6 +2319,30 @@ mod tests {
                     .unwrap();
                 browser.profile.home = format!("{origin}/d2l/home");
                 assert!(remove(&token).is_err(), "must not delete a running profile");
+                let shot = browser
+                    .screenshot(
+                        Some("/d2l/confirmation?fixture=private"),
+                        Some("#confirmation"),
+                        false,
+                    )
+                    .unwrap();
+                assert_eq!((shot.width, shot.height), (84, 24));
+                assert!(shot.png.starts_with(b"\x89PNG\r\n\x1a\n"));
+                assert_eq!(shot.page, format!("{origin}/d2l/confirmation"));
+                assert!(browser
+                    .screenshot(Some("/d2l/confirmation-redirect"), None, false)
+                    .err()
+                    .unwrap()
+                    .contains("different page"));
+                browser.screenshot(Some("/Mobl/"), None, true).unwrap();
+                browser.profile.service = "omnivox".into();
+                let shot = browser
+                    .screenshot(Some("#!NotesFinales.Default"), None, false)
+                    .unwrap();
+                assert_eq!((shot.width, shot.height), (123, 55));
+                assert_eq!(shot.page, format!("{origin}/Mobl/#!NotesFinales.Default"));
+                browser.profile.service = "brightspace".into();
+                browser.screenshot(Some("/d2l/home"), None, false).unwrap();
                 browser
                     .request("GET", "/d2l/api/rotate", None, None, false, 1024)
                     .unwrap()
@@ -2364,7 +2449,6 @@ mod tests {
                     brightspace: Some(crate::config::BrightspaceSettings {
                         url: Some(origin.clone()),
                         token: Some(token.clone()),
-                        allow_write: Some(true),
                     }),
                     ..Default::default()
                 };

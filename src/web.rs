@@ -868,21 +868,14 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
     }
     *pending = None;
     let message = match service {
-        "moodle" => {
-            let allow_write = settings.changes_allowed("moodle");
-            crate::mcp::activate_moodle(
-                &mut settings,
-                get("url"),
-                get("username"),
-                get("password"),
-                get("token"),
-                allow_write,
-            )?
-        }
-        "brightspace" => {
-            let allow_write = settings.changes_allowed("brightspace");
-            crate::brightspace::activate(&mut settings, get("url"), get("token"), allow_write)?
-        }
+        "moodle" => crate::mcp::activate_moodle(
+            &mut settings,
+            get("url"),
+            get("username"),
+            get("password"),
+            get("token"),
+        )?,
+        "brightspace" => crate::brightspace::activate(&mut settings, get("url"), get("token"))?,
         "canvas" => crate::canvas::activate(&mut settings, get("url"), get("token"))?,
         _ => {
             if get("token").is_empty() {

@@ -420,7 +420,7 @@ pub fn dispatch_tool(settings: &Settings, name: &str, args: &Value) -> Value {
         "tool": name,
         "ok": result["isError"] != true,
         "ms": started.elapsed().as_millis() as u64,
-        "bytes": serde_json::to_vec(&result).map(|body| body.len()).unwrap_or(0),
+        "bytes": crate::request_log::json_size(&result),
         "contentTypes": types,
     });
     if let Some(account) = args.get("account_id").and_then(Value::as_str) {
@@ -800,26 +800,12 @@ fn dispatch_tool_inner(settings: &Settings, name: &str, args: &Value) -> Value {
     };
     match outcome {
         Ok(data) => {
-            if matches!(
-                name,
-                "moodle_file" | "brightspace_file" | "omnivox_file" | "canvas_file"
-            ) {
+            if is_file_tool(name) {
                 let content =
                     crate::delivery::mcp_content_for_file(data, service.unwrap_or("student-mcp"));
                 return json!({ "content": content, "isError": false });
             }
-            // Keep pretty text for human/LLM clients and structuredContent for
-            // machines. File tools stay content-only (binary/text blocks).
-            json!({
-                "content": [{
-                    "type": "text",
-                    "text": serde_json::to_string_pretty(&data).unwrap_or_default()
-                }],
-                // MCP requires structuredContent to be an object, even when
-                // the school's native JSON result is an array or scalar.
-                "structuredContent": if data.is_object() { data } else { json!({"items":data}) },
-                "isError": false
-            })
+            tool_json(data)
         }
         Err(message) => {
             let write_capable = service.is_some_and(|service| {
@@ -843,6 +829,7 @@ fn tool_error(message: &str) -> Value {
 
 fn tool_json(data: Value) -> Value {
     let text = serde_json::to_string_pretty(&data).unwrap_or_default();
+    // MCP requires an object for structuredContent, even for a native array or scalar.
     let structured = if data.is_object() {
         data
     } else {
@@ -1127,25 +1114,21 @@ fn student_screenshot(settings: &Settings, args: &Value) -> Value {
         _ => return tool_error("Unknown service."),
     };
     if !crate::browser::is_profile(&token) {
-        return tool_error("Screenshot needs Connect with browser for this account; an API token or cookie session cannot render the web interface.");
+        return tool_error(if service == "moodle" {
+            "Moodle sign-in currently saves only an API token. A saved browser session is required for screenshots."
+        } else {
+            "Screenshot needs Connect with browser for this account; an API token or cookie session cannot render the web interface."
+        });
     }
     let connection = crate::browser::Connection::new(kind, &origin, &token);
     match connection.screenshot(page, selector, full_page) {
         Ok(shot) => {
-            let display = url::Url::parse(&shot.page)
-                .map(|url| {
-                    format!(
-                        "{}://{}{}{}",
-                        url.scheme(),
-                        url.host_str().unwrap_or(""),
-                        url.path(),
-                        url.fragment()
-                            .map(|fragment| format!("#{fragment}"))
-                            .unwrap_or_default()
-                    )
-                })
-                .unwrap_or_else(|_| "page".into());
-            let crop = shot.selector.as_deref().unwrap_or("auto main content");
+            let display = &shot.page;
+            let crop = if full_page {
+                "full page"
+            } else {
+                shot.selector.as_deref().unwrap_or("auto main content")
+            };
             let text = format!(
                 "Screenshot of {service} ({display}), {crop}, {}x{}. It may contain personal school data; share it only when the student asked. No school action was performed.",
                 shot.width, shot.height
@@ -1451,7 +1434,6 @@ pub fn activate_moodle(
     username: &str,
     password: &str,
     pasted_token: &str,
-    allow_write: bool,
 ) -> Result<String, String> {
     let token = if pasted_token.trim().is_empty() {
         request_mobile_token(url, username, password)?
@@ -1462,16 +1444,13 @@ pub fn activate_moodle(
     let client = MoodleClient::new(&crate::config::MoodleConfig {
         base_url: base_url.clone(),
         token: token.clone(),
-        allow_write: false,
     });
     let info = client.site_info()?;
     let mut updated = settings.clone();
     updated.moodle = Some(crate::config::MoodleSettings {
         url: Some(base_url),
         token: Some(token),
-        allow_write: Some(allow_write),
     });
-    updated.remember_changes_allowed("moodle", allow_write);
     updated.save_service("moodle").map_err(|error| {
         format!("Cannot save Moodle credentials to the private config file: {error}")
     })?;
@@ -1591,7 +1570,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some("https://unused.example".into()),
                 token: Some("first-secret".into()),
-                allow_write: Some(false),
             }),
             accounts: vec![crate::config::Account {
                 id: "second".into(),
@@ -1599,7 +1577,6 @@ mod protocol_tests {
                 moodle: Some(MoodleSettings {
                     url: Some(url),
                     token: Some("second-secret".into()),
-                    allow_write: Some(false),
                 }),
                 omnivox: None,
                 brightspace: None,
@@ -1641,7 +1618,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some("https://moodle.polymtl.ca".into()),
                 token: Some("first-secret".into()),
-                allow_write: Some(false),
             }),
             accounts: vec![crate::config::Account {
                 id: "second".into(),
@@ -1649,7 +1625,6 @@ mod protocol_tests {
                 moodle: Some(MoodleSettings {
                     url: Some("https://moodle.umontreal.ca".into()),
                     token: Some("second-secret".into()),
-                    allow_write: Some(false),
                 }),
                 omnivox: None,
                 brightspace: None,
@@ -1805,7 +1780,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some("https://moodle.example.org".into()),
                 token: Some("api-token".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -1828,7 +1802,7 @@ mod protocol_tests {
         assert!(result["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("Connect with browser"));
+            .contains("saved browser session"));
         let missing = dispatch_tool(
             &Settings::default(),
             "student_screenshot",
@@ -1883,7 +1857,6 @@ mod protocol_tests {
             moodle: Some(crate::config::MoodleSettings {
                 url: Some(url),
                 token: Some("test".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -1921,7 +1894,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some(url),
                 token: Some("fake-token".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -1951,7 +1923,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some(url.clone()),
                 token: Some("fake-token".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -2017,17 +1988,14 @@ mod protocol_tests {
                 moodle: Some(MoodleSettings {
                     url: Some("https://old.example".into()),
                     token: Some("old-token".into()),
-                    allow_write: Some(true),
                 }),
                 ..Default::default()
             };
             let original = serde_json::to_value(&settings).unwrap();
             let (url, worker) = crate::moodle::tests::server(vec![json!({"userid": 1})]);
-            assert!(
-                activate_moodle(&mut settings, &url, "", "", "new-token", false)
-                    .unwrap_err()
-                    .contains("Cannot save")
-            );
+            assert!(activate_moodle(&mut settings, &url, "", "", "new-token")
+                .unwrap_err()
+                .contains("Cannot save"));
             worker.join().unwrap();
             assert_eq!(serde_json::to_value(&settings).unwrap(), original);
             assert!(disable_service(&mut settings, "moodle").is_err());
@@ -2035,7 +2003,7 @@ mod protocol_tests {
 
             std::fs::remove_dir(crate::config::config_path()).unwrap();
             let (url, worker) = crate::moodle::tests::server(vec![json!({"userid": 1})]);
-            activate_moodle(&mut settings, &url, "", "", "new-token", false).unwrap();
+            activate_moodle(&mut settings, &url, "", "", "new-token").unwrap();
             worker.join().unwrap();
             assert_eq!(Settings::load().moodle().unwrap().token, "new-token");
             disable_service(&mut settings, "moodle").unwrap();
@@ -2063,7 +2031,6 @@ mod protocol_tests {
             settings.brightspace = (enabled & 4 != 0).then(|| crate::config::BrightspaceSettings {
                 url: Some("https://school.example".into()),
                 token: Some("test-token".into()),
-                allow_write: Some(false),
             });
             settings.omnivox = (enabled & 2 != 0).then(|| crate::config::OmnivoxSettings {
                 url: Some("http://127.0.0.1:3000".into()),
@@ -2073,7 +2040,6 @@ mod protocol_tests {
             settings.moodle = (enabled & 1 != 0).then(|| MoodleSettings {
                 url: Some("https://moodle.example.org".into()),
                 token: Some("test-token".into()),
-                ..Default::default()
             });
             let reply = handle_message(
                 &settings,
@@ -2176,12 +2142,10 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some("https://moodle.example.org".into()),
                 token: Some("test-token".into()),
-                ..Default::default()
             }),
             brightspace: Some(crate::config::BrightspaceSettings {
                 url: Some("https://school.example".into()),
                 token: Some("test-token".into()),
-                allow_write: Some(false),
             }),
             omnivox: Some(crate::config::OmnivoxSettings {
                 url: Some("https://school.omnivox.ca".into()),
@@ -2356,7 +2320,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some(url),
                 token: Some("token".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -2410,7 +2373,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some("https://moodle.example.org".into()),
                 token: Some("token".into()),
-                allow_write: Some(false),
             }),
             ..Default::default()
         };
@@ -2465,7 +2427,6 @@ mod protocol_tests {
             moodle: Some(MoodleSettings {
                 url: Some("https://moodle.example.org".into()),
                 token: Some("saved-token".into()),
-                allow_write: None,
             }),
             ..Default::default()
         };
@@ -2578,7 +2539,6 @@ mod live_moodle_poly {
             moodle: Some(MoodleSettings {
                 url: Some(url),
                 token: Some(token),
-                allow_write: Some(false),
             }),
             ..Default::default()
         })

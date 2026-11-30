@@ -57,9 +57,6 @@ pub struct MoodleSettings {
     pub url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
-    /// Legacy input only. Migrated into tools.allow_changes on load; omit on next save.
-    #[serde(skip_serializing)]
-    pub allow_write: Option<bool>,
 }
 
 // Never include the web-service token when debugging settings.
@@ -68,7 +65,6 @@ impl std::fmt::Debug for MoodleSettings {
         f.debug_struct("MoodleSettings")
             .field("url", &self.url)
             .field("token", &self.token.as_ref().map(|_| "[redacted]"))
-            .field("allow_write", &self.allow_write)
             .finish()
     }
 }
@@ -101,9 +97,6 @@ impl std::fmt::Debug for OmnivoxSettings {
 pub struct BrightspaceSettings {
     pub url: Option<String>,
     pub token: Option<String>,
-    /// Legacy input only. Migrated into tools.allow_changes on load; omit on next save.
-    #[serde(skip_serializing)]
-    pub allow_write: Option<bool>,
 }
 
 // Never include access tokens when debugging settings.
@@ -112,7 +105,6 @@ impl std::fmt::Debug for BrightspaceSettings {
         f.debug_struct("BrightspaceSettings")
             .field("url", &self.url)
             .field("token", &"[redacted]")
-            .field("allow_write", &self.allow_write)
             .finish()
     }
 }
@@ -141,19 +133,7 @@ pub struct CanvasConfig {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct ToolSettings {
-    pub advanced: bool,
-    /// Explicit overrides keyed by service/account ID. Missing means read-only,
-    /// except for a legacy account that explicitly opted into allow_write.
-    pub allow_changes: std::collections::BTreeMap<String, bool>,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
 pub struct Settings {
-    /// Accepted from older installs and ignored. Approval belongs to the AI client.
-    #[serde(default, skip_serializing)]
-    pub tools: ToolSettings,
     pub gateway: GatewaySettings,
     pub moodle: Option<MoodleSettings>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -211,8 +191,6 @@ pub struct Gateway {
 pub struct MoodleConfig {
     pub base_url: String,
     pub token: String,
-    // Legacy permission; explicit modern account overrides take precedence.
-    pub allow_write: bool,
 }
 
 #[derive(Clone)]
@@ -227,45 +205,11 @@ pub struct OmnivoxConfig {
 pub struct BrightspaceConfig {
     pub base_url: String,
     pub token: String,
-    // Legacy permission; explicit modern account overrides take precedence.
-    pub allow_write: bool,
 }
 
 impl Settings {
     pub fn link_ttl_seconds(&self) -> u64 {
         self.link_ttl_hours.unwrap_or(24).clamp(1, 168) * 60 * 60
-    }
-
-    pub fn changes_allowed(&self, service: &str) -> bool {
-        let id = self
-            .account_scope
-            .as_ref()
-            .filter(|(s, _)| s == service)
-            .map(|(_, id)| id.as_str())
-            .unwrap_or(service);
-        self.tools
-            .allow_changes
-            .get(&format!("{service}/{id}"))
-            .copied()
-            .unwrap_or_else(|| match service {
-                "moodle" => self.moodle().is_some_and(|c| c.allow_write),
-                "brightspace" => self.brightspace().is_some_and(|c| c.allow_write),
-                _ => false,
-            })
-    }
-
-    pub fn remember_changes_allowed(&mut self, service: &str, enabled: bool) {
-        let id = self
-            .account_scope
-            .as_ref()
-            .filter(|(known, _)| known == service)
-            .map(|(_, id)| id.as_str())
-            .unwrap_or(service);
-        if enabled {
-            self.tools
-                .allow_changes
-                .insert(format!("{service}/{id}"), true);
-        }
     }
 
     pub fn account_list(&self, service: &str) -> Vec<(String, String)> {
@@ -355,39 +299,6 @@ impl Settings {
         Ok(settings)
     }
 
-    fn migrate_permissions(&mut self) {
-        self.promote_write_permission(
-            "moodle",
-            "moodle",
-            self.moodle.as_ref().and_then(|saved| saved.allow_write),
-        );
-        self.promote_write_permission(
-            "brightspace",
-            "brightspace",
-            self.brightspace
-                .as_ref()
-                .and_then(|saved| saved.allow_write),
-        );
-        let extra: Vec<_> = self
-            .accounts
-            .iter()
-            .map(|account| {
-                let allow = match account.service.as_str() {
-                    "moodle" => account.moodle.as_ref().and_then(|saved| saved.allow_write),
-                    "brightspace" => account
-                        .brightspace
-                        .as_ref()
-                        .and_then(|saved| saved.allow_write),
-                    _ => None,
-                };
-                (account.service.clone(), account.id.clone(), allow)
-            })
-            .collect();
-        for (service, id, allow) in extra {
-            self.promote_write_permission(&service, &id, allow);
-        }
-    }
-
     fn expand_disabled_services(&mut self) {
         if self.disabled_services.is_empty() {
             return;
@@ -400,15 +311,6 @@ impl Settings {
                     self.disabled_accounts.push(key);
                 }
             }
-        }
-    }
-
-    fn promote_write_permission(&mut self, service: &str, id: &str, allow: Option<bool>) {
-        if allow == Some(true) {
-            self.tools
-                .allow_changes
-                .entry(format!("{service}/{id}"))
-                .or_insert(true);
         }
     }
 
@@ -432,7 +334,6 @@ impl Settings {
         }
         match serde_json::from_str::<Self>(&text) {
             Ok(mut settings) => {
-                settings.migrate_permissions();
                 settings.expand_disabled_services();
                 settings
             }
@@ -518,17 +419,14 @@ impl Settings {
                     root.accounts.push(account);
                 }
             }
-            let key = format!("{service}/{id}");
             if !root
                 .account_list(service)
                 .iter()
                 .any(|(known, _)| known == id)
             {
+                let key = format!("{service}/{id}");
                 root.account_names.remove(&key);
                 root.disabled_accounts.retain(|known| known != &key);
-            }
-            if let Some(value) = self.tools.allow_changes.get(&key) {
-                root.tools.allow_changes.insert(key, *value);
             }
             return root.save_unlocked();
         }
@@ -602,7 +500,6 @@ impl Settings {
         Some(MoodleConfig {
             base_url: normalize_moodle_url(&base_url).ok()?,
             token,
-            allow_write: moodle.allow_write.unwrap_or(false),
         })
     }
 
@@ -707,7 +604,6 @@ impl Settings {
         Some(BrightspaceConfig {
             base_url: normalize_brightspace_url(saved.url.as_deref()?).ok()?,
             token: token.to_string(),
-            allow_write: saved.allow_write.unwrap_or(false),
         })
     }
 
@@ -1043,7 +939,6 @@ pub(crate) mod tests {
         with_temp_config(|| {
             std::fs::write(config_path(), r#"{"moodle":{"url":"https://school.example","token":"fixture","allow_write":false},"brightspace":{"url":"https://school.example","token":"fixture2","allow_write":true}}"#).unwrap();
             let settings = Settings::load();
-            assert_eq!(settings.moodle.as_ref().unwrap().allow_write, Some(false));
             settings.save().unwrap();
             let text = std::fs::read_to_string(config_path()).unwrap();
             assert!(!text.contains("allow_write"));
@@ -1053,7 +948,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn legacy_allow_write_migrates_into_allow_changes_without_dropping_tokens() {
+    fn legacy_tool_settings_are_ignored_and_dropped_on_save() {
         with_temp_config(|| {
             std::fs::write(
                 config_path(),
@@ -1075,7 +970,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn accounts_without_an_explicit_write_permission_stay_read_only() {
+    fn accounts_without_legacy_permissions_still_advertise_writes() {
         with_temp_config(|| {
             std::fs::write(
                 config_path(),
@@ -1111,7 +1006,6 @@ pub(crate) mod tests {
                 moodle: Some(MoodleSettings {
                     url: Some("https://school.example".into()),
                     token: Some("fixture".into()),
-                    ..Default::default()
                 }),
                 omnivox: None,
                 brightspace: None,
@@ -1188,7 +1082,6 @@ pub(crate) mod tests {
             settings.moodle = Some(MoodleSettings {
                 url: Some("https://moodle.polymtl.ca".into()),
                 token: Some("tok".into()),
-                allow_write: Some(false),
             });
             settings.save().unwrap();
             let loaded = Settings::load();
@@ -1249,7 +1142,6 @@ pub(crate) mod tests {
             settings.moodle = Some(MoodleSettings {
                 url: Some("https://moodle.polymtl.ca".into()),
                 token: Some("first".into()),
-                allow_write: Some(false),
             });
             settings.accounts.push(Account {
                 id: "second".into(),
@@ -1257,7 +1149,6 @@ pub(crate) mod tests {
                 moodle: Some(MoodleSettings {
                     url: Some("https://moodle.umontreal.ca".into()),
                     token: Some("second".into()),
-                    allow_write: Some(false),
                 }),
                 omnivox: None,
                 brightspace: None,
@@ -1357,23 +1248,19 @@ pub(crate) mod tests {
             original.moodle = Some(MoodleSettings {
                 url: Some("https://first.example".into()),
                 token: Some("first-token".into()),
-                allow_write: Some(false),
             });
             original.save().unwrap();
             let mut second = original.for_account("moodle", "second-account");
             second.moodle = Some(MoodleSettings {
                 url: Some("https://second.example".into()),
                 token: Some("second-token".into()),
-                allow_write: Some(true),
             });
             second.save().unwrap();
             let loaded = Settings::load();
             assert_eq!(loaded.account_list("moodle").len(), 2);
             assert_eq!(loaded.moodle().unwrap().token, "first-token");
-            assert_eq!(loaded.moodle.as_ref().unwrap().allow_write, None);
             let mut selected = loaded.for_account("moodle", "second-account");
             assert_eq!(selected.moodle().unwrap().token, "second-token");
-            assert_eq!(selected.moodle.as_ref().unwrap().allow_write, None);
             selected.disable("moodle");
             selected.save().unwrap();
             let loaded = Settings::load();
@@ -1407,14 +1294,12 @@ pub(crate) mod tests {
                 brightspace: Some(BrightspaceSettings {
                     url: Some("https://school.example".into()),
                     token: Some("private-token".into()),
-                    allow_write: Some(true),
                 }),
                 ..Default::default()
             };
             settings.save().unwrap();
             let mut loaded = Settings::load();
             assert_eq!(loaded.brightspace().unwrap().token, "private-token");
-            assert_eq!(loaded.brightspace.as_ref().unwrap().allow_write, None);
             assert_eq!(loaded.services_active(), vec!["brightspace"]);
             assert!(!format!("{:?}", loaded.brightspace).contains("private-token"));
             loaded.disable("brightspace");
@@ -1485,7 +1370,6 @@ pub(crate) mod tests {
         let settings = MoodleSettings {
             url: Some("https://moodle.example".into()),
             token: Some("private-token".into()),
-            allow_write: Some(false),
         };
         let rendered = format!("{settings:?}");
         assert!(rendered.contains("https://moodle.example"));
@@ -1520,7 +1404,6 @@ pub(crate) mod tests {
                         account.moodle = Some(MoodleSettings {
                             url: Some("https://school.example".into()),
                             token: Some(format!("token-{index}")),
-                            ..Default::default()
                         });
                         account.save_service("moodle").unwrap();
                     });
@@ -1576,7 +1459,6 @@ pub(crate) mod tests {
             moodle.moodle = Some(MoodleSettings {
                 url: Some("https://moodle.example".into()),
                 token: Some("md-token".into()),
-                allow_write: Some(false),
             });
             moodle.save().unwrap();
             let loaded = Settings::load();
