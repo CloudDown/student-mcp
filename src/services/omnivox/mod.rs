@@ -2246,7 +2246,8 @@ pub(crate) mod tests {
             assert_eq!(saved.services_active(), vec!["omnivox"]);
             assert!(crate::mcp::tool_definitions(&saved)
                 .iter()
-                .any(|tool| tool["name"] == "omnivox_my_courses"));
+                .any(|tool| tool["name"] == "student_courses"
+                    && tool["inputSchema"]["properties"]["service"]["enum"] == json!(["omnivox"])));
             worker.join().unwrap();
         });
     }
@@ -2312,13 +2313,21 @@ pub(crate) mod tests {
             ),
             (200, json!({"ListeTravaux": []}).to_string()),
         ]);
-        let client = OmnivoxClient::new(OmnivoxConfig {
-            base_url: config.base_url,
-            token: "SidLea=abc; Mobile=tok".into(),
-            device_id: None,
-            auth_hash: None,
-        });
-        let result = client.deadlines(60, None).unwrap();
+        let settings = crate::config::Settings {
+            omnivox: Some(crate::config::OmnivoxSettings {
+                url: Some(config.base_url),
+                token: Some("SidLea=abc;Mobile=tok".into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let reply = crate::mcp::dispatch_tool(
+            &settings,
+            "student_deadlines",
+            &json!({"service":"omnivox","course_ids":["2434K5EM.1011", "2434K6EM.1011"]}),
+        );
+        assert_eq!(reply["isError"], false, "{reply}");
+        let result = &reply["structuredContent"];
         assert_eq!(result["count"], 1);
         assert_eq!(result["deadlines"][0]["name"], "TP1");
         assert_eq!(result["deadlines"][0]["course_id"], "2434K5EM.1011");

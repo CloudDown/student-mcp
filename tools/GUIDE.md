@@ -400,12 +400,15 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   private file permissions are retained. Nothing is written until an app is selected
   and **Confirm setup** is pressed. The scan is bounded and may miss portable apps
   or custom profiles not visible to the student-mcp process.
-- The tool list follows the window: add or remove a service and the tools appear
-  or disappear on the next call (the config is re-read every time).
-- Some clients cache `tools/list` and keep an old catalogue after switching
-  accounts. `student_call` is always advertised as a stable read-only gateway:
-  pass `service` + `tool` (+ `args`), or omit `tool` to list that service's
-  read-only tools. It never calls a write-capable tool.
+- The assistant sees a compact catalogue: `student_courses`,
+  `student_deadlines`, `student_grades` and `student_file` work across the
+  configured services. Use `service` and the account ID when needed. MIO, Cote R,
+  course search and student writes retain direct tools where available.
+- For an advanced read missing from the list, use `student_call` with
+  `service` + `query` to find its parameters, then `service` + `tool` + `args`
+  to run it. The local app shows the full list, and cached clients can still
+  call the original tool names. Reconnect clients that cache `tools/list` to
+  get the compact list.
 - `student_screenshot` captures the authenticated interface as an image for
   visual proof. It stays on the account origin, refuses sign-in/MFA pages,
   crops the main content by default and stores nothing. It needs a browser

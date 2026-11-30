@@ -3302,8 +3302,8 @@ pub(crate) mod tests {
         assert_eq!(worker.join().unwrap().len(), 1); // school listener gone
         let again = crate::mcp::dispatch_tool(
             &settings,
-            "moodle_file",
-            &json!({"document_id":id,"format":"text"}),
+            "student_file",
+            &json!({"service":"moodle","document_id":id,"format":"text"}),
         );
         assert_eq!(again["isError"], false, "{again}");
         assert!(again["content"][0]["text"]
@@ -3320,8 +3320,8 @@ pub(crate) mod tests {
         });
         let other = crate::mcp::dispatch_tool(
             &settings,
-            "moodle_file",
-            &json!({"account_id":"second-cache-account","document_id":id,"format":"text"}),
+            "student_file",
+            &json!({"service":"moodle","account_id":"second-cache-account","document_id":id,"format":"text"}),
         );
         assert_eq!(other["isError"], true);
         settings.disabled_accounts.push("moodle/moodle".into());

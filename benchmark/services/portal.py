@@ -404,12 +404,30 @@ def run(binary: Path, account: dict | None, service: str, build_cases: Callable,
     except (SystemExit, OSError, ValueError, subprocess.TimeoutExpired):
         raise SystemExit("Impossible de lire la liste des outils MCP.") from None
     definitions = {tool["name"]: tool for tool in tools}
+    cases = build_cases(ref) if ref else []
+    gateway = definitions.get("student_call") or {}
+    gateway_properties = (gateway.get("inputSchema") or {}).get("properties") or {}
+    hidden = {}
+    if "query" in gateway_properties and (gateway.get("annotations") or {}).get("readOnlyHint") is True:
+        missing = list(dict.fromkeys(case.tool for case in cases if case.check and case.tool not in definitions))
+        if missing:
+            try:
+                _, descriptions = client.batch([
+                    ("student_call", {"service": service, "query": name}) for name in missing
+                ])
+            except (SystemExit, OSError, ValueError, subprocess.TimeoutExpired):
+                raise SystemExit("Impossible de découvrir les schémas des outils MCP.") from None
+            for name, response in zip(missing, descriptions):
+                data = response.get("structured") or {}
+                matches = data.get("tools") or []
+                if not response.get("is_error") and len(matches) == 1 and matches[0].get("name") == name:
+                    hidden[name] = matches[0]
     rows, calls, findings = [], [], []
     if not ref:
         findings.append({"severity": "info", "message": f"{service}: sans référence, aucune lecture scolaire."})
-    for case in build_cases(ref) if ref else []:
+    for case in cases:
         item = {"question": case.question, "tool": case.tool, "bytes": 0, "seconds": 0}
-        spec = definitions.get(case.tool)
+        spec = definitions.get(case.tool) or hidden.get(case.tool)
         if case.check is None:
             verdict, evidence = "SKIP", case.skip
         elif not spec or (spec.get("annotations") or {}).get("readOnlyHint") is not True:
@@ -422,8 +440,11 @@ def run(binary: Path, account: dict | None, service: str, build_cases: Callable,
             size = wire = seconds = 0
             seen = set()
             for _ in range(20):
+                name, call_args = case.tool, args
+                if name in hidden:
+                    name, call_args = "student_call", {"service": service, "tool": case.tool, "args": args}
                 try:
-                    response, elapsed = client.one(case.tool, args)
+                    response, elapsed = client.one(name, call_args)
                 except (SystemExit, OSError, ValueError, subprocess.TimeoutExpired):
                     response, elapsed = {"is_error": True}, 0
                 seconds += elapsed

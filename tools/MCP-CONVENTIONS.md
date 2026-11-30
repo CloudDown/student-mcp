@@ -11,11 +11,11 @@ clients over cosmetic renames.
 {platform}_{resource}_{action}
 ```
 
-- Platforms: `moodle_`, `omnivox_`, `brightspace_`.
+- Platforms: `moodle_`, `omnivox_`, `brightspace_`, `canvas_`.
 - Escape hatch only: `moodle_api_functions` / `moodle_api_schema` / `moodle_api_call`
   (the old `ws_*` names are still accepted as input aliases for cached clients).
 - Cross-service discovery: `student_status` (no platform prefix).
-- Stable read-only gateway: `student_call` (`service`, optional `tool`, `args`).
+- Stable read-only gateway: `student_call` (`service`, optional `query`, `tool`, `args`).
   Always advertised; routes to the named platform tool and refuses writes.
 - Prefer verbs for writes and multi-step actions (`_submit`, `_create`, `_delete`).
 - Prefer nouns for reads (`_grades`, `_deadlines`, `_course_content`).
@@ -37,24 +37,45 @@ clients over cosmetic renames.
 Do **not** rename established keys only for symmetry (`courseid` vs
 `course_id`). Document the platform difference instead.
 
+## Published catalogue
+
+`student_courses`, `student_deadlines`, `student_grades` and `student_file`
+replace the platform copies of those four workflows in `tools/list`. They take
+`service` and, when needed, `account_id`. Shared course and file IDs use keys
+like `course_id`, `course_ids`, `file_id` and `topic_id`; pass IDs as strings
+and keep any Omnivox group suffix. Options are documented in the shared tool
+schema for the configured services. Each shared call routes to one platform
+handler and returns its result, including native continuation and coverage
+fields and MCP file blocks.
+
+Keep frequently used and platform-specific workflows direct, including writes.
+Selected advanced reads are available through `student_call`. The local app
+still lists the full platform catalogues, and clients with cached tool
+definitions can still call the original names with their original arguments.
+
 ## Stable read-only gateway
 
-`student_call` is always present, even when no service is connected. It keeps a
-client with a cached `tools/list` usable after switching accounts:
+`student_call` is always present, even when no service is connected. Search by
+keyword or exact name, then run the selected tool with its native arguments:
 
 ```json
-{"service": "omnivox", "tool": "omnivox_mio_search",
- "args": {"query": "absence"}}
+{"service": "brightspace", "query": "checklist"}
+```
+
+```json
+{"service": "brightspace", "tool": "brightspace_checklists",
+ "args": {"courseid": 42}}
 ```
 
 - `service` is `moodle`, `omnivox`, `brightspace` or `canvas`.
-- Omit `tool` to list that service's read-only tools.
+- With neither `query` nor `tool`, list the names and descriptions of all the
+  service's read-only tools. A focused query (up to six matches) returns the
+  input schemas and annotations. An exact name returns that tool alone.
 - It refuses any tool whose `readOnlyHint` is not `true`; write tools are never
   reachable through it.
 - Account selection, disabled accounts/services, argument validation and
   response shape stay on the normal platform tool path.
-- It is a fallback, not a replacement: prefer the named platform tool when the
-  client already lists it.
+- Prefer a direct tool when the client lists one for the task.
 
 ## Screenshots
 
@@ -72,7 +93,7 @@ Write for the assistant that must choose a tool:
 
 1. What the tool returns (compact summary vs raw dump).
 2. Which sibling to prefer for the common job
-   (`Prefer moodle_deadlines for due work`).
+   (`Prefer student_deadlines for due work`).
 3. Where IDs come from (`courseid from moodle_my_courses`).
 4. Limits and non-goals (`not full-text PDF search`, `not private email`).
 5. Write side effects and confirmation expectations.
@@ -100,9 +121,9 @@ every `readOnlyHint:false` tool also carries `destructiveHint:true`,
 
 | Job | Prefer | Avoid as first choice |
 |-----|--------|------------------------|
-| “What is due?” | `moodle_deadlines`, `brightspace_deadlines`, `omnivox_deadlines`, `canvas_deadlines` | Combining calendar + assignments + quizzes by hand |
+| “What is due?” | `student_deadlines` | Combining calendar + assignments + quizzes by hand |
 | Find a TD / file | `moodle_search` or course content + query | Blind full course dumps |
-| Download a document | Existing `*_file` tool with `format=file`; share `links.download` | Generic HTTP fetch of school URLs |
+| Download a document | `student_file` with `format=file`; share `links.download` | Generic HTTP fetch of school URLs |
 | Study a PDF/Office doc | Same file tool with `text` or `images` (text + every page image); reuse `document_id` | Treating an original blob/link as proof the model saw its contents |
 | Read all Moodle instructions | `moodle_course_content` with `detail=full`; follow `nextPage`, then read relevant files | Treating an overview/search excerpt as complete instructions |
 | Choose the right TD for the student's group | `moodle_course_content` overview: read `groups`, `uservisible`, `groupRestricted`, `url`, `timemodified`; `group_only` if needed | Inferring a group from section names, or assuming every section applies |

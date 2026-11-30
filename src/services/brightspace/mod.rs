@@ -1035,8 +1035,8 @@ mod tests {
         };
         let reply = crate::mcp::dispatch_tool(
             &settings,
-            "brightspace_file",
-            &json!({"courseid":42,"topicid":17}),
+            "student_file",
+            &json!({"service":"brightspace","course_id":"42","topic_id":"17"}),
         );
         assert_eq!(reply["isError"], false, "{reply}");
         let content = reply["content"].as_array().unwrap();

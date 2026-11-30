@@ -118,7 +118,11 @@ fn course_content_and_assignment_feedback_are_reachable_through_mcp() {
     );
     assert_eq!(items["items"][1]["content_id"], 5);
     assert_eq!(
-        call(&settings, "canvas_pages", json!({"courseid":1}))["pages"][0]["page_id"],
+        call(
+            &settings,
+            "student_call",
+            json!({"service":"canvas","tool":"canvas_pages","args":{"courseid":1}})
+        )["pages"][0]["page_id"],
         3
     );
     assert_eq!(
@@ -321,6 +325,38 @@ fn global_announcements_include_courses_beyond_the_first_page() {
 }
 
 #[test]
+fn shared_courses_keep_canvas_pagination_and_the_legacy_call() {
+    let first = (
+        "/api/v1/courses?enrollment_state=active&page=1&per_page=50",
+        200,
+        json!([{"id":1}]),
+        Some("</api/v1/courses?page=bookmark%2Btwo>; rel=\"next\""),
+    );
+    let (settings, worker) = fixture(vec![
+        first.clone(),
+        first,
+        (
+            "/api/v1/courses?enrollment_state=active&page=bookmark%2Btwo&per_page=50",
+            200,
+            json!([{"id":2}]),
+            None,
+        ),
+    ]);
+    let legacy = call(&settings, "canvas_my_courses", json!({}));
+    let page = call(&settings, "student_courses", json!({"service":"canvas"}));
+    assert_eq!(page, legacy);
+    assert_eq!(page["next_page"], "bookmark+two");
+    let next = call(
+        &settings,
+        "student_courses",
+        json!({"service":"canvas","page":page["next_page"]}),
+    );
+    assert_eq!(next["courses"][0]["id"], 2);
+    assert!(next["next_page"].is_null());
+    worker.join().unwrap();
+}
+
+#[test]
 fn new_tools_use_shared_account_selection_and_catalogue() {
     let (mut settings, worker) = fixture(vec![(
         "/api/v1/courses/1?include[]=syllabus_body",
@@ -360,19 +396,12 @@ fn new_tools_use_shared_account_selection_and_catalogue() {
     let catalogue = crate::mcp::service_tool_definitions("canvas").unwrap();
     let published: Vec<_> = crate::mcp::tool_definitions(&settings)
         .into_iter()
-        .filter(|t| {
-            t["name"] != "student_status"
-                && t["name"] != "student_call"
-                && t["name"] != "student_screenshot"
-        })
+        .filter(|tool| tool["name"].as_str().unwrap().starts_with("canvas_"))
         .collect();
-    let names = |tools: &[Value]| {
-        tools
-            .iter()
-            .map(|tool| tool["name"].as_str().unwrap().to_string())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(names(&catalogue), names(&published));
+    assert!(published.len() < catalogue.len());
+    assert!(published
+        .iter()
+        .all(|tool| catalogue.iter().any(|full| full["name"] == tool["name"])));
     assert_eq!(catalogue.len(), 25);
     for tool in &catalogue {
         assert_eq!(

@@ -251,7 +251,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
                                                     "io.modelcontextprotocol/protocolVersion": "2026-07-28"}}},
                                auth=False, address=f"http://127.0.0.1:{port}")
         assert status == 200
-        assert [tool["name"] for tool in json.loads(body)["result"]["tools"]] == ["student_status"]
+        disabled_names = [tool["name"] for tool in json.loads(body)["result"]["tools"]]
         status, body = request("/action", {"action": "service_enabled", "service": "moodle",
                                              "id": "moodle", "enabled": True})
         assert status == 200 and json.loads(body)["enabled"] is True
@@ -265,8 +265,10 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
                                                     "io.modelcontextprotocol/protocolVersion": "2026-07-28"}}},
                                auth=False, address=f"http://127.0.0.1:{port}")
         names = [tool["name"] for tool in json.loads(body)["result"]["tools"]]
+        assert names == disabled_names
         assert names[0] == "student_status"
-        assert "moodle_search" in names and "moodle_deadlines" in names
+        assert "moodle_search" in names and "student_deadlines" in names
+        assert "moodle_deadlines" not in names
         assert "moodle_api_call" in names and "moodle_api_functions" in names
         status, body = request("/action", {"action": "allow_changes", "service": "moodle",
                                              "id": "moodle", "enabled": True})

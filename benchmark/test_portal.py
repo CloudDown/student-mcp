@@ -21,10 +21,11 @@ def reference(service):
     return portal.read_reference(ROOT / "references" / f"{service}.example.json", service)
 
 
-def deadline_case(module):
-    ref = reference(module.NAME)
-    ref["deadlines"]["verified_utc_day"] = dt.datetime.now(dt.timezone.utc).date().isoformat()
-    return ref, module.cases(ref)[-1]
+def deadline_case(module, ref=None):
+    if ref is None:
+        ref = reference(module.NAME)
+        ref["deadlines"]["verified_utc_day"] = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    return ref, next(case for case in module.cases(ref) if case.tool == f"{module.NAME}_deadlines")
 
 
 class ScoringTests(unittest.TestCase):
@@ -44,11 +45,11 @@ class ScoringTests(unittest.TestCase):
         row = {"course_id": "MAT101.0001", "kind": "assignment", "id": 21, "due_ms": due // 1000}
         self.assertEqual(case.check({"deadlines": [row]}, {})[0], "PASS")
         ref["deadlines"]["items"] = []
-        empty = omnivox.cases(ref)[-1]
+        _, empty = deadline_case(omnivox, ref)
         self.assertEqual(empty.check({"deadlines": []}, {})[0], "PASS")
         self.assertEqual(empty.check({"deadlines": [row]}, {})[0], "FAIL")
         ref["deadlines"]["verified_utc_day"] = "2000-01-01"
-        self.assertIsNone(omnivox.cases(ref)[-1].check)
+        self.assertIsNone(deadline_case(omnivox, ref)[1].check)
 
     def test_one_pdf_page_cannot_count_as_a_whole_pdf(self):
         case = brightspace.cases(reference("brightspace"))[3]
@@ -75,19 +76,19 @@ class ScoringTests(unittest.TestCase):
     def test_omnivox_term_is_forwarded_to_term_dependent_reads(self):
         ref = reference("omnivox")
         cases = {case.tool: case for case in omnivox.cases(ref)}
-        for tool in (
+        term_tools = (
             "omnivox_my_courses", "omnivox_course_documents", "omnivox_file",
             "omnivox_assignment_detail", "omnivox_grades",
-        ):
+        )
+        for tool in term_tools:
             self.assertEqual(cases[tool].args.get("term"), ref["term"])
         self.assertNotIn("term", cases["omnivox_deadlines"].args)
         self.assertEqual(cases["omnivox_terms"].args, {})
         ref.pop("term")
-        self.assertNotIn("omnivox_terms", {case.tool for case in omnivox.cases(ref)})
-        self.assertEqual(
-            [case.args.get("term") for case in omnivox.cases(ref) if case.tool != "omnivox_deadlines"],
-            [None] * 5,
-        )
+        cases = {case.tool: case for case in omnivox.cases(ref)}
+        self.assertNotIn("omnivox_terms", cases)
+        for tool in term_tools:
+            self.assertNotIn("term", cases[tool].args)
 
     def test_omnivox_current_term_must_match_the_reference(self):
         ref = reference("omnivox")
@@ -206,6 +207,36 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(rows[0]["wire_bytes"], 160)
         self.assertEqual(one.call_args.args[1], {"account_id": "brightspace", "bookmark": "page2"})
 
+    def test_hidden_reads_use_the_gateway_and_preserve_continuation(self):
+        path = ROOT / "references" / "brightspace.example.json"
+        tool = "brightspace_my_courses"
+        gateway = {"name": "student_call", "annotations": {"readOnlyHint": True},
+                   "inputSchema": {"properties": {"query": {"type": "string"}}}}
+        spec = {"name": tool, "annotations": {"readOnlyHint": True},
+                "inputSchema": {"properties": {"account_id": {"type": "string"}}}}
+        pages = [
+            {"structured": {"Items": [], "PagingInfo": {"HasMoreItems": True, "Bookmark": "page2"}}},
+            {"structured": {"Items": [{"OrgUnit": {"Id": 42, "Name": "Mathématiques"}}]}},
+        ]
+        with (
+            patch.dict(os.environ, {portal.REFERENCE_ENV: str(path)}),
+            patch.object(harness.MCP, "batch", side_effect=[
+                ([gateway], []),
+                ([gateway], [{"structured": {"tools": [spec]}}]),
+            ]) as batch,
+            patch.object(harness.MCP, "one", side_effect=[(page, 0.1) for page in pages]) as one,
+        ):
+            rows = portal.run(Path("not-called"), {"id": "brightspace"},
+                              "brightspace", lambda ref: brightspace.cases(ref)[:1])
+        self.assertEqual(rows[0]["verdict"], "PASS")
+        self.assertEqual(batch.call_args.args[0], [
+            ("student_call", {"service": "brightspace", "query": tool}),
+        ])
+        self.assertEqual(one.call_args.args, ("student_call", {
+            "service": "brightspace", "tool": tool,
+            "args": {"account_id": "brightspace", "bookmark": "page2"},
+        }))
+
     def test_browser_snapshot_is_private_and_does_not_follow_profile_symlinks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -282,11 +313,19 @@ for line in sys.stdin:
     if 'id' not in message:
         continue
     if message['method'] == 'tools/list':
-        result = {'tools': [{'name': 'omnivox_my_courses', 'annotations': {'readOnlyHint': True}}]}
+        result = {'tools': [
+            {'name': name, 'annotations': {'readOnlyHint': True}}
+            for name in ('omnivox_my_courses', 'student_screenshot')
+        ]}
     elif message['method'] == 'tools/call':
-        assert message['params']['name'] == 'omnivox_my_courses'
-        courses = {'ListeCours': [{'NoCours': 'MAT101', 'NoGroupe': '0001', 'NomCours': 'Mathématiques'}]}
-        result = {'content': [{'type': 'text', 'text': json.dumps(courses)}]}
+        if message['params']['name'] == 'student_screenshot':
+            result = {'structuredContent': {'readOnly': True}, 'content': [
+                {'type': 'image', 'mimeType': 'image/png', 'data': 'Zml4dHVyZQ=='}
+            ]}
+        else:
+            assert message['params']['name'] == 'omnivox_my_courses'
+            courses = {'ListeCours': [{'NoCours': 'MAT101', 'NoGroupe': '0001', 'NomCours': 'Mathématiques'}]}
+            result = {'content': [{'type': 'text', 'text': json.dumps(courses)}]}
     else:
         result = {}
     print(json.dumps({'id': message['id'], 'result': result}))
@@ -307,7 +346,7 @@ for line in sys.stdin:
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             rows = json.loads(output.read_text())
-            self.assertEqual([row["verdict"] for row in rows], ["PASS", *(["SKIP"] * 5)])
+            self.assertEqual([row["verdict"] for row in rows], ["PASS", *(["SKIP"] * 5), "PASS"])
             self.assertGreater(rows[0]["wire_bytes"], rows[0]["bytes"])
 
 
