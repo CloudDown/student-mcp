@@ -672,8 +672,10 @@ fn background_action(action: &str) -> bool {
 }
 
 fn action_allowed_during_job(action: &str, checking: bool) -> bool {
-    matches!(action, "stop" | "links" | "autostart" | "language")
-        || (checking && matches!(action, "service_enabled" | "rename_account"))
+    matches!(
+        action,
+        "stop" | "links" | "autostart" | "language" | "service_enabled"
+    ) || (checking && matches!(action, "rename_account"))
 }
 
 fn respond_action(request: tiny_http::Request, result: Result<Value, String>) {
@@ -905,9 +907,9 @@ mod tests {
     use super::action_allowed_during_job;
 
     #[test]
-    fn service_can_be_toggled_during_connection_check_only() {
+    fn service_can_be_toggled_during_any_job() {
         assert!(action_allowed_during_job("service_enabled", true));
-        assert!(!action_allowed_during_job("service_enabled", false));
+        assert!(action_allowed_during_job("service_enabled", false));
         assert!(action_allowed_during_job("rename_account", true));
         assert!(!action_allowed_during_job("rename_account", false));
         assert!(!action_allowed_during_job("disconnect", true));

@@ -82,6 +82,12 @@ try {
   await page.getByRole('option',{name:/HEC Montréal/}).click();
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://hecmontreal.instructure.com');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await page.getByRole('combobox').fill('boise');
+  await page.getByRole('option',{name:/Boise State/}).click();
+  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://boisestatecanvas.instructure.com');
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await page.getByRole('combobox').fill('trent');
+  assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
   await page.getByRole('combobox').fill('garneau');
   await page.getByRole('option',{name:/Garneau/}).click();
   await page.getByLabel('Omnivox address',{exact:true}).waitFor();

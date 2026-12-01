@@ -177,7 +177,6 @@ const schoolDirectory = [
 ["Texas Christian University", "brightspace", "texas christian university tcu"],
 ["Thompson Rivers University", "moodle", "thompson rivers university tru kamloops"],
 ["Toulouse INP", "moodle", "toulouse inp"],
-["Trent University", "brightspace", "trent university learn trentu"],
 ["Tufts University", "canvas", "tufts university"],
 ["Université Claude Bernard Lyon 1", "moodle", "universite claude bernard lyon univ lyon1"],
 ["Université Concordia", "moodle", "concordia universite"],
