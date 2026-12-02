@@ -39,3 +39,7 @@ node_modules/
 # Local Graphify index (regenerate with sh tools/graphify.sh)
 /graphify-out/
 /benchmark/student-results/
+
+# Generated explainer exports (rebuild from source, never commit)
+/student-mcp-explique.docx
+/student-mcp-explique.pdf
