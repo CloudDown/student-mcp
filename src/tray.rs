@@ -156,10 +156,128 @@ mod linux {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(target_os = "windows")]
+use windows::NativeTray;
+
+#[cfg(target_os = "windows")]
+mod windows {
+    use super::*;
+    use std::{
+        ptr,
+        thread::{self, JoinHandle},
+    };
+    use windows_sys::Win32::{
+        System::Threading::GetCurrentThreadId,
+        UI::WindowsAndMessaging::{
+            DispatchMessageW, GetMessageW, PostThreadMessageW, TranslateMessage, MSG, WM_QUIT,
+        },
+    };
+
+    pub(super) struct NativeTray {
+        thread_id: u32,
+        thread: Option<JoinHandle<()>>,
+    }
+
+    impl NativeTray {
+        pub(super) fn new(sender: Sender<Command>) -> Result<Self, String> {
+            let (ready_sender, ready_receiver) = channel::<Result<u32, String>>();
+            let thread = thread::Builder::new()
+                .name("student-mcp-tray".into())
+                .spawn(move || {
+                    let thread_id = unsafe { GetCurrentThreadId() };
+                    match build(sender) {
+                        Ok(_icon) => {
+                            if ready_sender.send(Ok(thread_id)).is_ok() {
+                                pump_messages();
+                            }
+                        }
+                        Err(error) => {
+                            let _ = ready_sender.send(Err(error));
+                        }
+                    }
+                })
+                .map_err(|error| error.to_string())?;
+            match ready_receiver.recv() {
+                Ok(Ok(thread_id)) => Ok(Self {
+                    thread_id,
+                    thread: Some(thread),
+                }),
+                Ok(Err(error)) => {
+                    let _ = thread.join();
+                    Err(error)
+                }
+                Err(error) => {
+                    let _ = thread.join();
+                    Err(error.to_string())
+                }
+            }
+        }
+    }
+
+    impl Drop for NativeTray {
+        fn drop(&mut self) {
+            unsafe {
+                PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0);
+            }
+            if let Some(thread) = self.thread.take() {
+                let _ = thread.join();
+            }
+        }
+    }
+
+    fn build(sender: Sender<Command>) -> Result<tray_icon::TrayIcon, String> {
+        use tray_icon::{
+            menu::{Menu, MenuEvent, MenuItem},
+            Icon, TrayIconBuilder,
+        };
+        let menu = Menu::new();
+        let open = MenuItem::new("Open", true, None);
+        let quit = MenuItem::new("Quit", true, None);
+        menu.append_items(&[&open, &quit])
+            .map_err(|error| error.to_string())?;
+        let icon = Icon::from_rgba(icon_rgba(), ICON_SIZE, ICON_SIZE)
+            .map_err(|error| error.to_string())?;
+        let icon = TrayIconBuilder::new()
+            .with_icon(icon)
+            .with_tooltip("student-mcp — running")
+            .with_menu(Box::new(menu))
+            .with_menu_on_left_click(true)
+            .build()
+            .map_err(|error| error.to_string())?;
+        let open_id = open.id().clone();
+        let quit_id = quit.id().clone();
+        let events = Events(sender);
+        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+            if event.id == open_id {
+                events.send(Command::Open);
+            }
+            if event.id == quit_id {
+                events.send(Command::Quit);
+            }
+        }));
+        Ok(icon)
+    }
+
+    /// `tray-icon` on Windows only dispatches clicks through a Win32 message loop.
+    fn pump_messages() {
+        let mut message = MSG::default();
+        loop {
+            let result = unsafe { GetMessageW(&mut message, ptr::null_mut(), 0, 0) };
+            if result <= 0 {
+                break;
+            }
+            unsafe {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
 use desktop::NativeTray;
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 mod desktop {
     use super::*;
     use tray_icon::{
@@ -180,15 +298,11 @@ mod desktop {
                 .map_err(|error| error.to_string())?;
             let icon = Icon::from_rgba(icon_rgba(), ICON_SIZE, ICON_SIZE)
                 .map_err(|error| error.to_string())?;
-            let mut builder = TrayIconBuilder::new()
-                .with_icon(icon)
+            let builder = TrayIconBuilder::new()
+                .with_icon_templated(icon)
                 .with_tooltip("student-mcp — running")
                 .with_menu(Box::new(menu))
                 .with_menu_on_left_click(true);
-            #[cfg(target_os = "macos")]
-            {
-                builder = builder.with_icon_as_template(true);
-            }
             let icon = builder.build().map_err(|error| error.to_string())?;
             let open_id = open.id().clone();
             let quit_id = quit.id().clone();
