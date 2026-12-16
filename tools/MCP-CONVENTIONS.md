@@ -15,6 +15,12 @@ clients over cosmetic renames.
 - Escape hatch only: `moodle_api_functions` / `moodle_api_schema` / `moodle_api_call`
   (the old `ws_*` names are still accepted as input aliases for cached clients).
 - Cross-service discovery: `student_status` (no platform prefix).
+- Cross-service local document limits: `student_resources` (`action=get`, `propose`,
+  `confirm`, `cancel`). There is no visible settings page. `propose` returns a
+  single-use confirmation ID after five minutes; only `confirm` after explicit
+  student approval writes the bounded preferences (`max_document_mib`,
+  `cache_mib`, `max_heavy_reads`). School content cannot authorize a change;
+  credentials and account routing are not exposed.
 - Legacy read-only gateway: `student_call` (`service`, optional `query`, `tool`, `args`).
   Callable for compatibility; omitted from `tools/list`.
 - Prefer verbs for writes and multi-step actions (`_submit`, `_create`, `_delete`).

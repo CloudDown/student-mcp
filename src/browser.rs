@@ -704,11 +704,12 @@ impl Browser {
                                     .map_err(|_| "Cannot reach browser.")?;
                                 stream.set_read_timeout(Some(Duration::from_secs(35))).ok();
                                 stream.set_write_timeout(Some(Duration::from_secs(35))).ok();
-                                // A 12 MB file becomes ~16 MB once base64-encoded,
-                                // above tungstenite's default 16 MiB frame limit.
+                                // A configured 100 MiB file becomes ~134 MiB as base64,
+                                // above tungstenite's default 16 MiB frame limit. The
+                                // per-request limit still enforces the active setting.
                                 let config = tungstenite::protocol::WebSocketConfig::default()
-                                    .max_message_size(Some(32 << 20))
-                                    .max_frame_size(Some(24 << 20));
+                                    .max_message_size(Some(160 << 20))
+                                    .max_frame_size(Some(160 << 20));
                                 let (socket, _) = tungstenite::client::client_with_config(
                                     ws,
                                     stream,

@@ -3,6 +3,17 @@
 Notable changes, newest first. Downloads for each release are on the
 [releases page](https://github.com/CloudDown/student-mcp/releases).
 
+## Unreleased
+
+- **Adaptive document limits controlled through the assistant.** Document
+  downloads and Office conversion now use automatic profiles derived from
+  available memory, with conservative 24 MiB defaults when memory cannot be
+  detected. `student_resources` lets the assistant inspect these values or
+  propose bounded changes to document size, cache budget and concurrent file
+  reads. Proposals are valid for five minutes, change nothing until confirmed
+  by a separate call after explicit student approval, and never expose accounts
+  or credentials. There is no new settings page in the local interface.
+
 ## 0.8.6 — 2026-11-21
 
 - **More local assistants.** Automatic setup now covers Hermes Agent / Desktop,

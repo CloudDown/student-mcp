@@ -1,4 +1,5 @@
 use super::*;
+use crate::resources::ResourceLimits;
 
 #[test]
 fn original_note_matches_link_or_inline_resource_delivery() {
@@ -190,6 +191,123 @@ fn text_paginates_numeric_csv_and_searches_later_blocks() {
     .unwrap();
     assert_eq!(data["pageFrom"], 4);
     assert!(data["text"].as_str().unwrap().contains("needle"));
+}
+
+#[test]
+fn configured_document_limit_is_enforced_for_new_and_cached_operations() {
+    const ONE_MIB: usize = 1024 * 1024;
+    let limits = crate::resources::ResourceLimits {
+        max_document_bytes: ONE_MIB,
+        cache_bytes: 2 * ONE_MIB,
+        max_heavy_reads: 1,
+    };
+    let query = FileQuery {
+        format: FileFormat::File,
+        limits,
+        ..Default::default()
+    };
+    let error = read_document(
+        "large.txt",
+        "text/plain",
+        Arc::new(vec![0; ONE_MIB + 1]),
+        &query,
+        "",
+    )
+    .unwrap_err();
+    assert!(error.contains("configured 1 MiB"));
+    assert!(error.contains("student_resources"));
+    let larger = crate::resources::ResourceLimits {
+        max_document_bytes: 2 * ONE_MIB,
+        ..limits
+    };
+    let data = read_document(
+        "large.txt",
+        "text/plain",
+        Arc::new(vec![0; ONE_MIB + 1]),
+        &FileQuery {
+            limits: larger,
+            ..query.clone()
+        },
+        "",
+    )
+    .unwrap();
+    assert_eq!(data["size"], ONE_MIB + 1);
+    // Re-reading the cached original under a smaller configured limit still refuses it.
+    let mut scoped = query.clone();
+    scoped.scope = Some([121; 32]);
+    let retained = read_document(
+        "large.txt",
+        "text/plain",
+        Arc::new(vec![0; ONE_MIB + 1]),
+        &FileQuery {
+            format: FileFormat::File,
+            limits: ResourceLimits {
+                max_document_bytes: 2 * ONE_MIB,
+                ..limits
+            },
+            scope: scoped.scope,
+            ..Default::default()
+        },
+        "",
+    )
+    .unwrap();
+    let id = retained["documentId"].as_str().unwrap().to_string();
+    let refused = read_cached(
+        &FileQuery {
+            format: FileFormat::File,
+            document_id: Some(id),
+            scope: scoped.scope,
+            limits,
+            ..Default::default()
+        },
+        "",
+    )
+    .unwrap_err();
+    assert!(refused.contains("student_resources"));
+}
+
+#[test]
+fn cache_budget_omits_document_id_when_it_cannot_retain_the_original() {
+    let small = ResourceLimits {
+        max_document_bytes: 1024,
+        cache_bytes: 16,
+        max_heavy_reads: 1,
+    };
+    let data = read_document(
+        "notes.txt",
+        "text/plain",
+        Arc::new(vec![1; 32]),
+        &FileQuery {
+            format: FileFormat::File,
+            scope: Some([122; 32]),
+            limits: small,
+            ..Default::default()
+        },
+        "",
+    )
+    .unwrap();
+    assert!(data.get("documentId").is_none());
+    assert!(data["cacheNote"]
+        .as_str()
+        .unwrap()
+        .contains("student_resources"));
+    let retained = read_document(
+        "notes.txt",
+        "text/plain",
+        Arc::new(vec![1; 32]),
+        &FileQuery {
+            format: FileFormat::File,
+            scope: Some([122; 32]),
+            limits: ResourceLimits {
+                cache_bytes: 64,
+                ..small
+            },
+            ..Default::default()
+        },
+        "",
+    )
+    .unwrap();
+    assert!(retained["documentId"].is_string());
 }
 
 #[test]

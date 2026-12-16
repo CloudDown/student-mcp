@@ -147,8 +147,10 @@ fn check_mcp(origin: &str, token: &str) {
         .into_json()
         .unwrap();
     let tools = tools["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 1, "no school accounts may be exposed");
+    assert_eq!(tools.len(), 3, "no school accounts may be exposed");
     assert_eq!(tools[0]["name"], "student_status");
+    assert_eq!(tools[1]["name"], "student_resources");
+    assert_eq!(tools[2]["name"], "student_screenshot");
 }
 
 #[test]

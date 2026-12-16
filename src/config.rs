@@ -131,6 +131,25 @@ pub struct CanvasConfig {
     pub token: String,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ResourcePreferences {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_document_mib: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_mib: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_heavy_reads: Option<u8>,
+}
+
+impl ResourcePreferences {
+    pub fn is_default(&self) -> bool {
+        self.max_document_mib.is_none()
+            && self.cache_mib.is_none()
+            && self.max_heavy_reads.is_none()
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -150,6 +169,9 @@ pub struct Settings {
     /// Temporary `/s/` file-link lifetime in hours. Default 24; clamped to 1–168.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link_ttl_hours: Option<u64>,
+    /// Explicit document limits. Omitted fields follow the machine's automatic profile.
+    #[serde(default, skip_serializing_if = "ResourcePreferences::is_default")]
+    pub resources: ResourcePreferences,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub accounts: Vec<Account>,
     /// Connected services can be temporarily hidden from MCP without deleting credentials.
@@ -296,6 +318,31 @@ impl Settings {
         settings
             .save_unlocked()
             .map_err(|error| error.to_string())?;
+        Ok(settings)
+    }
+
+    /// Apply a confirmed resource proposal to the latest root config without
+    /// replacing credentials or other concurrent changes.
+    pub fn apply_resources(
+        expected: ResourcePreferences,
+        proposed: ResourcePreferences,
+    ) -> Result<Self, String> {
+        let _guard = SAVE_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let _file_guard = lock_config().map_err(|error| error.to_string())?;
+        let mut settings = Self::load();
+        if let Some(error) = &settings.config_error {
+            return Err(error.clone());
+        }
+        if settings.resources != expected {
+            return Err(
+                "Document limits changed after this proposal was created. Nothing changed; propose the change again."
+                    .into(),
+            );
+        }
+        settings.resources = proposed;
+        settings
+            .save_unlocked()
+            .map_err(|error| format!("Cannot save document limits: {error}"))?;
         Ok(settings)
     }
 

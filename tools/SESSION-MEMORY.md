@@ -1,6 +1,6 @@
 # Mémoire de session — documents, recherche et performances
 
-Dernière mise à jour : 11 novembre 2026.
+Dernière mise à jour : 16 décembre 2026.
 
 Ce document conserve le contexte de travail et les décisions de la conversation,
 y compris l’historique repris après condensation. Les mesures et états Git sont
@@ -733,3 +733,35 @@ mémoire. Le tampon est maintenant aussi écrit dans un dossier privé.
 - Vérifications : `cargo test --offline` — 327 tests lib + 3 CLI réussis,
   13 ignorés ; Clippy propre ; test réel Omnivox accueil + Notes finales.
   Binaire installé mis à jour ; commit à pousser.
+
+## 24. Limites documentaires adaptatives (16 décembre 2026)
+
+- Les plafonds de lecture des fichiers ne sont plus figés à 12 Mio : le profil
+  automatique utilise la mémoire disponible (MemAvailable et limites cgroup
+  Linux, quart de la RAM sous macOS, repli prudent 24 Mio sinon). Paliers :
+  24/24/1, 50/64/1 ou 100/128/2 Mio de document/cache par cache court/lectures
+  simultanées.
+- `student_resources` (toujours listé, sans compte requis) expose `get`,
+  `propose`, `confirm` et `cancel` sur `max_document_mib` (1–100), `cache_mib`
+  (16–256) et `max_heavy_reads` (1–4). Aucun écran de réglage n'a été ajouté.
+  `propose` ne modifie rien, crée un jeton à usage unique valable 5 minutes et
+  renvoie ancienne/nouvelle valeurs effectives ; `confirm` écrit atomiquement
+  après contrôle de version et préserve les identifiants scolaires. `automatic`
+  restaure les valeurs calculées. Le contenu scolaire ne peut jamais autoriser
+  un changement ; le modèle doit présenter la différence et obtenir l'accord de
+  l'étudiant avant le second appel.
+- Les limites actives pilotent les téléchargements Moodle/Brightspace/Omnivox/
+  Canvas (HTTP et navigateur), la conversion Office isolée (entrée, sortie PDF,
+  `prlimit --fsize`), l'expansion ZIP dérivée (32–512 Mio), les deux caches
+  documentaires (un original trop gros pour le budget omet `documentId` avec
+  une note) et un sémaphore global de lectures lourdes. WebSocket CDP accepte
+  jusqu'à 160 Mio pour le rendu base64 d'un fichier configuré à 100 Mio.
+- Vérifié par tests unitaires et intégration : paliers/validation, proposition
+  sans écriture, confirmation unique, IDs invalides/réutilisés/périmés, conflit
+  concurrent, annulation, retour automatique, conservation du jeton Moodle,
+  limite enregistrée appliquée à l'appel Brightspace suivant, cache/limite
+  refusés et archives élargies. Vérifications : `cargo test --offline` —
+  **340 tests lib + 3 CLI réussis, 13 ignorés** ; Clippy propre ; 19 tests
+  benchmark, 2 README, 7 desktop et 8 install réussis ; test stdio réel :
+  refus à 1 MiB, proposition sans écriture, confirmation à 3 MiB, fichier
+  synthétique de 2,19 MiB relu intact, rejeu refusé, retour automatique.

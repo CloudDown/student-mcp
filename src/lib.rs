@@ -11,6 +11,7 @@ pub mod paths;
 mod pdf;
 mod redact;
 mod request_log;
+mod resources;
 mod services;
 mod session;
 mod share;

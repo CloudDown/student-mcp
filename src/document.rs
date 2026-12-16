@@ -3,6 +3,7 @@ use calamine::{open_workbook_auto_from_rs, Reader};
 use quick_xml::{events::Event, Reader as XmlReader};
 use std::io::{Cursor, Read};
 
+#[cfg(test)]
 const MAX_EXPANDED: u64 = 32 * 1024 * 1024;
 const MAX_UNITS: usize = 2048;
 const MAX_CHARS: usize = 2_000_000;
@@ -13,7 +14,16 @@ pub(crate) struct Document {
     pub note: &'static str,
 }
 
+#[cfg(test)]
 pub(crate) fn extract(filename: &str, bytes: &[u8]) -> Result<Option<Document>, String> {
+    extract_with_limit(filename, bytes, MAX_EXPANDED)
+}
+
+pub(crate) fn extract_with_limit(
+    filename: &str,
+    bytes: &[u8],
+    max_expanded: u64,
+) -> Result<Option<Document>, String> {
     let ext = filename
         .rsplit('.')
         .next()
@@ -23,18 +33,20 @@ pub(crate) fn extract(filename: &str, bytes: &[u8]) -> Result<Option<Document>, 
         ext.as_str(),
         "docx" | "docm" | "pptx" | "pptm" | "xlsx" | "xlsm" | "ods" | "odt" | "odp"
     ) {
-        validate_zip(bytes)?;
+        validate_zip_with_limit(bytes, max_expanded)?;
     }
     let result = match ext.as_str() {
         "xlsx" | "xlsm" | "xls" | "ods" => spreadsheet(bytes)?,
-        "docx" | "docm" | "pptx" | "pptm" | "odt" | "odp" => xml_document(&ext, bytes)?,
+        "docx" | "docm" | "pptx" | "pptm" | "odt" | "odp" => {
+            xml_document(&ext, bytes, max_expanded)?
+        }
         "doc" | "ppt" => legacy(&ext, bytes)?,
         _ => return Ok(None),
     };
     Ok(Some(result))
 }
 
-pub(crate) fn validate_zip(bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn validate_zip_with_limit(bytes: &[u8], max_expanded: u64) -> Result<(), String> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
         .map_err(|_| "Invalid or encrypted Office/OpenDocument archive.".to_string())?;
     if archive.len() > 4096 {
@@ -48,14 +60,17 @@ pub(crate) fn validate_zip(bytes: &[u8]) -> Result<(), String> {
         total = total
             .checked_add(entry.size())
             .ok_or("Document archive is too large.")?;
-        if total > MAX_EXPANDED {
-            return Err("Expanded document exceeds 32 MiB.".into());
+        if total > max_expanded {
+            return Err(format!(
+                "Expanded document exceeds {} MiB.",
+                max_expanded / (1024 * 1024)
+            ));
         }
     }
     Ok(())
 }
 
-fn xml_document(ext: &str, bytes: &[u8]) -> Result<Document, String> {
+fn xml_document(ext: &str, bytes: &[u8], max_expanded: u64) -> Result<Document, String> {
     let mut archive =
         zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| "Invalid document archive.")?;
     let mut names: Vec<String> = archive
@@ -82,7 +97,7 @@ fn xml_document(ext: &str, bytes: &[u8]) -> Result<Document, String> {
             .unwrap_or(0)
     });
     if matches!(ext, "pptx" | "pptm") && archive.by_name("ppt/presentation.xml").is_ok() {
-        names = presentation_order(&mut archive)?;
+        names = presentation_order(&mut archive, max_expanded)?;
     }
     if names.is_empty() || names.len() > MAX_UNITS {
         return Err("Missing document body or too many slides.".into());
@@ -94,10 +109,10 @@ fn xml_document(ext: &str, bytes: &[u8]) -> Result<Document, String> {
         archive
             .by_name(&name)
             .map_err(|_| "Missing document part.")?
-            .take(MAX_EXPANDED + 1)
+            .take(max_expanded + 1)
             .read_to_end(&mut xml)
             .map_err(|_| "Cannot read document part.")?;
-        if xml.len() as u64 > MAX_EXPANDED {
+        if xml.len() as u64 > max_expanded {
             return Err("Document part is too large.".into());
         }
         let extracted = xml_parts(&xml, ext == "odp")?;
@@ -116,7 +131,10 @@ fn xml_document(ext: &str, bytes: &[u8]) -> Result<Document, String> {
     })
 }
 
-fn presentation_order(archive: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Result<Vec<String>, String> {
+fn presentation_order(
+    archive: &mut zip::ZipArchive<Cursor<&[u8]>>,
+    max_expanded: u64,
+) -> Result<Vec<String>, String> {
     let mut records = Vec::new();
     for (path, tag) in [
         ("ppt/presentation.xml", "sldId"),
@@ -126,10 +144,10 @@ fn presentation_order(archive: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Result<Ve
         archive
             .by_name(path)
             .map_err(|_| "Missing PowerPoint presentation relationships.")?
-            .take(MAX_EXPANDED + 1)
+            .take(max_expanded + 1)
             .read_to_string(&mut xml)
             .map_err(|_| "Cannot read PowerPoint slide order.")?;
-        if xml.len() as u64 > MAX_EXPANDED {
+        if xml.len() as u64 > max_expanded {
             return Err("PowerPoint metadata is too large.".into());
         }
         let mut reader = XmlReader::from_str(&xml);
@@ -411,5 +429,10 @@ pub(crate) mod tests {
             .err()
             .unwrap()
             .contains("32 MiB"));
+        // Larger configured documents scale the expansion guard without removing it.
+        assert!(validate_zip_with_limit(&bytes, 64 * 1024 * 1024).is_ok());
+        assert!(validate_zip_with_limit(&bytes, 8 * 1024 * 1024)
+            .unwrap_err()
+            .contains("8 MiB"));
     }
 }

@@ -87,7 +87,8 @@ After login, the connector verifies access to Léa. Read requests use the site's
 session and assuming `/Mobl/` accepts it. Device identity and mobile storage are
 retained with the profile. The [46 Omnivox tools](OMNIVOX-TOOLS.md) reuse this
 session. Binary file downloads use same-origin GET with the profile's mobile
-identity; redirects are refused and responses are capped at 12 MB. The whole
+identity; redirects are refused and file responses stay within the configured
+document limit (adaptive by default). The whole
 native app bridge is not implemented.
 
 Write requests deliberately do **not** use `PostJSON`, `PostJSONWithRetry` or

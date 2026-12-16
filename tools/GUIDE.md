@@ -150,8 +150,9 @@ due dates), quizzes, calendar, aggregated deadlines and course news.
 `brightspace_file` reads documents using `courseid` and a file topic's `Id`
 from `brightspace_course_content` as `topicid`. PDFs are returned as original
 resources/download links by default; `format=text` supports page selection and
-`find`, while `format=images` handles scans and diagrams. The 12 MB download
-limit also applies here. External links and redirected downloads are refused so
+`find`, while `format=images` handles scans and diagrams. The configured
+document limit also applies here (adaptive by default; see the following
+`student_resources` note). External links and redirected downloads are refused so
 session cookies never leave the configured site.
 `brightspace_assignment_submit` posts a file to a dropbox folder. Provide `courseid` + `folderid`, and
 exactly one of `path` (file on the machine running student-mcp),
@@ -413,6 +414,12 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   visual proof. It verifies the requested page and crops the main content or
   the selected element. It requires a saved browser profile. Moodle sign-in
   currently leaves only an API token, so Moodle screenshots are unavailable.
+- There is no settings page for document limits; ask the assistant to inspect or
+  change them with `student_resources`. The automatic profile adapts to available
+  memory (conservative 24 MiB when unknown). A change is only proposed first;
+  the student must explicitly approve it before the assistant confirms the
+  single-use proposal. This covers document size, cache memory and concurrent
+  file reads, not accounts or security boundaries.
 - Tool naming, parameters, annotations and result shape follow
   [MCP tool conventions](MCP-CONVENTIONS.md). Restart student-mcp after upgrades
   so assistants reload the live `tools/list` catalogue.

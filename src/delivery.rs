@@ -17,6 +17,7 @@ pub(crate) struct FileQuery {
     pub find: Option<String>,
     pub document_id: Option<String>,
     pub scope: Option<[u8; 32]>,
+    pub limits: crate::resources::ResourceLimits,
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -45,11 +46,18 @@ pub(super) enum Prepared {
     Unsupported,
 }
 
-fn prepare(document: &store::Document) -> Result<Prepared, String> {
+fn prepare(
+    document: &store::Document,
+    limits: crate::resources::ResourceLimits,
+) -> Result<Prepared, String> {
     let bytes = &document.bytes;
     let is_pdf = document.mime.to_ascii_lowercase().contains("pdf") || bytes.starts_with(b"%PDF");
     let converted = if !is_pdf && office::supported(&document.filename) {
-        Some(office::convert(&document.filename, bytes))
+        Some(office::convert_with_limits(
+            &document.filename,
+            bytes,
+            limits,
+        ))
     } else {
         None
     };
@@ -76,7 +84,9 @@ fn prepare(document: &store::Document) -> Result<Prepared, String> {
             return Err("Cannot inspect this PDF. Install Poppler, or request format=file for the original.".into());
         }
     }
-    if let Some(extracted) = crate::document::extract(&document.filename, bytes)? {
+    if let Some(extracted) =
+        crate::document::extract_with_limit(&document.filename, bytes, limits.expanded_bytes())?
+    {
         let limitation = match converted {
             Some(Err(reason)) => reason,
             Some(Ok(_)) => "Local PDF conversion could not be inspected. Text fallback may omit charts, equations and layout.".into(),
@@ -98,7 +108,10 @@ pub(crate) fn read_cached(query: &FileQuery, secret: &str) -> Result<Value, Stri
         .scope
         .ok_or("Select a connected account before reading a document ID.")?;
     let id = query.document_id.as_deref().ok_or("Provide document_id.")?;
-    document_result(store::get(scope, id)?, query, secret)
+    let document = store::get(scope, id, query.limits.cache_bytes)?;
+    let mut result = document_result(Arc::clone(&document), query, secret)?;
+    attach_document_reference(&mut result, &document);
+    Ok(result)
 }
 
 pub(crate) fn read_document(
@@ -108,11 +121,27 @@ pub(crate) fn read_document(
     query: &FileQuery,
     secret: &str,
 ) -> Result<Value, String> {
-    document_result(
-        store::remember(store::Document::new(filename, mime, document, query.scope)),
-        query,
-        secret,
-    )
+    let (document, retained) = store::remember(
+        store::Document::new(filename, mime, document, query.scope),
+        query.limits.cache_bytes,
+    );
+    let mut result = document_result(Arc::clone(&document), query, secret)?;
+    if retained {
+        attach_document_reference(&mut result, &document);
+    } else if query.scope.is_some() {
+        result["cacheNote"] = json!(format!(
+            "This document was not cached because it exceeds the configured {} MiB cache budget. document_id is unavailable until the cache budget is raised with student_resources.",
+            query.limits.cache_mib()
+        ));
+    }
+    Ok(result)
+}
+
+fn attach_document_reference(result: &mut Value, document: &store::Document) {
+    if document.scope.is_some() {
+        result["documentId"] = json!(document.id);
+        result["expiresInSeconds"] = json!(document.remaining_seconds());
+    }
 }
 
 fn document_result(
@@ -120,12 +149,18 @@ fn document_result(
     query: &FileQuery,
     secret: &str,
 ) -> Result<Value, String> {
-    let mut result = if query.format == FileFormat::File {
+    if document.bytes.len() > query.limits.max_document_bytes {
+        return Err(format!(
+            "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources; automatic mode adapts to available memory.",
+            query.limits.max_document_mib()
+        ));
+    }
+    let result = if query.format == FileFormat::File {
         original_file(&document)
     } else {
         match document
             .prepared
-            .get_or_init(|| prepare(&document))
+            .get_or_init(|| prepare(&document, query.limits))
             .as_ref()
             .map_err(Clone::clone)?
         {
@@ -207,10 +242,6 @@ fn document_result(
             }
         }
     };
-    if query.scope.is_some() {
-        result["documentId"] = json!(document.id);
-        result["expiresInSeconds"] = json!(document.remaining_seconds());
-    }
     crate::request_log::activity(
         "file.delivery",
         json!({

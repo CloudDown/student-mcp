@@ -3,11 +3,9 @@ use super::{reads, require_course_id, OmnivoxClient};
 use serde_json::{json, Value};
 use std::{io::Read, sync::Arc};
 
-const MAX_BYTES: usize = 12 * 1024 * 1024;
-
 pub(super) fn tool() -> Value {
     json!({"name":"omnivox_file",
-        "description":"Use kind and IDs from the corresponding Léa/MIO/college listing: course documents, assignment instructions, submissions, corrected copies, MIO attachments or official college documents (12 MiB maximum). Downloads only, no acknowledgement, message-read or form action.",
+        "description":"Use kind and IDs from the corresponding Léa/MIO/college listing: course documents, assignment instructions, submissions, corrected copies, MIO attachments or official college documents. Respects the configured document size limit; use student_resources if a file is too large, only after the student's approval. Downloads only, no acknowledgement, message-read or form action.",
         "inputSchema":{"type":"object","properties":{
             "kind":{"type":"string","enum":["document","assignment_instruction","submission","corrected","mio_attachment","college_document"],"description":"File category (default document). college_document uses IDDocument from omnivox_college_documents."},
             "file_id":{"type":"string","minLength":1,"maxLength":200,"description":"IdDocCoursDocument, IDDocumentTravail, IDDepotEtudiant, IDFichierAttachement or IDDocument from the corresponding listing/detail tool."},
@@ -111,18 +109,20 @@ pub(super) fn read(
             .iter()
             .map(|(key, value)| (*key, value.as_str())),
     );
-    let (mime, filename, bytes) = fetch_document(client, &url)?;
+    let (mime, filename, bytes) = fetch_document(client, &url, query.limits)?;
     finish_document(client, mime, filename, bytes, query)
 }
 
 fn fetch_document(
     client: &OmnivoxClient,
     url: &url::Url,
+    limits: crate::resources::ResourceLimits,
 ) -> Result<(String, String, Vec<u8>), String> {
+    let max_bytes = limits.max_document_bytes;
     let (mime, filename, bytes) = if client.browser.enabled() {
         let reply = client
             .browser
-            .request("GET", url.as_str(), None, None, true, MAX_BYTES)?;
+            .request("GET", url.as_str(), None, None, true, max_bytes)?;
         if reply.status != 200 {
             return Err(format!(
                 "Omnivox file returned HTTP {}. Open the document in the portal.",
@@ -154,11 +154,14 @@ fn fetch_document(
         let mut bytes = Vec::new();
         response
             .into_reader()
-            .take(MAX_BYTES as u64 + 1)
+            .take(max_bytes as u64 + 1)
             .read_to_end(&mut bytes)
             .map_err(|_| "Cannot read this Omnivox file.".to_string())?;
-        if bytes.len() > MAX_BYTES {
-            return Err("This document is larger than 12 MB. Open it in Omnivox instead.".into());
+        if bytes.len() > max_bytes {
+            return Err(format!(
+                "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources, or open it in Omnivox.",
+                limits.max_document_mib()
+            ));
         }
         (mime, filename, bytes)
     };
@@ -248,7 +251,7 @@ fn read_college_document(
         .append_pair("extension", extension)
         .append_pair("nomFichier", filename)
         .append_pair("typeDocument", &type_document);
-    let (mime, filename, bytes) = fetch_document(client, &url)?;
+    let (mime, filename, bytes) = fetch_document(client, &url, query.limits)?;
     finish_document(client, mime, filename, bytes, query)
 }
 
@@ -365,6 +368,10 @@ mod tests {
                 token: Some("test-key".into()),
                 ..Default::default()
             }),
+            resources: crate::config::ResourcePreferences {
+                max_document_mib: Some(1),
+                ..Default::default()
+            },
             ..Default::default()
         };
         (settings, worker)
@@ -403,7 +410,7 @@ mod tests {
             (200, "text/html", b"<html>login</html>".to_vec()),
             (200, "application/json", b"{}".to_vec()),
             (200, "application/pdf", vec![]),
-            (200, "application/pdf", vec![0; MAX_BYTES + 1]),
+            (200, "application/pdf", vec![0; 1024 * 1024 + 1]),
         ] {
             let (settings, worker) = file_server(status, mime, bytes);
             let reply = crate::mcp::dispatch_tool(

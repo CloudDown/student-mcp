@@ -282,10 +282,11 @@ impl CanvasClient {
             .unwrap_or("file")
             .to_string();
         let path = format!("/files/{fileid}/download");
+        let max_bytes = query.limits.max_document_bytes;
         let (mime, bytes) = if self.browser.enabled() {
             let reply = self
                 .browser
-                .request("GET", &path, None, None, true, 12 * 1024 * 1024)?;
+                .request("GET", &path, None, None, true, max_bytes)?;
             if reply.status != 200 {
                 return Err("Canvas redirected this file. Open it on the school site.".into());
             }
@@ -306,13 +307,14 @@ impl CanvasClient {
             let mut bytes = Vec::new();
             response
                 .into_reader()
-                .take(12 * 1024 * 1024 + 1)
+                .take(max_bytes as u64 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|_| "Cannot read this Canvas file.".to_string())?;
-            if bytes.len() > 12 * 1024 * 1024 {
-                return Err(
-                    "This document is larger than 12 MB. Open it in Canvas instead.".into(),
-                );
+            if bytes.len() > max_bytes {
+                return Err(format!(
+                    "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources, or open it in Canvas.",
+                    query.limits.max_document_mib()
+                ));
             }
             (mime, bytes)
         };

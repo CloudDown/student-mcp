@@ -16,23 +16,39 @@ fn extension(filename: &str) -> String {
         .to_ascii_lowercase()
 }
 
+#[cfg(test)]
 pub(super) fn convert(filename: &str, bytes: &[u8]) -> Result<Arc<Vec<u8>>, String> {
-    if !supported(filename) || bytes.len() > 12 * 1024 * 1024 {
-        return Err("Office conversion input is unsupported or too large.".into());
+    convert_with_limits(filename, bytes, crate::resources::ResourceLimits::default())
+}
+
+pub(super) fn convert_with_limits(
+    filename: &str,
+    bytes: &[u8],
+    limits: crate::resources::ResourceLimits,
+) -> Result<Arc<Vec<u8>>, String> {
+    if !supported(filename) || bytes.len() > limits.max_document_bytes {
+        return Err(format!(
+            "Office conversion input is unsupported or larger than the configured {} MiB document limit.",
+            limits.max_document_mib()
+        ));
     }
     if !matches!(extension(filename).as_str(), "doc" | "ppt") {
-        crate::document::validate_zip(bytes)?;
+        crate::document::validate_zip_with_limit(bytes, limits.expanded_bytes())?;
     }
-    convert_isolated(filename, bytes)
+    convert_isolated(filename, bytes, limits.office_output_bytes())
 }
 
 #[cfg(not(target_os = "linux"))]
-fn convert_isolated(_: &str, _: &[u8]) -> Result<Arc<Vec<u8>>, String> {
+fn convert_isolated(_: &str, _: &[u8], _: usize) -> Result<Arc<Vec<u8>>, String> {
     Err("Isolated Office-to-PDF conversion is unavailable on this platform. Text fallback may omit charts, equations and layout.".into())
 }
 
 #[cfg(target_os = "linux")]
-fn convert_isolated(filename: &str, bytes: &[u8]) -> Result<Arc<Vec<u8>>, String> {
+fn convert_isolated(
+    filename: &str,
+    bytes: &[u8],
+    output_limit: usize,
+) -> Result<Arc<Vec<u8>>, String> {
     use std::{io::Read, path::Path};
     let unavailable = "Isolated Office-to-PDF conversion unavailable or failed (requires LibreOffice, Bubblewrap and prlimit). Text fallback may omit charts, equations and layout.";
     // Only system-installed executables: no helper scripts or user configuration.
@@ -51,7 +67,7 @@ fn convert_isolated(filename: &str, bytes: &[u8]) -> Result<Arc<Vec<u8>>, String
     // Fresh profile, no trusted locations/certificates, highest macro security.
     std::fs::write(dir.join("profile/user/registrymodifications.xcu"), PROFILE)
         .map_err(|_| unavailable)?;
-    let mut command = sandbox_command(&dir);
+    let mut command = sandbox_command(&dir, output_limit);
     command
         .args([
             executable,
@@ -74,17 +90,20 @@ fn convert_isolated(filename: &str, bytes: &[u8]) -> Result<Arc<Vec<u8>>, String
     let mut pdf = Vec::new();
     std::fs::File::open(dir.join("out/input.pdf"))
         .map_err(|_| unavailable)?
-        .take(32 * 1024 * 1024 + 1)
+        .take(output_limit as u64 + 1)
         .read_to_end(&mut pdf)
         .map_err(|_| unavailable)?;
-    if pdf.len() > 32 * 1024 * 1024 || !pdf.starts_with(b"%PDF") {
-        return Err(unavailable.into());
+    if pdf.len() > output_limit || !pdf.starts_with(b"%PDF") {
+        return Err(format!(
+            "Isolated Office-to-PDF output exceeded the {} MiB limit. Text fallback may omit charts, equations and layout.",
+            output_limit / (1024 * 1024)
+        ));
     }
     Ok(Arc::new(pdf))
 }
 
 #[cfg(target_os = "linux")]
-fn sandbox_command(dir: &std::path::Path) -> std::process::Command {
+fn sandbox_command(dir: &std::path::Path, output_limit: usize) -> std::process::Command {
     let mut command = std::process::Command::new("/usr/bin/bwrap");
     command
         .args([
@@ -143,16 +162,9 @@ fn sandbox_command(dir: &std::path::Path) -> std::process::Command {
         ])
         .arg(dir)
         .arg("/work")
-        .args([
-            "--chdir",
-            "/work",
-            "--",
-            "/usr/bin/prlimit",
-            "--fsize=33554432",
-            "--as=2147483648",
-            "--cpu=25",
-            "--",
-        ]);
+        .args(["--chdir", "/work", "--", "/usr/bin/prlimit"])
+        .arg(format!("--fsize={output_limit}"))
+        .args(["--as=2147483648", "--cpu=25", "--"]);
     command
 }
 
@@ -181,7 +193,7 @@ mod tests {
     fn office_sandbox_hides_home_environment_and_host_network() {
         let dir = crate::pdf::Workspace::new().unwrap();
         let host_network = std::fs::read_link("/proc/self/ns/net").unwrap();
-        let output = crate::pdf::output(sandbox_command(&dir)
+        let output = crate::pdf::output(sandbox_command(&dir, 32 * 1024 * 1024)
             .env("STUDENT_MCP_TEST_SECRET", "never-inherit-this")
             .args(["/bin/sh", "-c", "test ! -e /home && test ! -e /run/user && test -z \"$STUDENT_MCP_TEST_SECRET\" && readlink /proc/self/ns/net"]))
             .unwrap();

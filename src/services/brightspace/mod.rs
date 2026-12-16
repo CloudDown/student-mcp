@@ -145,10 +145,11 @@ impl BrightspaceClient {
             "{}/d2l/api/le/{LE}/{courseid}/content/topics/{topicid}/file",
             self.config.base_url
         );
+        let max_bytes = query.limits.max_document_bytes;
         let (mime, filename, bytes) = if self.browser.enabled() {
             let reply = self
                 .browser
-                .request("GET", &url, None, None, true, 12 * 1024 * 1024)?;
+                .request("GET", &url, None, None, true, max_bytes)?;
             if reply.status != 200 {
                 return Err(format!(
                     "Brightspace document returned HTTP {}.",
@@ -174,17 +175,18 @@ impl BrightspaceClient {
             let mime = response.content_type().to_string();
             let filename =
                 crate::delivery::filename_from(response.header("Content-Disposition"), &url);
-            const MAX_BYTES: u64 = 12 * 1024 * 1024;
+            let max_bytes = max_bytes as u64;
             let mut bytes = Vec::new();
             response
                 .into_reader()
-                .take(MAX_BYTES + 1)
+                .take(max_bytes + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|_| "Cannot read this Brightspace document.".to_string())?;
-            if bytes.len() as u64 > MAX_BYTES {
-                return Err(
-                    "This document is larger than 12 MB. Open it in Brightspace instead.".into(),
-                );
+            if bytes.len() as u64 > max_bytes {
+                return Err(format!(
+                    "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources, or open it in Brightspace.",
+                    query.limits.max_document_mib()
+                ));
             }
             (mime, filename, bytes)
         };
@@ -1184,15 +1186,50 @@ mod tests {
                 "application/json",
                 r#"{"error":"test-private-token"}"#.into(),
             ),
-            (200, "application/pdf", "x".repeat(12 * 1024 * 1024 + 1)),
+            (200, "application/pdf", "x".repeat(1024 * 1024 + 1)),
         ] {
             let (config, worker) = server_with_mime(vec![(status, body)], mime);
+            let query = crate::delivery::FileQuery {
+                limits: crate::resources::ResourceLimits {
+                    max_document_bytes: 1024 * 1024,
+                    cache_bytes: 24 * 1024 * 1024,
+                    max_heavy_reads: 1,
+                },
+                ..Default::default()
+            };
             let error = BrightspaceClient::new(config)
-                .download_file(42, 17, &crate::delivery::FileQuery::default())
+                .download_file(42, 17, &query)
                 .unwrap_err();
             assert!(!error.contains("test-private-token"));
             assert_eq!(worker.join().unwrap().len(), 1);
         }
+    }
+
+    #[test]
+    fn saved_document_limit_applies_to_the_next_file_call() {
+        crate::config::tests::with_temp_config(|| {
+            let (config, worker) =
+                server_with_mime(vec![(200, "x".repeat(1024 * 1024 + 1))], "application/pdf");
+            std::fs::write(
+                crate::config::config_path(),
+                json!({
+                    "brightspace": {"url": config.base_url, "token": config.token},
+                    "resources": {"max_document_mib": 1}
+                })
+                .to_string(),
+            )
+            .unwrap();
+            let reply = crate::mcp::dispatch_tool(
+                &crate::config::Settings::load(),
+                "brightspace_file",
+                &json!({"courseid": 42, "topicid": 17}),
+            );
+            assert_eq!(reply["isError"], true);
+            let message = reply["content"][0]["text"].as_str().unwrap();
+            assert!(message.contains("configured 1 MiB"), "{message}");
+            assert!(message.contains("student_resources"), "{message}");
+            worker.join().unwrap();
+        });
     }
 
     #[test]

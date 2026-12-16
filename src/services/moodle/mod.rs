@@ -17,7 +17,7 @@ mod research;
 
 const MOBILE_SERVICE: &str = "moodle_mobile_app";
 const TIMEOUT: Duration = Duration::from_secs(30);
-const MAX_FILE_BYTES: u64 = 12 * 1024 * 1024;
+
 const STATUS_TTL: Duration = Duration::from_secs(3 * 60);
 const STATUS_BUDGET: Duration = Duration::from_secs(10);
 const STATUS_CACHE_MAX: usize = 128;
@@ -275,7 +275,8 @@ impl MoodleClient {
     /// For PDFs, `query` can target a page window or search the text layer (`find`).
     pub fn download_file(&self, fileurl: &str, query: &FileQuery) -> Result<Value, String> {
         let url = file_download_url(&self.base_url, &self.token, fileurl)?;
-        let file = match download::get(&url) {
+        let max_file_bytes = query.limits.max_document_bytes as u64;
+        let file = match download::get(&url, query.limits.cache_bytes) {
             Some(file) => file,
             None => {
                 let response = download_agent()
@@ -294,13 +295,14 @@ impl MoodleClient {
                 let mut bytes = Vec::new();
                 response
                     .into_reader()
-                    .take(MAX_FILE_BYTES + 1)
+                    .take(max_file_bytes + 1)
                     .read_to_end(&mut bytes)
                     .map_err(|_| "Cannot read this Moodle file.".to_string())?;
-                if bytes.len() as u64 > MAX_FILE_BYTES {
-                    return Err(
-                        "This Moodle file is larger than 12 MB. Open it in Moodle instead.".into(),
-                    );
+                if bytes.len() as u64 > max_file_bytes {
+                    return Err(format!(
+                        "This Moodle file is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources, or open it in Moodle.",
+                        query.limits.max_document_mib()
+                    ));
                 }
                 if mime.contains("json") {
                     if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
@@ -344,7 +346,7 @@ impl MoodleClient {
                     mime,
                     bytes: Arc::new(bytes),
                 });
-                download::insert(&url, Arc::clone(&file));
+                download::insert(&url, Arc::clone(&file), query.limits.cache_bytes);
                 file
             }
         };

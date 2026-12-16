@@ -123,7 +123,8 @@ extracts PDF text; `format=images` renders PDF pages. `page_from`/`page_to` are
 and plain-text files use the existing document extraction pipeline. Poppler is
 needed for PDF extraction/rendering, not for returning an original PDF.
 
-Responses are bounded to **12 MB** for files and **2 MB** for JSON. File
+Files follow the configured document limit (adaptive by default; at most
+100 MiB) and JSON responses are bounded to **2 MB**. File
 redirects, login HTML, API JSON masquerading as a file and empty files are
 refused. Session credentials are never forwarded across a redirect. Known
 authentication/analytics fields and preauthenticated `UrlService` links are

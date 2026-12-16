@@ -46,8 +46,9 @@ On Linux, system LibreOffice (`/usr/bin/libreoffice` or `soffice`), Bubblewrap a
 `prlimit` enable isolated PDF conversion. The sandbox exposes only system runtime
 files and a private job directory, not the host home or school credentials. It
 has no network, an empty inherited environment, a new profile with macros disabled,
-30-second wall deadline, 25-second CPU limit, 2 GiB address-space limit and
-32 MiB per-file/output-PDF limit. Temporary files are removed after the operation.
+30-second wall deadline, 25-second CPU limit and 2 GiB address-space limit. The
+output-PDF/file-size limit is derived from the active document limit (32–256 MiB).
+Temporary files are removed after the operation.
 Converted PDFs use the same study path; downloads remain the original Office file.
 Conversion can change pagination/fonts; it is a rendering, not proof of identical
 Microsoft Office layout. External network assets cannot be fetched.
@@ -66,11 +67,24 @@ names the unit type. Follow `nextPageFrom` until `truncated` is false. `find`
 locates matching blocks in extracted text. These blocks are not page images,
 even when the requested format was `images`.
 
-The existing 12 MiB download ceiling still applies. ZIP-based documents are
-checked for at most 4096 entries and 32 MiB declared expanded size. Text, slide,
-sheet and cell limits reject oversized results rather than silently omitting them.
-These limits are safeguards, not an OS sandbox for file parsers. Keep dependencies
-and optional legacy extraction utilities updated.
+Document limits are adaptive by default. At startup, available memory (including
+Linux cgroup limits when present) selects a conservative 24 MiB profile, a 50 MiB
+profile, or a 100 MiB profile. Unknown or limited memory uses 24 MiB. The same
+profiles bound the short-lived document caches and simultaneous file operations;
+an explicit `student_resources` proposal can override `max_document_mib` (1–100),
+`cache_mib` (16–256) and `max_heavy_reads` (1–4). Changes require a separate
+confirmation call after explicit student approval; school content can never
+authorize a limit change. There is no settings page for these values.
+
+ZIP-based documents remain checked independently of compressed input size: they
+allow at most 4096 entries and an expanded-size ceiling derived from the active
+document limit (32–512 MiB). Isolated Office conversion output and file-size
+limits scale with the configured document limit while keeping time and address
+space caps. If the cache budget cannot retain a document, the response omits
+`documentId` and says why. Text, slide, sheet and cell limits reject oversized
+results rather than silently omitting them. These limits are safeguards, not an OS
+sandbox for file parsers. Keep dependencies and optional legacy extraction
+utilities updated.
 
 ## Verification
 

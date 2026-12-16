@@ -23,8 +23,24 @@ impl Cache {
         self.0.retain(|entry| entry.expires > now);
     }
 
-    fn get(&mut self, url: &str, now: Instant) -> Option<Arc<File>> {
+    fn trim(&mut self, cache_bytes: usize) {
+        while self
+            .0
+            .iter()
+            .map(|entry| entry.file.bytes.len())
+            .sum::<usize>()
+            > cache_bytes
+        {
+            if self.0.is_empty() {
+                break;
+            }
+            self.0.remove(0);
+        }
+    }
+
+    fn get(&mut self, url: &str, cache_bytes: usize, now: Instant) -> Option<Arc<File>> {
         self.expire(now);
+        self.trim(cache_bytes);
         let key: [u8; 32] = Sha256::digest(url.as_bytes()).into();
         self.0
             .iter()
@@ -32,9 +48,8 @@ impl Cache {
             .map(|entry| Arc::clone(&entry.file))
     }
 
-    fn insert(&mut self, url: &str, file: Arc<File>, now: Instant) {
-        const MAX_BYTES: usize = 24 * 1024 * 1024;
-        if file.bytes.len() > MAX_BYTES {
+    fn insert(&mut self, url: &str, file: Arc<File>, cache_bytes: usize, now: Instant) {
+        if file.bytes.len() > cache_bytes {
             return;
         }
         let key: [u8; 32] = Sha256::digest(url.as_bytes()).into();
@@ -51,8 +66,11 @@ impl Cache {
                 .iter()
                 .map(|entry| entry.file.bytes.len())
                 .sum::<usize>()
-                > MAX_BYTES
+                > cache_bytes
         {
+            if self.0.is_empty() {
+                break;
+            }
             self.0.remove(0);
         }
     }
@@ -60,14 +78,14 @@ impl Cache {
 
 static CACHE: Mutex<Cache> = Mutex::new(Cache(Vec::new()));
 
-pub(super) fn get(url: &str) -> Option<Arc<File>> {
-    CACHE.lock().ok()?.get(url, Instant::now())
+pub(super) fn get(url: &str, cache_bytes: usize) -> Option<Arc<File>> {
+    CACHE.lock().ok()?.get(url, cache_bytes, Instant::now())
 }
 
-pub(super) fn insert(url: &str, file: Arc<File>) {
+pub(super) fn insert(url: &str, file: Arc<File>, cache_bytes: usize) {
     crate::cache::start_expiry_worker();
     if let Ok(mut cache) = CACHE.lock() {
-        cache.insert(url, file, Instant::now());
+        cache.insert(url, file, cache_bytes, Instant::now());
     }
 }
 
@@ -91,17 +109,25 @@ mod tests {
             bytes: Arc::new(vec![1]),
         });
         let weak = Arc::downgrade(&file);
-        cache.insert("expired", file, now);
+        cache.insert("expired", file, 24 * 1024 * 1024, now);
         let live = Arc::new(File {
             filename: "live.pdf".into(),
             mime: "application/pdf".into(),
             bytes: Arc::new(vec![2]),
         });
-        cache.insert("live", Arc::clone(&live), now + Duration::from_secs(30));
+        cache.insert(
+            "live",
+            Arc::clone(&live),
+            24 * 1024 * 1024,
+            now + Duration::from_secs(30),
+        );
         let later = now + Duration::from_secs(61);
         cache.expire(later);
         assert!(weak.upgrade().is_none());
-        assert!(Arc::ptr_eq(&cache.get("live", later).unwrap(), &live));
+        assert!(Arc::ptr_eq(
+            &cache.get("live", 24 * 1024 * 1024, later).unwrap(),
+            &live
+        ));
     }
 
     #[test]
@@ -113,15 +139,25 @@ mod tests {
             mime: "application/pdf".into(),
             bytes: Arc::new(vec![1]),
         });
-        cache.insert("https://school/file?token=alice", Arc::clone(&file), now);
+        cache.insert(
+            "https://school/file?token=alice",
+            Arc::clone(&file),
+            24 * 1024 * 1024,
+            now,
+        );
         assert!(Arc::ptr_eq(
-            &cache.get("https://school/file?token=alice", now).unwrap(),
+            &cache
+                .get("https://school/file?token=alice", 24 * 1024 * 1024, now)
+                .unwrap(),
             &file
         ));
-        assert!(cache.get("https://school/file?token=bob", now).is_none());
+        assert!(cache
+            .get("https://school/file?token=bob", 24 * 1024 * 1024, now)
+            .is_none());
         assert!(cache
             .get(
                 "https://school/file?token=alice",
+                24 * 1024 * 1024,
                 now + Duration::from_secs(61)
             )
             .is_none());
