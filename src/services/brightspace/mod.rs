@@ -1,6 +1,7 @@
 //! Brightspace Valence API (read tools and student writes such as dropbox submit).
 //! Session cookies pasted from the browser after SSO, or an OAuth token if the school issued one.
 //! https://docs.valence.desire2learn.com/
+use super::{download::is_web_response, Service};
 use crate::config::BrightspaceConfig;
 use crate::session;
 use base64::Engine;
@@ -14,7 +15,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const LP: &str = "1.49";
 const LE: &str = "1.82";
 mod student_tools;
-pub(crate) use student_tools::dispatch;
+mod tools;
+pub(crate) use tools::{dispatch, tools};
 
 pub struct BrightspaceClient {
     config: BrightspaceConfig,
@@ -26,7 +28,7 @@ impl BrightspaceClient {
     pub fn new(config: BrightspaceConfig) -> Self {
         Self {
             browser: crate::browser::Connection::new(
-                "brightspace",
+                Service::Brightspace,
                 &config.base_url,
                 &config.token,
             ),
@@ -175,41 +177,14 @@ impl BrightspaceClient {
             let mime = response.content_type().to_string();
             let filename =
                 crate::delivery::filename_from(response.header("Content-Disposition"), &url);
-            let max_bytes = max_bytes as u64;
-            let mut bytes = Vec::new();
-            response
-                .into_reader()
-                .take(max_bytes + 1)
-                .read_to_end(&mut bytes)
-                .map_err(|_| "Cannot read this Brightspace document.".to_string())?;
-            if bytes.len() as u64 > max_bytes {
-                return Err(format!(
-                    "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources, or open it in Brightspace.",
-                    query.limits.max_document_mib()
-                ));
-            }
+            let bytes =
+                Service::Brightspace.read_file_body(response.into_reader(), query.limits)?;
             (mime, filename, bytes)
         };
-        // A successful HTTP response can still be an SSO login page or API error.
-        let prefix = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
-        if mime.contains("html")
-            || mime.contains("json")
-            || prefix.trim_start().starts_with("<!doctype html")
-            || prefix.trim_start().starts_with("<html")
-        {
+        if is_web_response(&mime, &bytes) {
             return Err("Brightspace returned a web page or API response instead of a file. Reconnect or open this topic in your browser.".into());
         }
-        let mut result = crate::delivery::read_document(
-            &filename,
-            &mime,
-            Arc::new(bytes),
-            query,
-            &self.config.token,
-        )?;
-        if let Some(note) = result.get("note").and_then(Value::as_str) {
-            result["note"] = json!(note.replace("moodle_file", "brightspace_file"));
-        }
-        Ok(result)
+        crate::delivery::read_document(&filename, &mime, Arc::new(bytes), query, &self.config.token)
     }
 
     pub fn grades(&self, courseid: i64) -> Result<Value, String> {
@@ -756,32 +731,6 @@ pub fn submission_bytes(args: &Value) -> Result<(String, Vec<u8>), String> {
             "Provide only one of path, content_base64, or text for the submission file.".into(),
         ),
     }
-}
-
-pub fn tools() -> Vec<Value> {
-    let course = json!({"type":"integer","minimum":1});
-    let mut tools = vec![
-        json!({"name":"brightspace_status","description":"Check the connected Brightspace / myCourses account.","annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_my_courses","description":"List one page of the connected student's Brightspace courses. Use PagingInfo.Bookmark when HasMoreItems is true.","inputSchema":{"type":"object","properties":{"bookmark":{"type":"string"}}},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_course_content","description":"Table of contents and resources for a Brightspace course. Pass a file topic's Id (not a module Id) as topicid to brightspace_file to read its document or get a user-openable PDF link in links.download; do not share internal file URLs.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_file","description":"Use courseid and file topicid from brightspace_course_content; external URLs are not downloaded.","inputSchema":{"type":"object","properties":{"courseid":course,"topicid":{"type":"integer","minimum":1},"format":{"type":"string","enum":["file","text","images"]},"find":{"type":"string"},"page_from":{"type":"integer","minimum":1},"page_to":{"type":"integer","minimum":1}},"required":["courseid","topicid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_grades","description":"Visible grade values for the connected student in a Brightspace course.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_assignments","description":"Dropbox / assignment folders for a course, including DueDate when set. Prefer brightspace_deadlines for a cross-course due list.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_assignment_status","description":"One dropbox folder plus the connected student's submissions and feedback.","inputSchema":{"type":"object","properties":{"courseid":course,"folderid":{"type":"integer","minimum":1}},"required":["courseid","folderid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_assignment_submit","description":"Submit a file to a Brightspace dropbox folder (student write). Provide courseid + folderid from brightspace_assignments, and exactly one of: path (absolute file on the student-mcp host), content_base64 + filename, or text (optional filename, default submission.txt). Optional comment becomes the submission description. Confirm with the user before calling; irreversible for the course. Max 12 MB.","inputSchema":{"type":"object","properties":{"courseid":course,"folderid":{"type":"integer","minimum":1},"path":{"type":"string","description":"Absolute path to a local file on the machine running student-mcp."},"content_base64":{"type":"string","description":"Base64 file bytes when path is unavailable."},"filename":{"type":"string","description":"Required with content_base64; optional override for path/text."},"text":{"type":"string","description":"UTF-8 text body when submitting a plain-text file."},"comment":{"type":"string","description":"Optional submission comment / description."}},"required":["courseid","folderid"]},"annotations":{"readOnlyHint":false,"destructiveHint":true}}),
-        json!({"name":"brightspace_quizzes","description":"Quizzes in a course, including DueDate / StartDate / EndDate when set.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_quiz_status","description":"One quiz definition plus the connected student's attempts when available.","inputSchema":{"type":"object","properties":{"courseid":course,"quizid":{"type":"integer","minimum":1}},"required":["courseid","quizid"]},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_calendar","description":"Upcoming calendar events for the student. Optional courseid limits to one course; days defaults to 60.","inputSchema":{"type":"object","properties":{"courseid":course,"days":{"type":"integer","minimum":1,"maximum":365}}},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_deadlines","description":"Upcoming due work from assignments, quizzes and calendar DueDate events, sorted by date. Check partial/errors for missing sources.","inputSchema":{"type":"object","properties":{"days":{"type":"integer","minimum":1,"maximum":365,"description":"How many days ahead to look (default 60)."},"courseids":{"type":"array","items":{"type":"integer"}}}},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"brightspace_news","description":"Course news / announcements for one Brightspace course.","inputSchema":{"type":"object","properties":{"courseid":course},"required":["courseid"]},"annotations":{"readOnlyHint":true}}),
-    ];
-    for tool in &mut tools {
-        if tool.get("annotations").is_none() {
-            tool["annotations"] = json!({"readOnlyHint": true});
-        }
-    }
-    tools.extend(student_tools::tools());
-    tools
 }
 
 fn sanitize_upload_filename(name: &str) -> Result<String, String> {

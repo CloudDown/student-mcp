@@ -2,6 +2,7 @@
 use crate::{
     config::{mcp_endpoint, random_hex, token_matches, Settings},
     omnivox::{LoginOutcome, PendingLogin},
+    services::Service,
     tunnel::Tunnel,
 };
 use serde_json::{json, Value};
@@ -753,9 +754,7 @@ fn action(
         _ => {}
     }
     let service = get("service");
-    if !["moodle", "omnivox", "brightspace", "canvas"].contains(&service) {
-        return Err("Unknown service".into());
-    }
+    let kind = Service::from_id(service).ok_or("Unknown service")?;
     if get("action") == "service_enabled" {
         let id = get("id");
         if !Settings::load()
@@ -781,14 +780,6 @@ fn action(
     } else {
         get("id").to_owned()
     };
-    let settings = Settings::load().for_account(service, &id);
-    let saved = match service {
-        "moodle" => settings.moodle().map(|c| (c.base_url, c.token)),
-        "brightspace" => settings.brightspace().map(|c| (c.base_url, c.token)),
-        "omnivox" => settings.omnivox().map(|c| (c.base_url, c.token)),
-        "canvas" => settings.canvas().map(|c| (c.base_url, c.token)),
-        _ => None,
-    };
     if get("action") == "browser_connect" {
         if browser_login
             .as_ref()
@@ -796,15 +787,16 @@ fn action(
         {
             return Err("Finish or cancel the current browser sign-in first.".into());
         }
+        let config = kind.connection(&Settings::load().for_account(service, &id));
+        let saved = config.as_ref().map(|c| c.credentials());
         let url = if get("url").is_empty() {
-            saved.as_ref().map(|(url, _)| url.as_str()).unwrap_or("")
+            saved.map(|(url, _)| url).unwrap_or("")
         } else {
             get("url")
         };
         let previous = saved
-            .as_ref()
             .filter(|(old, _)| old.trim_end_matches('/') == url.trim_end_matches('/'))
-            .map(|(_, token)| token.as_str());
+            .map(|(_, token)| token);
         let allow_download = args["allow_browser_download"] == true;
         if !allow_download && crate::browser::needs_download()? {
             return Ok(json!({"browser_download_required":true}));
@@ -838,9 +830,7 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
         return Ok(json!({"message":message}));
     }
     let service = get("service");
-    if !["moodle", "omnivox", "brightspace", "canvas"].contains(&service) {
-        return Err("Unknown service".into());
-    }
+    let kind = Service::from_id(service).ok_or("Unknown service")?;
     let id = if get("id").is_empty() {
         random_hex(8)
     } else {
@@ -848,38 +838,38 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
     };
     let mut settings = Settings::load().for_account(service, &id);
     if get("action") == "disconnect" {
-        let saved = match service {
-            "brightspace" => settings.brightspace().map(|c| (c.base_url, c.token)),
-            "omnivox" => settings.omnivox().map(|c| (c.base_url, c.token)),
-            "canvas" => settings.canvas().map(|c| (c.base_url, c.token)),
-            _ => None,
-        };
-        if let Some((_, token)) = &saved {
-            crate::browser::remove(token)?;
+        // Moodle SSO discards its temporary browser profile after receiving the token.
+        if kind != Service::Moodle {
+            if let Some(config) = kind.connection(&settings) {
+                let (_, token) = config.credentials();
+                crate::browser::remove(token)?;
+            }
         }
-        crate::mcp::disable_service(&mut settings, service)?;
+        crate::services::accounts::disable_service(&mut settings, service)?;
         *pending = None;
         return Ok(json!({"message":"Disconnected"}));
     }
     if get("action") == "check" {
-        return crate::mcp::test_service(&settings, service)
+        return crate::services::accounts::test_service(&settings, service)
             .map(|message| json!({"message":message}));
     }
     if get("action") != "connect" {
         return Err("Unknown action".into());
     }
     *pending = None;
-    let message = match service {
-        "moodle" => crate::mcp::activate_moodle(
+    let message = match kind {
+        Service::Moodle => crate::services::accounts::activate_moodle(
             &mut settings,
             get("url"),
             get("username"),
             get("password"),
             get("token"),
         )?,
-        "brightspace" => crate::brightspace::activate(&mut settings, get("url"), get("token"))?,
-        "canvas" => crate::canvas::activate(&mut settings, get("url"), get("token"))?,
-        _ => {
+        Service::Brightspace => {
+            crate::brightspace::activate(&mut settings, get("url"), get("token"))?
+        }
+        Service::Canvas => crate::canvas::activate(&mut settings, get("url"), get("token"))?,
+        Service::Omnivox => {
             if get("token").is_empty() {
                 match crate::omnivox::activate_login(
                     &mut settings,

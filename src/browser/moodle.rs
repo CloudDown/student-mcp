@@ -2,6 +2,7 @@
 //! used for password storage. Never persist the passport or private app token.
 use base64::{engine::general_purpose::STANDARD, Engine};
 use md5::{Digest, Md5};
+use serde_json::{json, Value};
 
 pub(super) struct Sso {
     site: String,
@@ -16,6 +17,40 @@ pub(super) const UNAVAILABLE: &str = "Moodle browser sign-in did not finish. Che
 /// 404/410 : ce Moodle n'expose pas le point d'entrée de l'application mobile.
 fn missing_endpoint(status: u16) -> bool {
     matches!(status, 404 | 410)
+}
+
+impl super::Browser {
+    /// Intercept the app callback before Chromium can open an external handler.
+    /// Use send, not call: the DevTools reply loop is already handling an event.
+    pub(super) fn handle_moodle_redirect(&mut self, params: &Value) -> Result<(), String> {
+        let Some(sso) = &mut self.moodle_sso else {
+            return Ok(());
+        };
+        let location = params["responseHeaders"]
+            .as_array()
+            .and_then(|headers| {
+                headers.iter().find(|header| {
+                    header["name"]
+                        .as_str()
+                        .is_some_and(|name| name.eq_ignore_ascii_case("location"))
+                })
+            })
+            .and_then(|header| header["value"].as_str());
+        if let Some(callback) = location.filter(|s| s.starts_with("moodlemobile:")) {
+            let result = sso.accept(callback);
+            self.send(
+                "Fetch.failRequest",
+                json!({"requestId":params["requestId"],"errorReason":"Aborted"}),
+            )?;
+            result
+        } else {
+            self.send(
+                "Fetch.continueRequest",
+                json!({"requestId":params["requestId"]}),
+            )?;
+            Ok(())
+        }
+    }
 }
 
 impl Sso {

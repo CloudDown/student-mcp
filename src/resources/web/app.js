@@ -271,6 +271,7 @@ const toolDescriptions={
  omnivox_course_documents:['Liste les métadonnées des documents Léa d’un cours ; utilisez omnivox_file pour lire un fichier.','Enumera los metadatos de los documentos de Léa de un curso; usa omnivox_file para leer un archivo.'],
  omnivox_assignments:['Liste les devoirs Omnivox. Sans course_id, résume tous les cours.','Enumera las tareas de Omnivox. Sin course_id, resume todos los cursos.'],
  omnivox_grades:['Affiche les notes Omnivox. Sans course_id, résume tous les cours.','Muestra las notas de Omnivox. Sin course_id, resume todos los cursos.'],
+ omnivox_final_grades:['Affiche les notes finales par cours et la cote R dans Omnivox. Pour le relevé officiel, consultez le bulletin.','Muestra las notas finales por curso y la puntuación R en Omnivox. Para el expediente oficial, consulta el boletín.'],
  omnivox_calendar:['Affiche le calendrier courant ; omnivox_calendar_page et omnivox_calendar_month offrent la pagination et le choix du mois.','Muestra el calendario actual; omnivox_calendar_page y omnivox_calendar_month ofrecen paginación y selección de mes.'],
  omnivox_deadlines:['Rassemble les échéances Léa à venir, triées par date. Passez course_ids pour limiter le parcours.','Reúne las próximas fechas límite de Léa, ordenadas por fecha. Pasa course_ids para limitar el recorrido.'],
  omnivox_terms:['Découvre les identifiants de trimestre disponibles et le trimestre courant.','Descubre los identificadores de período disponibles y el período actual.'],

@@ -1,5 +1,6 @@
 //! Searchable course metadata and bounded reads of its complete textual details.
-use super::{compact_module_files, leftover_search_tokens, normalize_tokens, plain_text, truncate};
+use super::format::{compact_module_files, plain_text, truncate};
+use super::search_terms::{self, leftover_search_tokens, normalize_tokens};
 use serde_json::{json, Value};
 
 /// Store only navigation/content fields, not arbitrary Web Service/session data.
@@ -239,7 +240,7 @@ pub(super) fn run(
     }
     let courses = client.my_courses(false)?;
     let list = courses["courses"].as_array().cloned().unwrap_or_default();
-    let resolved = super::resolve_search_courses(&list, query, courseid);
+    let resolved = search_terms::resolve_search_courses(&list, query, courseid);
     let explicit = courseid.is_some() || !resolved.is_empty();
     // If the wording does not name a course, search all visible courses in bounded windows.
     let targets = if explicit { resolved } else { list };
@@ -264,7 +265,7 @@ pub(super) fn run(
         results.extend(
             selected
                 .iter()
-                .filter_map(|course| super::course_search_hit(course)),
+                .filter_map(|course| search_terms::course_search_hit(course)),
         );
     } else {
         // At most two concurrent requests: accelerate cold reads without flooding a school/WAF.
@@ -317,7 +318,7 @@ pub(super) fn run(
                     errors.push(json!({"source":"global-search","error":"Moodle search response has no result list; coverage unknown."}));
                     global = json!({"attempted":true,"failed":true});
                 } else {
-                    let hits = super::map_global_search_results(&raw);
+                    let hits = search_terms::map_global_search_results(&raw);
                     let total = raw["totalcount"].as_u64();
                     // Unknown upstream counts require another page, not an invented total.
                     if !hits.is_empty() && total != Some(hits.len() as u64) {
@@ -653,7 +654,7 @@ fn matches_normalized(hay: &[String], tokens: &[String]) -> bool {
         && !tokens
             .iter()
             .filter(|token| token.chars().all(|ch| ch.is_ascii_digit()))
-            .all(|number| super::td_number_in(hay, number))
+            .all(|number| search_terms::td_number_in(hay, number))
     {
         return false;
     }

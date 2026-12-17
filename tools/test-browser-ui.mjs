@@ -13,6 +13,11 @@ try {
   const js=readFileSync(new URL('../src/resources/web/app.js',import.meta.url),'utf8');
   const state={accounts:[],browser_login:null,verification:null,tunnel:'Idle',local:true,public:false,autostart:false,link:'',local_link:''};
   const actions=[];
+  // A click can resolve before the mocked /action request reaches the route.
+  async function startSignIn(label='Connect with browser'){
+    await page.getByRole('button',{name:label,exact:true}).click();
+    await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
+  }
   let needsBrowser=false;
   let rejectRename=false;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
@@ -98,8 +103,7 @@ try {
   await page.getByRole('combobox').fill('');
   await page.getByRole('button',{name:'Brightspace connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('school.brightspace.com');
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
-  await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
+  await startSignIn();
   state.browser_login.progress={phase:'downloading',downloaded:10485760,total:104857600};
   await page.evaluate(()=>refresh());
   await page.getByText('Downloading Chrome for Testing… 10.0 / 100.0 MB',{exact:true}).waitFor();
@@ -180,7 +184,7 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Omnivox connect',exact:true}).click();
   await page.getByLabel('Omnivox address',{exact:true}).fill('college.omnivox.ca');
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
+  await startSignIn();
   assert.equal(actions.at(-1).url,'https://college.omnivox.ca');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.getByRole('button',{name:'Connect with browser',exact:true}).waitFor();
@@ -190,7 +194,7 @@ try {
   await page.getByRole('button',{name:'Canvas connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('https://zonecours2.hec.ca');
   assert.equal(await page.getByRole('button',{name:'Manual sign-in'}).count(),0);
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
+  await startSignIn();
   assert.equal(actions.at(-1).service,'canvas');
   assert.equal(actions.at(-1).url,'https://zonecours2.hec.ca');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -198,7 +202,7 @@ try {
   await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('https://studium.umontreal.ca');
   assert.equal(await page.getByLabel('Password',{exact:true}).count(),0);
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
+  await startSignIn();
   assert.equal(actions.at(-1).service,'moodle');
   assert.equal(actions.at(-1).url,'https://studium.umontreal.ca');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -213,7 +217,7 @@ try {
   await page.getByRole('button',{name:'Not now',exact:true}).click();
   assert.equal(actions.at(-1).allow_browser_download,undefined);
   await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
-  await page.getByRole('button',{name:'Download and continue',exact:true}).click();
+  await startSignIn('Download and continue');
   assert.equal(actions.at(-1).allow_browser_download,true);
   assert.equal(actions.at(-1).url,'https://moodle.polymtl.ca');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -233,7 +237,7 @@ try {
   assert.equal(await page.evaluate(()=>state.accountId),'');
   await page.evaluate(()=>refresh());
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
+  await startSignIn();
   assert.equal(actions.at(-1).url,'https://studium.umontreal.ca');
   assert.ok(!actions.at(-1).id);
   assert.equal(state.accounts[0].url,'https://moodle.polymtl.ca');
@@ -254,9 +258,9 @@ try {
   assert.equal(actions.at(-1).action,'assistant_setup');
   assert.equal(actions.at(-1).assistant,'claude');
   await page.getByRole('button',{name:'Remove setup',exact:true}).click();
+  await page.locator('[data-assistant-confirm="claude"]').waitFor();
   assert.equal(actions.at(-1).action,'assistant_remove');
   assert.equal(actions.at(-1).assistant,'claude');
-  await page.locator('[data-assistant-confirm="claude"]').waitFor();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.locator('[data-assistant-choose]').click();
   await page.getByRole('button',{name:'Set up ChatGPT',exact:true}).click();

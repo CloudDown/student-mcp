@@ -333,19 +333,16 @@ fn explicit_office_fallback_is_text_not_fake_page_images() {
         Arc::new(vec![1]),
         None,
     );
-    assert!(original
-        .prepared
-        .set(Ok(Prepared::Office {
+    let data = study_result(
+        &original,
+        &Prepared::Office {
             document: crate::document::Document {
                 unit: "document",
                 parts: vec!["Lecture with a chart".into()],
-                note: "Extracted body."
+                note: "Extracted body.",
             },
             limitation: "Converter unavailable; charts and layout are omitted.".into(),
-        }))
-        .is_ok());
-    let data = document_result(
-        original,
+        },
         &FileQuery {
             format: FileFormat::Images,
             ..Default::default()
@@ -378,17 +375,14 @@ fn converted_office_uses_pdf_windows_but_download_stays_original() {
         Arc::clone(&source),
         None,
     );
-    assert!(document
-        .prepared
-        .set(Ok(Prepared::Pdf {
+    let study = study_result(
+        &document,
+        &Prepared::Pdf {
             bytes: Arc::new(pdf_fixture(2, false)),
             total: 2,
             text: Some(vec!["Slide one".into(), "Slide two".into()]),
-            converted: true
-        }))
-        .is_ok());
-    let study = document_result(
-        Arc::clone(&document),
+            converted: true,
+        },
         &FileQuery {
             format: FileFormat::Text,
             ..Default::default()
@@ -400,7 +394,7 @@ fn converted_office_uses_pdf_windows_but_download_stays_original() {
     assert_eq!(study["renderedPages"], 2);
     assert_eq!(study["size"], source.len());
     assert!(study["text"].as_str().unwrap().contains("Slide two"));
-    let download = document_result(document, &FileQuery::default(), "").unwrap();
+    let download = document_result(&document, &FileQuery::default(), "").unwrap();
     use base64::Engine;
     assert_eq!(
         base64::engine::general_purpose::STANDARD

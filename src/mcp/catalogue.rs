@@ -1,19 +1,20 @@
-use super::{apply_account_id_schema, dispatch_tool_inner, tool_error, tool_json, tool_service};
+use super::{
+    accounts::apply_account_id_schema, dispatch::dispatch_tool_inner, tool_error, tool_json,
+    tool_service, Service,
+};
 use crate::config::Settings;
 use serde_json::{json, Map, Value};
 use std::sync::OnceLock;
 
-pub(super) const SERVICES: [&str; 4] = ["moodle", "omnivox", "brightspace", "canvas"];
-
 fn base_tools() -> &'static [Value] {
     static TOOLS: OnceLock<Vec<Value>> = OnceLock::new();
-    TOOLS.get_or_init(super::base_tool_definitions)
+    TOOLS.get_or_init(super::schema::base_tool_definitions)
 }
 
 pub(super) fn platform_tools(service: &str) -> impl Iterator<Item = &'static Value> + Clone + '_ {
     base_tools()
         .iter()
-        .filter(move |tool| tool_service(name(tool)) == Some(service))
+        .filter(move |tool| tool_service(name(tool)).map(Service::id) == Some(service))
 }
 
 fn name(tool: &Value) -> &str {
@@ -60,8 +61,9 @@ const ON_DEMAND_READS: &[&str] = &[
 pub(super) fn advertised(settings: &Settings) -> Vec<Value> {
     // Use configured services so toggling an account does not add or remove
     // tools from the catalogue cached by a client.
-    let services: Vec<_> = SERVICES
+    let services: Vec<_> = Service::ALL
         .into_iter()
+        .map(Service::id)
         .filter(|service| !settings.account_list(service).is_empty())
         .collect();
     let mut tools: Vec<_> = base_tools()
@@ -259,10 +261,11 @@ pub(super) fn call_shared(settings: &Settings, name: &str, args: &Value) -> Opti
         .map(|read| read.call(settings, args))
 }
 
-fn service(args: &Value) -> Option<&str> {
+fn service(args: &Value) -> Option<&'static str> {
     args.get("service")
         .and_then(Value::as_str)
-        .filter(|service| SERVICES.contains(service))
+        .and_then(Service::from_id)
+        .map(Service::id)
 }
 
 fn discover(settings: &Settings, service: &str, query: Option<&str>) -> Value {

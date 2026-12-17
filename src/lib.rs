@@ -1,3 +1,4 @@
+mod arguments;
 mod assistants;
 mod autostart;
 mod browser;
@@ -21,7 +22,6 @@ mod tunnel;
 mod update;
 mod web;
 
-use services::moodle::catalog;
 use services::{brightspace, canvas, moodle, omnivox};
 
 pub use config::VERSION;

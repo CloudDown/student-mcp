@@ -601,6 +601,24 @@ command there is preserved.
 These tools run on the developer machine or in GitHub Actions only. They are
 not application dependencies and are not included in the release installers.
 
+### Following a tool call
+
+Both transports enter `src/mcp/protocol.rs`. Catalogue visibility and shared
+reads live in `src/mcp/catalogue.rs`; `schema.rs` applies common descriptions,
+schemas and annotations. `dispatch.rs` resolves legacy aliases and uses
+`accounts.rs` to scope calls before invoking the connector's `tools.rs`.
+The local UI manages connections through `src/services/accounts.rs`.
+
+For a file, start at `src/mcp/documents.rs` for account checks, resource limits
+and ID reuse. Each connector owns its authentication, redirects and file URLs.
+`src/services/download.rs` bounds HTTP bodies; `src/delivery/` owns query parsing,
+preparation, caching and delivery. See [document behavior](DOCUMENTS.md).
+
+For Chromium, `src/browser.rs` owns the process. `src/browser/login.rs` handles
+interactive sign-in, `profile.rs` owns the lock and saved state, and `probe.rs`
+checks the signed-in account. Requests and read-only captures follow separate
+paths in `request.rs` and `screenshot.rs`. See [local browser tests](BROWSER-AUTH.md).
+
 ### Rust checks
 
 Install once:
@@ -614,6 +632,7 @@ Run from the repository root:
 
 ```sh
 cargo fmt --all -- --check
+cargo test --locked
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo deny --locked check
 ```

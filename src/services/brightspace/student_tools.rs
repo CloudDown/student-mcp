@@ -1,6 +1,9 @@
 //! Documented student workflows. Routes and query keys are owned by the server,
 //! never supplied as URLs by an MCP caller. D2L reference: October 2026.
-use super::*;
+use super::super::route::{id, parameters};
+use super::BrightspaceClient;
+use serde_json::{json, Value};
+use std::io::Read;
 
 struct Route {
     name: &'static str,
@@ -74,13 +77,6 @@ fn route(
     }
 }
 
-fn parameters(path: &str) -> Vec<&str> {
-    path.split('{')
-        .skip(1)
-        .filter_map(|s| s.split('}').next())
-        .collect()
-}
-
 pub(super) fn tools() -> Vec<Value> {
     routes()
         .into_iter()
@@ -133,13 +129,6 @@ pub(super) fn tools() -> Vec<Value> {
                 "idempotentHint":matches!(r.method,"GET"|"PUT"|"DELETE"),"openWorldHint":true}})
         })
         .collect()
-}
-
-fn id(args: &Value, key: &str) -> Result<i64, String> {
-    args.get(key)
-        .and_then(Value::as_i64)
-        .filter(|v| *v > 0)
-        .ok_or_else(|| format!("Provide integer {key} > 0."))
 }
 
 fn text(args: &Value, key: &str, max: usize) -> Result<String, String> {
@@ -364,8 +353,11 @@ fn collect_matches(value: &Value, needle: &str, out: &mut Vec<Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::BrightspaceConfig;
+    use crate::session;
     use std::io::{BufRead, BufReader, Write};
     use std::net::TcpListener;
+    use std::time::Duration;
 
     fn server(
         responses: Vec<(u16, &'static str)>,

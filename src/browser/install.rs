@@ -1,6 +1,6 @@
 //! A private Chrome for Testing fallback, installed only by interactive login.
 //! The system/default browser is never replaced. MCP only reads current.json.
-use super::{private_dir, save, wait_for_profile};
+use super::profile::{private_dir, save, wait_for_profile};
 use serde::Serialize;
 use serde_json::Value;
 use std::{

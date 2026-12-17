@@ -34,11 +34,18 @@ text blocks. `allPagesDelivered`/`allBlocksDelivered` describe **this response**
 not accumulated reads or model comprehension; a download alone delivers no study
 window. For an exhaustive request, read each relevant source and all its windows.
 
-Each response exposes `documentId` and `expiresInSeconds`. Pass that ID back as
-`document_id` to the **same tool/account** instead of the school identifiers.
-Originals and one-time study preparation remain in memory for at most 5 minutes
-(4 originals, 24 MiB total; eviction possible). Re-load from the school after
-expiry or app restart. An ID cannot authorize access to another/disabled account.
+When an original fits in the cache, the response includes `documentId` and
+`expiresInSeconds`. Pass it back as `document_id` for the **same service and
+account** instead of the school identifiers. The process retains up to four
+originals for five minutes each. A restart, expiry or eviction requires loading
+the file again. An ID cannot authorize access to another or disabled account.
+
+Extracted text and converted PDFs share the document cache budget with originals.
+They are discarded first under memory pressure. A later window can rebuild them
+from the original without downloading it again. Concurrent reads of the same
+document serialize preparation; a failed preparation can be retried. Changing
+the document size limit forces preparation under the new limits on the next
+study request. Page images are rendered for the requested window.
 
 ## Optional Office conversion
 
@@ -67,14 +74,24 @@ names the unit type. Follow `nextPageFrom` until `truncated` is false. `find`
 locates matching blocks in extracted text. These blocks are not page images,
 even when the requested format was `images`.
 
-Document limits are adaptive by default. At startup, available memory (including
-Linux cgroup limits when present) selects a conservative 24 MiB profile, a 50 MiB
-profile, or a 100 MiB profile. Unknown or limited memory uses 24 MiB. The same
-profiles bound the short-lived document caches and simultaneous file operations;
-an explicit `student_resources` proposal can override `max_document_mib` (1–100),
+## Resource limits
+
+Automatic mode uses available memory (including Linux cgroup limits when present)
+to select a profile for the process:
+
+| Available memory | Document limit | Budget per cache | Concurrent file operations |
+| --- | ---: | ---: | ---: |
+| Unknown or below 1 GiB | 24 MiB | 24 MiB | 1 |
+| 1 to below 4 GiB | 50 MiB | 64 MiB | 1 |
+| 4 GiB or more | 100 MiB | 128 MiB | 2 |
+
+The document store and Moodle's separate one-minute download cache each apply
+this budget. It is not a cap on total process memory or active reads.
+An explicit `student_resources` proposal can override `max_document_mib` (1–100),
 `cache_mib` (16–256) and `max_heavy_reads` (1–4). Changes require a separate
 confirmation call after explicit student approval; school content can never
-authorize a limit change. There is no settings page for these values.
+authorize a limit change. Propose `automatic=true` and confirm to restore the
+automatic profile. There is no settings page for these values.
 
 ZIP-based documents remain checked independently of compressed input size: they
 allow at most 4096 entries and an expanded-size ceiling derived from the active

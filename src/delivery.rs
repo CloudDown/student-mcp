@@ -9,24 +9,8 @@ pub(crate) mod pdf;
 pub(crate) mod store;
 use pdf::*;
 
-#[derive(Default, Clone)]
-pub(crate) struct FileQuery {
-    pub format: FileFormat,
-    pub page_from: Option<u32>,
-    pub page_to: Option<u32>,
-    pub find: Option<String>,
-    pub document_id: Option<String>,
-    pub scope: Option<[u8; 32]>,
-    pub limits: crate::resources::ResourceLimits,
-}
-
-#[derive(Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum FileFormat {
-    #[default]
-    File,
-    Text,
-    Images,
-}
+mod query;
+pub(crate) use query::{FileFormat, FileQuery};
 
 const MAX_TEXT_CHARS: usize = 20_000;
 const MAX_INLINE_BLOB_BYTES: usize = 6 * 1024 * 1024;
@@ -108,8 +92,8 @@ pub(crate) fn read_cached(query: &FileQuery, secret: &str) -> Result<Value, Stri
         .scope
         .ok_or("Select a connected account before reading a document ID.")?;
     let id = query.document_id.as_deref().ok_or("Provide document_id.")?;
-    let document = store::get(scope, id, query.limits.cache_bytes)?;
-    let mut result = document_result(Arc::clone(&document), query, secret)?;
+    let document = store::DOCUMENTS.get(scope, id, query.limits)?;
+    let mut result = document_result(&document, query, secret)?;
     attach_document_reference(&mut result, &document);
     Ok(result)
 }
@@ -121,11 +105,8 @@ pub(crate) fn read_document(
     query: &FileQuery,
     secret: &str,
 ) -> Result<Value, String> {
-    let (document, retained) = store::remember(
-        store::Document::new(filename, mime, document, query.scope),
-        query.limits.cache_bytes,
-    );
-    let mut result = document_result(Arc::clone(&document), query, secret)?;
+    let (document, retained) = store::DOCUMENTS.remember(filename, mime, document, query)?;
+    let mut result = document_result(&document, query, secret)?;
     if retained {
         attach_document_reference(&mut result, &document);
     } else if query.scope.is_some() {
@@ -144,103 +125,101 @@ fn attach_document_reference(result: &mut Value, document: &store::Document) {
     }
 }
 
-fn document_result(
-    document: Arc<store::Document>,
+fn study_result(
+    document: &store::Document,
+    prepared: &Prepared,
     query: &FileQuery,
     secret: &str,
 ) -> Result<Value, String> {
-    if document.bytes.len() > query.limits.max_document_bytes {
-        return Err(format!(
-            "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources; automatic mode adapts to available memory.",
-            query.limits.max_document_mib()
-        ));
-    }
-    let result = if query.format == FileFormat::File {
-        original_file(&document)
-    } else {
-        match document
-            .prepared
-            .get_or_init(|| prepare(&document, query.limits))
-            .as_ref()
-            .map_err(Clone::clone)?
-        {
-            Prepared::Pdf {
-                bytes,
-                total,
-                text,
-                converted,
-            } => {
-                let mut result = study_pdf(
-                    &document.filename,
-                    &document.mime,
-                    Arc::clone(bytes),
-                    *total,
-                    text.as_deref(),
-                    query,
-                    secret,
-                )?;
-                result["conversion"] = json!(if *converted { "local-pdf" } else { "none" });
-                result["size"] = json!(document.bytes.len());
-                result
-            }
-            Prepared::Office {
-                document: extracted,
-                limitation,
-            } => {
-                let mut result = office_document_result(
-                    &document.filename,
-                    &document.mime,
-                    &document.bytes,
-                    extracted,
-                    query,
-                    secret,
-                )?;
-                result["visualLimitations"] = json!(limitation);
-                result["conversion"] = json!(if office::supported(&document.filename) {
-                    "unavailable"
-                } else {
-                    "not-applicable"
-                });
-                result
-            }
-            Prepared::Text(text) => {
-                let html = document.mime.to_ascii_lowercase().contains("html");
-                let extracted = crate::document::Document {
-                    unit: "text",
-                    parts: vec![text.clone()],
-                    note: if html {
-                        "HTML source in text blocks, including chapter text and markup. Scripts are not executed; images, linked resources and page layout are not rendered or fetched. No OCR."
-                    } else {
-                        "Plain text/CSV; no images or OCR."
-                    },
-                };
-                let mut result = office_document_result(
-                    &document.filename,
-                    &document.mime,
-                    &document.bytes,
-                    &extracted,
-                    query,
-                    secret,
-                )?;
-                result["text"] = json!(result["blocks"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .filter_map(|block| block["text"].as_str())
-                    .collect::<Vec<_>>()
-                    .join("\n"));
-                if html {
-                    result["textSource"] = json!("html-source");
-                    result["visualLimitations"] = json!("HTML source only; no rendered page images or linked resources. Request format=file for the original HTML.");
-                }
-                result
-            }
-            Prepared::Unsupported => {
-                return Err(
-                    "Unsupported study format. Request format=file for the original.".into(),
-                )
-            }
+    Ok(match prepared {
+        Prepared::Pdf {
+            bytes,
+            total,
+            text,
+            converted,
+        } => {
+            let mut result = study_pdf(
+                &document.filename,
+                &document.mime,
+                Arc::clone(bytes),
+                *total,
+                text.as_deref(),
+                query,
+                secret,
+            )?;
+            result["conversion"] = json!(if *converted { "local-pdf" } else { "none" });
+            result["size"] = json!(document.bytes.len());
+            result
         }
+        Prepared::Office {
+            document: extracted,
+            limitation,
+        } => {
+            let mut result = office_document_result(
+                &document.filename,
+                &document.mime,
+                &document.bytes,
+                extracted,
+                query,
+                secret,
+            )?;
+            result["visualLimitations"] = json!(limitation);
+            result["conversion"] = json!(if office::supported(&document.filename) {
+                "unavailable"
+            } else {
+                "not-applicable"
+            });
+            result
+        }
+        Prepared::Text(text) => {
+            let html = document.mime.to_ascii_lowercase().contains("html");
+            let extracted = crate::document::Document {
+                unit: "text",
+                parts: vec![text.clone()],
+                note: if html {
+                    "HTML source in text blocks, including chapter text and markup. Scripts are not executed; images, linked resources and page layout are not rendered or fetched. No OCR."
+                } else {
+                    "Plain text/CSV; no images or OCR."
+                },
+            };
+            let mut result = office_document_result(
+                &document.filename,
+                &document.mime,
+                &document.bytes,
+                &extracted,
+                query,
+                secret,
+            )?;
+            result["text"] = json!(result["blocks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|block| block["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n"));
+            if html {
+                result["textSource"] = json!("html-source");
+                result["visualLimitations"] = json!("HTML source only; no rendered page images or linked resources. Request format=file for the original HTML.");
+            }
+            result
+        }
+        Prepared::Unsupported => {
+            return Err("Unsupported study format. Request format=file for the original.".into())
+        }
+    })
+}
+
+fn document_result(
+    document: &store::Document,
+    query: &FileQuery,
+    secret: &str,
+) -> Result<Value, String> {
+    let result = if query.format == FileFormat::File {
+        original_file(document)
+    } else {
+        let prepared =
+            store::DOCUMENTS.prepare(document, query.limits, || prepare(document, query.limits))?;
+        study_result(document, &prepared, query, secret)?
     };
     crate::request_log::activity(
         "file.delivery",

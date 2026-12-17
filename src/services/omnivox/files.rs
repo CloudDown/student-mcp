@@ -1,7 +1,8 @@
 //! Bounded downloads from fixed mobile endpoints, never a caller-provided URL.
 use super::{reads, require_course_id, OmnivoxClient};
+use crate::services::{download::is_web_response, Service};
 use serde_json::{json, Value};
-use std::{io::Read, sync::Arc};
+use std::sync::Arc;
 
 pub(super) fn tool() -> Value {
     json!({"name":"omnivox_file",
@@ -151,26 +152,10 @@ fn fetch_document(
         let mime = response.content_type().to_string();
         let filename =
             crate::delivery::filename_from(response.header("Content-Disposition"), url.as_str());
-        let mut bytes = Vec::new();
-        response
-            .into_reader()
-            .take(max_bytes as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| "Cannot read this Omnivox file.".to_string())?;
-        if bytes.len() > max_bytes {
-            return Err(format!(
-                "This document is larger than the configured {} MiB document limit. Ask the student whether to raise max_document_mib with student_resources, or open it in Omnivox.",
-                limits.max_document_mib()
-            ));
-        }
+        let bytes = Service::Omnivox.read_file_body(response.into_reader(), limits)?;
         (mime, filename, bytes)
     };
-    let prefix = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
-    if mime.to_ascii_lowercase().contains("html")
-        || mime.to_ascii_lowercase().contains("json")
-        || prefix.trim_start().starts_with("<!doctype html")
-        || prefix.trim_start().starts_with("<html")
-    {
+    if is_web_response(&mime.to_ascii_lowercase(), &bytes) {
         return Err("Omnivox returned a web page or API response instead of a file. Reconnect or open it in the portal.".into());
     }
     if bytes.is_empty() {
@@ -186,17 +171,13 @@ fn finish_document(
     bytes: Vec<u8>,
     query: &crate::delivery::FileQuery,
 ) -> Result<Value, String> {
-    let mut result = crate::delivery::read_document(
+    crate::delivery::read_document(
         &filename,
         &mime,
         Arc::new(bytes),
         query,
         &client.config.token,
-    )?;
-    if let Some(note) = result.get("note").and_then(Value::as_str) {
-        result["note"] = json!(note.replace("moodle_file", "omnivox_file"));
-    }
-    Ok(result)
+    )
 }
 
 fn find_college_document(value: &Value, id: &str) -> Option<Value> {

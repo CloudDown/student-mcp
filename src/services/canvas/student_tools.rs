@@ -1,7 +1,9 @@
 //! Dedicated Canvas student reads, following Brightspace's route catalogue.
 //! Paths and fixed query parameters belong to the connector, not the caller.
 //! API reference: https://canvas.instructure.com/doc/api/ (November 2026).
-use super::*;
+use super::super::route::{id, parameters};
+use super::{CanvasClient, Page};
+use serde_json::{json, Value};
 
 struct Route {
     name: &'static str,
@@ -30,13 +32,6 @@ fn routes() -> Vec<Route> {
         Route { name: "conversation", description: "Read a Canvas conversation and its messages without marking it read. conversationid comes from canvas_conversations.", path: "/api/v1/conversations/{conversationid}", list_key: None, query: &[("auto_mark_as_read", "false")] },
         Route { name: "todo", description: "Canvas's current to-do feed for the connected user. This is a dashboard feed, not a complete historical list of assignments. Prefer canvas_deadlines for due work.", path: "/api/v1/users/self/todo", list_key: Some("todo"), query: &[] },
     ]
-}
-
-fn parameters(path: &str) -> Vec<&str> {
-    path.split('{')
-        .skip(1)
-        .filter_map(|s| s.split('}').next())
-        .collect()
 }
 
 pub(super) fn add_paging(tool: &mut Value) {
@@ -98,11 +93,7 @@ pub(crate) fn dispatch(client: &CanvasClient, name: &str, args: &Value) -> Resul
             url.path_segments_mut().unwrap().push(value);
             url.path().trim_start_matches('/').to_string()
         } else {
-            args.get(key)
-                .and_then(Value::as_i64)
-                .filter(|id| *id > 0)
-                .ok_or_else(|| format!("Provide integer {key} > 0."))?
-                .to_string()
+            id(args, key)?.to_string()
         };
         path = path.replace(&format!("{{{key}}}"), &value);
     }
