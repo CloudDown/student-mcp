@@ -3,7 +3,7 @@
 Notable changes, newest first. Downloads for each release are on the
 [releases page](https://github.com/CloudDown/student-mcp/releases).
 
-## Unreleased
+## 0.8.7 — 2026-12-17
 
 - **Adaptive document limits controlled through the assistant.** Document
   downloads and Office conversion now use automatic profiles derived from
@@ -13,6 +13,62 @@ Notable changes, newest first. Downloads for each release are on the
   reads. Proposals are valid for five minutes, change nothing until confirmed
   by a separate call after explicit student approval, and never expose accounts
   or credentials. There is no new settings page in the local interface.
+  Originals are checked before cache admission, preparation is serialized per
+  document, derived content is evicted before IDs, and a failed preparation is
+  retried with the current limits.
+
+- **Stable, smaller MCP tool catalogue.** `student_courses`, `student_deadlines`,
+  `student_grades` and `student_file` now replace the four per-platform copies
+  in `tools/list`; the original tool names stay callable with their original
+  arguments. A configured service keeps its tools listed after its account is
+  disabled, so toggling Moodle or Omnivox no longer changes the client
+  catalogue; calls return an explicit disabled-service error. The read-only
+  `student_call` gateway remains accepted for clients that cache `tools/list`
+  but is no longer advertised. Obsolete `tools.advanced`,
+  `tools.allow_changes` and `allow_write` settings are ignored on load and
+  removed on save; write approval belongs to the AI client.
+
+- **Proof screenshots.** `student_screenshot` captures the authenticated web
+  interface as a PNG image block (`service`, optional `page`, `selector`,
+  `full_page`, `account_id`). It uses the account's saved browser profile,
+  stays on the account origin, refuses sign-in/MFA pages, verifies the requested
+  page is open and crops the main content by default. No image is written to
+  the logs or repository. Moodle keeps only an API token, so Moodle screenshots
+  are unavailable.
+
+- **Omnivox final grades, Cote R and official documents.**
+  `omnivox_final_grades` reads the final-grade page: per-course grades and
+  remarks, session Cote R and the global Cote R (read-only, not an official
+  transcript). `omnivox_file kind=college_document` downloads a document from
+  `omnivox_college_documents` by `IDDocument`; upload/acknowledgement forms are
+  refused and never opened. MIO is now documented and routed as the source for
+  a professor's absence or leave, not Léa announcements, the calendar or the
+  timetable.
+
+- **Lighter Omnivox responses and wider benchmarks.** Course lists, documents,
+  MIO previews, calendars and services are compacted without dropping IDs or
+  useful fields, cutting about 43% of the Omnivox benchmark tokens. The
+  Brightspace deadlines tool merges calendar, assignments and quizzes, keeps
+  same-title assignments distinct, and reports `partial`/`errors` when a source
+  fails (failing outright if all do). The Moodle benchmark covers the remaining
+  read tools and Omnivox reads now receive the selected term.
+
+- **Interface and website.** A help menu (Help / Report a problem) sits beside
+  the version, translated in FR/ES/EN and keyboard accessible. The school
+  directory is corrected: Concordia moves to Moodle, several Canvas portals use
+  `*.instructure.com`, updated addresses for Athabasca, McMaster, Caen and
+  others, and the invalid Trent entry is removed. Canvas follows institutional
+  SSO when `/login/canvas` returns 404. A service can be toggled while a job is
+  running. A new static product website lives in `website/`.
+
+- **Native tray fixes.** On Windows the tray now runs its own Win32 message
+  loop so clicks and the Open/Quit menu work and the thread stops cleanly; on
+  macOS the tray icon follows the menu-bar appearance.
+
+- **Internal structure.** MCP routing, school workflows and browser sessions
+  are split into focused modules, shared bounded downloads are reused, and the
+  Chromium profile, SSO, mobile bridge and screenshot paths are isolated. The
+  MCP contract is unchanged.
 
 ## 0.8.6 — 2026-11-21
 
