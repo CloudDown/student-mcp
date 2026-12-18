@@ -60,6 +60,11 @@ impl MoodleClient {
                     left_name.cmp(right_name)
                 })
         });
+        if index["status"] == "fresh" {
+            if let Some(memory) = &self.memory {
+                let _ = memory.courses(&items, &self.token);
+            }
+        }
         Ok(json!({
             "count": items.len(),
             "includeHidden": include_hidden,

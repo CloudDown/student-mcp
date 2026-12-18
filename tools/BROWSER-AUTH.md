@@ -155,8 +155,12 @@ registered and the token is never passed to the OS or the AI.
 
 Existing Moodle tokens remain usable without reconnecting. If mobile browser
 login is disabled by the school, **Manual sign-in** retains password
-login. No password is saved. The temporary Moodle browser profile is removed
-after sign-in; Brightspace and Omnivox retain their per-account profiles.
+login. No password is saved. Browser sign-in retains a private Moodle profile
+bound to the account, site and mobile token. Only `student_screenshot` resumes
+it, checking the browser user ID against the verified API identity. Existing
+token-only accounts need to reconnect with the browser to enable screenshots.
+Only the dashboard and numeric course/section views are accepted. Activity
+links can record completion and are excluded. Disconnect clears the profile.
 
 Target live checks: `https://studium.umontreal.ca` and
 `https://moodle.polymtl.ca`. Protocol tests use synthetic responses; they do not

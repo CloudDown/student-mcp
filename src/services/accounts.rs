@@ -55,6 +55,7 @@ pub fn activate_moodle(
     });
     let info = client.site_info()?;
     let mut updated = settings.clone();
+    updated.set_moodle_profile(None);
     updated.moodle = Some(crate::config::MoodleSettings {
         url: Some(base_url),
         token: Some(token),
@@ -62,6 +63,15 @@ pub fn activate_moodle(
     updated.save_service("moodle").map_err(|error| {
         format!("Cannot save Moodle credentials to the private config file: {error}")
     })?;
+    if let Some(profile) = settings.moodle_profile() {
+        let _ = crate::browser::remove(profile);
+    }
+    let old = crate::knowledge::Memory::scoped(settings, Service::Moodle);
+    if old != crate::knowledge::Memory::scoped(&updated, Service::Moodle) {
+        if let Some(memory) = old {
+            let _ = memory.clear();
+        }
+    }
     *settings = updated;
     Ok(format!(
         "Connected to {} as {}.",

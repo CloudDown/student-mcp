@@ -75,6 +75,46 @@ fn pdf_fixture(count: u32, blank: bool) -> Vec<u8> {
 }
 
 #[test]
+fn zoom_keeps_the_complete_page_and_indexing_does_not_claim_delivery() {
+    if std::process::Command::new("pdftoppm")
+        .arg("-v")
+        .output()
+        .is_err()
+    {
+        return;
+    }
+    crate::config::tests::with_temp_config(|| {
+        use crate::services::Service;
+        let base = "https://school.example";
+        let memory = crate::knowledge::Memory::new(Service::Moodle, "a", base, "SECRET").unwrap();
+        let args = json!({"fileurl":format!("{base}/pluginfile.php/4/notes.pdf"),"courseid":7,
+            "page_from":1,"zoom":[5,40,75,50]});
+        let mut query = FileQuery::from_args(&args).unwrap();
+        query.source = memory.source(Service::Moodle, base, "SECRET", &args);
+        query.scope = Some([77; 32]);
+        let data = read_document(
+            "notes.pdf",
+            "application/pdf",
+            Arc::new(pdf_fixture(6, false)),
+            &query,
+            "SECRET",
+        )
+        .unwrap();
+        assert_eq!(data["coverage"]["allPagesDelivered"], false);
+        assert_eq!(data["memory"]["indexedTextPages"], 6);
+        let hit = memory.search("Needle6", Some("7"), 0).unwrap();
+        assert_eq!(hit["results"][0]["pageDelivered"], false);
+        let blocks = mcp_content_for_file(data, "moodle");
+        assert_eq!(blocks.len(), 5);
+        assert_eq!(blocks[1]["text"], "Page 1 (complete page image):");
+        assert_eq!(blocks[3]["text"], "Page 1 (magnified region):");
+        assert_eq!(blocks[4]["type"], "image");
+        assert_ne!(blocks[2]["data"], blocks[4]["data"]);
+        assert!(FileQuery::from_args(&json!({"page_from":1,"zoom":[90,0,50,20]})).is_err());
+    })
+}
+
+#[test]
 fn study_keeps_vector_pages_even_with_plenty_of_text_and_labels_every_image() {
     if std::process::Command::new("pdftoppm")
         .arg("-v")

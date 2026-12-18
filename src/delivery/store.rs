@@ -28,6 +28,7 @@ pub(super) struct Document {
     pub id: String,
     pub(super) scope: Option<[u8; 32]>,
     digest: [u8; 32],
+    pub source: Option<crate::knowledge::Source>,
     pub filename: String,
     pub mime: String,
     pub bytes: Arc<Vec<u8>>,
@@ -46,6 +47,7 @@ impl Document {
             id: crate::config::random_hex(16),
             scope,
             digest: Sha256::digest(bytes.as_slice()).into(),
+            source: None,
             filename: filename.into(),
             mime: mime.into(),
             bytes,
@@ -134,7 +136,12 @@ impl Store {
         // Check before hashing, trimming, or evicting anything. A connector
         // may have downloaded these bytes under a previous, larger limit.
         check_size(bytes.len(), query.limits)?;
-        let document = Document::new(filename, mime, bytes, query.scope);
+        let mut document = Document::new(filename, mime, bytes, query.scope);
+        if let Some(mut source) = query.source.clone() {
+            if source.bind(&document.digest, filename).is_ok() {
+                Arc::get_mut(&mut document).unwrap().source = Some(source);
+            }
+        }
         let budget = query.limits.cache_bytes;
         if document.scope.is_none() {
             return Ok((document, false));
@@ -149,6 +156,7 @@ impl Store {
         if let Some(known) = cache.iter().map(|entry| &entry.original).find(|known| {
             known.scope == document.scope
                 && known.digest == document.digest
+                && known.source == document.source
                 && known.filename == document.filename
                 && known.mime == document.mime
         }) {

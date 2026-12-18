@@ -58,6 +58,16 @@ pub(super) fn dispatch_tool_inner(settings: &Settings, name: &str, args: &Value)
     if name == "student_screenshot" {
         return student_screenshot(settings, args);
     }
+    if crate::knowledge::is_tool(name) {
+        let Some(service) = args["service"].as_str().and_then(Service::from_id) else {
+            return tool_error("Provide a connected service.");
+        };
+        return accounts::select(settings, service, args, Call::Platform)
+            .and_then(|selected| selected.ok_or_else(|| "Connect this service first.".to_string()))
+            .and_then(|scoped| crate::knowledge::handle(&scoped, service, name, args))
+            .map(tool_json)
+            .unwrap_or_else(|e| tool_error(&e));
+    }
     if let Some(result) = catalogue::call_shared(settings, name, args) {
         return result;
     }

@@ -38,6 +38,8 @@ pub(super) fn document_tool(settings: &Settings, service: Service, args: &Value)
     if query.document_id.is_some() {
         return crate::delivery::read_cached(&query, secret);
     }
+    query.source = crate::knowledge::Memory::new(service, id, base, secret)
+        .and_then(|memory| memory.source(service, base, secret, args));
     match connection {
         ConnectionConfig::Moodle(config) => {
             let url = args

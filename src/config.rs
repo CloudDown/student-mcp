@@ -150,11 +150,25 @@ impl ResourcePreferences {
     }
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+pub(crate) struct MoodleProfile {
+    token: String,
+    binding: [u8; 32],
+}
+
+impl std::fmt::Debug for MoodleProfile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[private browser session]")
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub gateway: GatewaySettings,
     pub moodle: Option<MoodleSettings>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(crate) moodle_profiles: std::collections::BTreeMap<String, MoodleProfile>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub omnivox: Option<OmnivoxSettings>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -261,6 +275,36 @@ impl Settings {
             }
         }
         list
+    }
+
+    fn moodle_binding(&self) -> Option<(String, [u8; 32])> {
+        use sha2::{Digest, Sha256};
+        let config = self.moodle()?;
+        let id = self
+            .account_scope
+            .as_ref()
+            .map_or("moodle", |(_, id)| id.as_str());
+        let hash = Sha256::digest(serde_json::to_vec(&(id, config.base_url, config.token)).ok()?);
+        Some((id.into(), hash.into()))
+    }
+
+    pub(crate) fn moodle_profile(&self) -> Option<&str> {
+        let (id, binding) = self.moodle_binding()?;
+        self.moodle_profiles
+            .get(&id)
+            .filter(|saved| saved.binding == binding)
+            .map(|saved| saved.token.as_str())
+    }
+
+    pub(crate) fn set_moodle_profile(&mut self, token: Option<String>) {
+        if let Some((id, binding)) = self.moodle_binding() {
+            if let Some(token) = token {
+                self.moodle_profiles
+                    .insert(id, MoodleProfile { token, binding });
+            } else {
+                self.moodle_profiles.remove(&id);
+            }
+        }
     }
 
     pub fn for_account(&self, service: &str, id: &str) -> Self {
@@ -434,6 +478,13 @@ impl Settings {
                     std::io::ErrorKind::InvalidData,
                     message,
                 ));
+            }
+            if service == "moodle" {
+                root.moodle_profiles.remove(id);
+                if self.moodle_profile().is_some() {
+                    root.moodle_profiles
+                        .insert(id.clone(), self.moodle_profiles[id].clone());
+                }
             }
             if id == service {
                 match service.as_str() {

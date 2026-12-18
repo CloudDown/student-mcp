@@ -48,9 +48,14 @@ pub(super) fn student_screenshot(settings: &Settings, args: &Value) -> Value {
         return tool_error(&format!("{} is not configured.", service.label()));
     };
     let (origin, token) = config.credentials();
+    let token = if service == Service::Moodle {
+        scoped.moodle_profile().unwrap_or("")
+    } else {
+        token
+    };
     if !crate::browser::is_profile(token) {
         return tool_error(if service == Service::Moodle {
-            "Moodle sign-in currently saves only an API token. A saved browser session is required for screenshots."
+            "A saved browser session is required for screenshots. Reconnect Moodle with Connect with browser; manual API tokens still support PDF images."
         } else {
             "Screenshot needs Connect with browser for this account; an API token or cookie session cannot render the web interface."
         });

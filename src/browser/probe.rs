@@ -63,8 +63,25 @@ impl Browser {
             Service::Omnivox => self.probe_omnivox(url, origin),
             Service::Canvas => self.probe_canvas(url, origin),
             Service::Brightspace => self.probe_brightspace(url, origin),
-            Service::Moodle => Err(RECONNECT.into()),
+            Service::Moodle => self.verify_moodle_session(),
         }
+    }
+
+    pub(super) fn verify_moodle_session(&mut self) -> Result<(), String> {
+        let base = serde_json::to_string(&self.profile.origin).unwrap();
+        // Moodle exposes userId in M.cfg, but userid in Web Service responses.
+        let identity = self.evaluate(format!(
+            "location.href.startsWith({base} + '/') && !document.querySelector('input[type=password],input[autocomplete=one-time-code]') \
+             ? String(window.M?.cfg?.userId ?? window.M?.cfg?.userid ?? '') : ''"
+        ))?;
+        let id = identity
+            .as_str()
+            .filter(|s| s.parse::<u64>().is_ok_and(|id| id > 0))
+            .ok_or(RECONNECT)?;
+        if self.profile.identity.as_deref() != Some(id) {
+            return Err(ACCOUNT_CHANGED.into());
+        }
+        Ok(())
     }
 
     fn probe_omnivox(&mut self, url: url::Url, origin: String) -> Result<(), String> {

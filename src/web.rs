@@ -880,12 +880,18 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
     };
     let mut settings = Settings::load().for_account(service, &id);
     if get("action") == "disconnect" {
-        // Moodle SSO discards its temporary browser profile after receiving the token.
-        if kind != Service::Moodle {
+        if kind == Service::Moodle {
+            if let Some(profile) = settings.moodle_profile() {
+                crate::browser::remove(profile)?;
+            }
+        } else {
             if let Some(config) = kind.connection(&settings) {
                 let (_, token) = config.credentials();
                 crate::browser::remove(token)?;
             }
+        }
+        if let Some(memory) = crate::knowledge::Memory::scoped(&settings, kind) {
+            memory.clear().map_err(|_| crate::knowledge::UNAVAILABLE)?;
         }
         crate::services::accounts::disable_service(&mut settings, service)?;
         *pending = None;

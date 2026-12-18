@@ -20,6 +20,7 @@ mod transport;
 
 #[cfg(test)]
 use crate::delivery::{FileFormat, FileQuery};
+pub(crate) use files::file_download_url;
 use format::{plain_text, truncate};
 #[cfg(test)]
 use search_terms::resolve_search_courses;
@@ -36,6 +37,7 @@ pub struct MoodleClient {
     token: String,
     agent: ureq::Agent,
     index: Option<index::Index>,
+    memory: Option<crate::knowledge::Memory>,
     refresh: bool,
 }
 
@@ -46,12 +48,19 @@ impl MoodleClient {
             token: config.token.clone(),
             agent: transport::agent(),
             index: None,
+            memory: None,
             refresh: false,
         }
     }
 
     pub(crate) fn with_index(mut self, account: &str, refresh: bool) -> Self {
         self.index = index::Index::for_account(&self.base_url, &self.token, account);
+        self.memory = crate::knowledge::Memory::new(
+            crate::services::Service::Moodle,
+            account,
+            &self.base_url,
+            &self.token,
+        );
         self.refresh = refresh;
         self
     }
@@ -94,7 +103,11 @@ impl MoodleClient {
         }
         self.indexed(&format!("course:{courseid}"), || {
             let raw = self.call("core_course_get_contents", &json!({"courseid":courseid}))?;
-            research::snapshot(&raw)
+            let sections = research::snapshot(&raw)?;
+            if let Some(memory) = &self.memory {
+                let _ = memory.snapshot(&self.base_url, &self.token, courseid, &sections);
+            }
+            Ok(sections)
         })
     }
 

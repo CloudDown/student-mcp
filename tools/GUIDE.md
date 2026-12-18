@@ -107,11 +107,10 @@ choose **Edit sign-in → Connect with browser**. The account is saved only afte
 course access is verified. **Manual sign-in** opens the manual
 methods described below. See [browser setup, persistence and test status](BROWSER-AUTH.md).
 
-**Moodle.** Enter your school username and password. The app calls
-`/login/token.php` with the `moodle_mobile_app` service; only the **token**
-is saved, never the password. If your school uses Microsoft SSO or 2FA, this
-mode can be refused. New accounts use Polytechnique Montréal's Moodle site;
-existing accounts keep their configured site.
+**Moodle.** Connect with browser for SSO, MFA and course screenshots. This
+keeps a private browser session alongside the mobile token. Manual sign-in
+uses `/login/token.php` with `moodle_mobile_app` and saves only the token;
+schools requiring SSO may refuse it. Neither method saves your password.
 
 **Omnivox (Léa / Mio).** Enter the Omnivox address
 (`https://cegepxxx.omnivox.ca`), your student number and password. The app
@@ -217,9 +216,10 @@ are capped at 40 per window; `offset` retrieves the rest. `page` selects the nex
 course window in the default `source=auto` mode. Use `source=global` to search
 Moodle's upstream index instead; in that mode `page` is the upstream result page.
 `partial`/`errors` report failed sources. No match is not proof of absence when
-coverage is incomplete. PDF contents are **not searched**, and no PDF text cache
-is consulted: `pdfTextSearched=false` says so. Read a PDF with `moodle_file`
-first if you need to search inside it.
+coverage is incomplete. The ranked metadata results never cover PDF text.
+Separate `localStudyLeads` on the first automatic page may match previously
+studied PDFs; these are not returned on refresh or partial school results.
+Use `student_knowledge` to search that local memory independently.
 
 `moodle_course_content` defaults to a bounded navigation overview: at most six
 sections per page, eight activities per section and six files per activity, with
@@ -412,8 +412,12 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   clients that cache `tools/list` to refresh their catalogue.
 - `student_screenshot` captures the authenticated interface as an image for
   visual proof. It verifies the requested page and crops the main content or
-  the selected element. It requires a saved browser profile. Moodle sign-in
-  currently leaves only an API token, so Moodle screenshots are unavailable.
+  the selected element. Reconnect Moodle with **Connect with browser** for
+  dashboard, course and section captures. Manual tokens still support PDF images.
+- `student_map`, `student_knowledge` and `student_learn` let an assistant find
+  content across studied PDFs and reuse course-specific teaching methods with
+  page references. Ask it to show, correct or clear these local notes. See
+  [course memory, limits and PDF zoom](DOCUMENTS.md#local-course-memory).
 - There is no settings page for document limits; ask the assistant to inspect or
   change them with `student_resources`. The automatic profile adapts to available
   memory (conservative 24 MiB when unknown). A change is only proposed first;

@@ -7,6 +7,7 @@ mod config;
 mod delivery;
 mod document;
 mod http;
+mod knowledge;
 mod mcp;
 pub mod paths;
 mod pdf;

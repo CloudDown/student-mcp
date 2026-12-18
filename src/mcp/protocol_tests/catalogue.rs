@@ -229,6 +229,9 @@ fn compact_catalogue_keeps_specialties_and_writes_direct_and_legacy_reads_callab
         "student_deadlines",
         "student_file",
         "student_screenshot",
+        "student_map",
+        "student_knowledge",
+        "student_learn",
         "moodle_search",
         "moodle_course_content",
         "moodle_course_updates",
@@ -390,7 +393,18 @@ fn tool_annotations_are_complete_and_conservative() {
         assert!(annotations["readOnlyHint"].is_boolean(), "{name}");
         assert!(annotations["destructiveHint"].is_boolean(), "{name}");
         assert!(annotations["idempotentHint"].is_boolean(), "{name}");
-        assert_eq!(annotations["openWorldHint"], true, "{name}");
+        let local = matches!(
+            name.as_str(),
+            Some("student_map" | "student_knowledge" | "student_learn")
+        );
+        assert_eq!(annotations["openWorldHint"], !local, "{name}");
+        if local {
+            assert_eq!(
+                annotations["readOnlyHint"],
+                name != "student_learn",
+                "{name}"
+            );
+        }
         if annotations["readOnlyHint"] == false {
             assert_eq!(annotations["destructiveHint"], true, "{name}");
         }

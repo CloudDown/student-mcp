@@ -95,10 +95,12 @@ impl Login {
                         base_url: worker_origin.clone(),
                         token: token.clone(),
                     });
-                    client.site_info()?;
+                    let info = client.site_info()?;
+                    browser.profile.identity = Some(info["userid"].to_string());
+                    browser.profile.home = format!("{worker_origin}/my/");
+                    browser.checkpoint()?;
                     install::check_cancelled(&stop)?;
                     drop(browser);
-                    remove(&worker_token)?;
                     return Ok((token, worker_origin));
                 }
                 Ok((worker_token, browser.profile.origin.clone()))
@@ -132,12 +134,15 @@ impl Login {
         let result = result.and_then(|(token, url)| {
             let mut settings =
                 crate::config::Settings::load().for_account(self.service.id(), &self.id);
+            let previous = settings.moodle_profile().map(str::to_owned);
+            let old_memory = crate::knowledge::Memory::scoped(&settings, self.service);
             match self.service {
                 Service::Moodle => {
                     settings.moodle = Some(crate::config::MoodleSettings {
                         url: Some(url),
                         token: Some(token),
                     });
+                    settings.set_moodle_profile(Some(self.token.clone()));
                 }
                 Service::Brightspace => {
                     settings.brightspace = Some(crate::config::BrightspaceSettings {
@@ -161,7 +166,21 @@ impl Login {
             }
             settings
                 .save_service(self.service.id())
-                .map_err(|_| "Cannot save connected account.".into())
+                .map_err(|_| "Cannot save connected account.".to_string())?;
+            // A reused Canvas/Omnivox browser handle is not proof that the same
+            // student signed in. Never hand the previous person's notes over.
+            let current = crate::knowledge::Memory::scoped(&settings, self.service);
+            if matches!(self.service, Service::Canvas | Service::Omnivox) || old_memory != current {
+                if let Some(memory) = old_memory {
+                    let _ = memory.clear();
+                }
+            }
+            if self.service == Service::Moodle {
+                if let Some(old) = previous.filter(|old| old != &self.token) {
+                    let _ = remove(&old);
+                }
+            }
+            Ok(())
         });
         match result {
             Ok(()) => self.state = "connected".into(),
@@ -198,7 +217,7 @@ impl Drop for Login {
         }
         // A cancelled/failed first sign-in leaves an unused profile; do not
         // retain its secrets. A re-login must never delete the saved profile.
-        if self.created && (self.state != "connected" || self.service == Service::Moodle) {
+        if self.created && self.state != "connected" {
             let _ = remove(&self.token);
         }
     }

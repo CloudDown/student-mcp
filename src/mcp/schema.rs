@@ -74,7 +74,7 @@ pub(super) fn base_tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "student_screenshot",
-            "description": "Take a screenshot of the authenticated school interface for visual proof. Returns an image block. It performs no school action. Same-origin pages only, and sign-in/MFA pages are refused. By default it crops the main content; selector overrides the crop. Screenshots may contain personal data: take one only when the student asks for visual proof.",
+            "description": "Capture a school illustration or visual proof only when requested by the student. Requires browser sign-in. Same-origin; no school action, sign-in or MFA. Moodle: dashboard, course/view.php?id=… (&section=N optional) or course/section.php?id=… only. Crop to the relevant diagram using selector; screenshots can contain personal data. For PDF figures use student_file with zoom instead.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -98,6 +98,13 @@ pub(super) fn base_tool_definitions() -> Vec<Value> {
     for tool in &mut tools {
         describe_parameters(tool);
         if is_file_tool(tool["name"].as_str().unwrap_or_default()) {
+            tool["inputSchema"]["properties"]["zoom"] = json!({"type":"array","items":{"type":"integer","minimum":0,"maximum":100},"minItems":4,"maxItems":4,"description":"Optional PDF detail [left,top,width,height] as percentages, with one page_from. Adds a high resolution crop after the whole page."});
+            if matches!(tool["name"].as_str(), Some("moodle_file" | "canvas_file")) {
+                tool["inputSchema"]["properties"]["courseid"] = json!({"type":"integer","minimum":1,"description":"Include the course when known to organize local study memory."});
+            }
+            if tool["name"] == "moodle_file" {
+                tool["inputSchema"]["properties"]["refresh"] = json!({"type":"boolean","description":"Bypass the short download cache to verify current content using fileurl."});
+            }
             let original_required = tool["inputSchema"]
                 .as_object_mut()
                 .unwrap()
@@ -145,5 +152,8 @@ pub(super) fn base_tool_definitions() -> Vec<Value> {
             });
         }
     }
+    tools.extend(crate::knowledge::definitions(
+        &Service::ALL.map(Service::id),
+    ));
     tools
 }

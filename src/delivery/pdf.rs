@@ -238,32 +238,98 @@ pub(crate) fn pdf_page_count(bytes: &[u8]) -> Option<u32> {
 }
 
 pub(crate) fn render_pdf_pages(bytes: &[u8], from: u32, to: u32) -> Vec<Value> {
+    render(bytes, from, to, None)
+}
+
+pub(super) fn detail(bytes: &[u8], page: u32, rect: [u32; 4]) -> Option<Value> {
+    let mut image = render(bytes, page, page, Some(rect)).pop()?;
+    image["detail"] = json!(true);
+    Some(image)
+}
+
+// Poppler crops in output pixels, after rotation. Resolve the selected page's
+// own dimensions (multi-page PDFs can mix portrait and landscape).
+fn crop(path: &std::path::Path, page: u32, [x, y, w, h]: [u32; 4]) -> Option<[u32; 4]> {
+    let page = page.to_string();
+    let info = pdf_output(
+        std::process::Command::new("pdfinfo")
+            .env("LC_ALL", "C")
+            .args(["-f", &page, "-l", &page])
+            .arg(path),
+    )
+    .ok()?;
+    let output = String::from_utf8(info.stdout).ok()?;
+    let field = |key: &str| {
+        output
+            .lines()
+            .filter(|s| s.starts_with("Page "))
+            .find_map(|s| s.split_once(key).map(|(_, v)| v.trim()))
+    };
+    let mut dims = field("size:")?.split_whitespace();
+    let mut a: f64 = dims.next()?.parse().ok()?;
+    let mut b: f64 = dims.nth(1)?.parse().ok()?;
+    if !a.is_finite() || !b.is_finite() || a <= 0.0 || b <= 0.0 {
+        return None;
+    }
+    if field("rot:")?.parse::<i32>().ok()? % 180 != 0 {
+        std::mem::swap(&mut a, &mut b);
+    }
+    let scale = 3200.0 / a.max(b);
+    let width = (scale * a).round() as u32;
+    let height = (scale * b).round() as u32;
+    Some([
+        x * width / 100,
+        y * height / 100,
+        (w * width / 100).max(1),
+        (h * height / 100).max(1),
+    ])
+}
+
+fn render(bytes: &[u8], from: u32, to: u32, zoom: Option<[u32; 4]>) -> Vec<Value> {
     let Some(dir) = temp_job_dir() else {
         return Vec::new();
     };
     let pdf_path = dir.join("file.pdf");
     let prefix = dir.join("page");
-    if std::fs::write(&pdf_path, bytes).is_err()
-        || !pdf_output(
-            std::process::Command::new("pdftoppm")
-                .args([
-                    "-jpeg",
-                    "-jpegopt",
-                    "quality=78",
-                    "-r",
-                    "128",
-                    "-scale-to",
-                    "1600",
-                    "-f",
-                    &from.to_string(),
-                    "-l",
-                    &to.to_string(),
-                ])
-                .arg(&pdf_path)
-                .arg(&prefix),
-        )
-        .map(|output| output.status.success())
-        .unwrap_or(false)
+    if std::fs::write(&pdf_path, bytes).is_err() {
+        return Vec::new();
+    }
+    let mut command = std::process::Command::new("pdftoppm");
+    if let Some(rect) = zoom {
+        let Some([x, y, w, h]) = crop(&pdf_path, from, rect) else {
+            return Vec::new();
+        };
+        command.args([
+            "-x",
+            &x.to_string(),
+            "-y",
+            &y.to_string(),
+            "-W",
+            &w.to_string(),
+            "-H",
+            &h.to_string(),
+        ]);
+    }
+    if !pdf_output(
+        command
+            .args([
+                "-jpeg",
+                "-jpegopt",
+                "quality=78",
+                "-r",
+                "128",
+                "-scale-to",
+                if zoom.is_some() { "3200" } else { "1600" },
+                "-f",
+                &from.to_string(),
+                "-l",
+                &to.to_string(),
+            ])
+            .arg(&pdf_path)
+            .arg(&prefix),
+    )
+    .map(|output| output.status.success())
+    .unwrap_or(false)
     {
         return Vec::new();
     }

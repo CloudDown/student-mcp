@@ -16,7 +16,15 @@ impl MoodleClient {
     /// For PDFs, `query` can target a page window or search the text layer (`find`).
     pub fn download_file(&self, fileurl: &str, query: &FileQuery) -> Result<Value, String> {
         let url = file_download_url(&self.base_url, &self.token, fileurl)?;
-        let file = match download::get(&url, query.limits.cache_bytes) {
+        let cache_key = match &query.source {
+            Some(source) => format!("{url}#{}", source.revision),
+            None => url.clone(),
+        };
+        let file = match if query.refresh {
+            None
+        } else {
+            download::get(&cache_key, query.limits.cache_bytes)
+        } {
             Some(file) => file,
             None => {
                 let response = download_agent()
@@ -75,7 +83,7 @@ impl MoodleClient {
                     mime,
                     bytes: Arc::new(bytes),
                 });
-                download::insert(&url, Arc::clone(&file), query.limits.cache_bytes);
+                download::insert(&cache_key, Arc::clone(&file), query.limits.cache_bytes);
                 file
             }
         };
@@ -90,7 +98,7 @@ impl MoodleClient {
 }
 
 /// Turn a Moodle fileurl into /webservice/pluginfile.php?...&token= using our stored token.
-pub(super) fn file_download_url(
+pub(crate) fn file_download_url(
     base_url: &str,
     token: &str,
     fileurl: &str,

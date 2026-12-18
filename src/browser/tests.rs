@@ -6,6 +6,77 @@ use serde_json::Value;
 use std::sync::{atomic::Ordering, Arc};
 
 #[test]
+#[ignore = "installed browser; synthetic Moodle session, no real credentials"]
+fn chromium_moodle_screenshot_resumes_without_launching_mobile_login() {
+    use tiny_http::{Header, Response, Server};
+    crate::config::tests::with_temp_config(|| {
+        let server = Server::http("127.0.0.1:0").unwrap();
+        let site = format!("http://{}/campus", server.server_addr());
+        let token = format!("{PREFIX}{}", crate::config::random_hex(16));
+        let dir = profile_path(&token).unwrap();
+        private_dir(&dir).unwrap();
+        save(
+            &dir.join("session.json"),
+            &Profile {
+                service: Service::Moodle,
+                origin: site.clone(),
+                home: format!("{site}/my/"),
+                mobile: json!({}),
+                identity: Some("52".into()),
+            },
+        )
+        .unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let done = stop.clone();
+        let worker = std::thread::spawn(move || {
+            while !done.load(Ordering::SeqCst) {
+                let Some(request) = server.recv_timeout(Duration::from_millis(100)).unwrap() else {
+                    continue;
+                };
+                assert!(!request.url().contains("launch.php"));
+                let user = if request.url().ends_with("id=9") {
+                    53
+                } else {
+                    52
+                };
+                let html = format!(
+                    r#"<script>window.M={{cfg:{{userId:{user}}}}}</script>
+                    <main><svg id="diagram" width="350" height="280"><circle cx="70" cy="70" r="40"/></svg></main>"#
+                );
+                let _ = request.respond(
+                    Response::from_string(html)
+                        .with_header(Header::from_bytes("Content-Type", "text/html").unwrap()),
+                );
+            }
+        });
+        let result = std::panic::catch_unwind(|| {
+            let connection = Connection::new(Service::Moodle, &site, &token);
+            let shot = connection
+                .screenshot(
+                    Some("/campus/course/view.php?id=7"),
+                    Some("#diagram"),
+                    false,
+                )
+                .unwrap();
+            assert_eq!((shot.width, shot.height), (350, 280));
+            assert!(shot.png.starts_with(b"\x89PNG"));
+            assert_eq!(
+                connection
+                    .screenshot(Some("/campus/course/view.php?id=9"), None, false)
+                    .err()
+                    .as_deref(),
+                Some(ACCOUNT_CHANGED)
+            );
+        });
+        stop.store(true, Ordering::SeqCst);
+        worker.join().unwrap();
+        if let Err(panic) = result {
+            std::panic::resume_unwind(panic)
+        }
+    });
+}
+
+#[test]
 #[ignore = "requires Chromium; synthetic local Moodle SSO server, no credentials"]
 fn chromium_moodle_sso_captures_redirect_and_confirmation_link() {
     use md5::{Digest, Md5};

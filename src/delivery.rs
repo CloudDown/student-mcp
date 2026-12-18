@@ -105,7 +105,8 @@ pub(crate) fn read_document(
     query: &FileQuery,
     secret: &str,
 ) -> Result<Value, String> {
-    let (document, retained) = store::DOCUMENTS.remember(filename, mime, document, query)?;
+    let filename = scrub_secret(filename.to_owned(), secret);
+    let (document, retained) = store::DOCUMENTS.remember(&filename, mime, document, query)?;
     let mut result = document_result(&document, query, secret)?;
     if retained {
         attach_document_reference(&mut result, &document);
@@ -131,6 +132,9 @@ fn study_result(
     query: &FileQuery,
     secret: &str,
 ) -> Result<Value, String> {
+    if query.zoom.is_some() && !matches!(prepared, Prepared::Pdf { .. }) {
+        return Err("Zoom requires a rendered PDF page.".into());
+    }
     Ok(match prepared {
         Prepared::Pdf {
             bytes,
@@ -149,6 +153,14 @@ fn study_result(
             )?;
             result["conversion"] = json!(if *converted { "local-pdf" } else { "none" });
             result["size"] = json!(document.bytes.len());
+            if let Some(source) = &document.source {
+                let from = result["pageFrom"].as_u64().unwrap() as u32;
+                let to = result["pageTo"].as_u64().unwrap() as u32;
+                result["memory"] = source.study(*total, text.as_deref(), from, to, secret)
+                    .unwrap_or_else(|_| json!({"saved":false,"note":"Source changed or memory unavailable. Reopen the current school file."}));
+            } else if query.scope.is_some() {
+                result["memory"] = json!({"saved":false,"note":"Not indexed: unsupported source or local memory unavailable."});
+            }
             result
         }
         Prepared::Office {
@@ -380,6 +392,11 @@ fn study_pdf(
     }
     result["pageCount"] = json!(pages.len());
     result["pages"] = json!(pages);
+    if let Some(rect) = query.zoom {
+        let image=pdf::detail(bytes,range.from,rect).ok_or("Could not render this detail within the image limit. Try a smaller region or omit zoom.")?;
+        result["zoom"] = json!({"page":range.from,"percent":rect});
+        result["pages"].as_array_mut().unwrap().push(image);
+    }
     let mut note = pdf_result_note(truncated, range.from, range.to, total_pages, next_page_from);
     if extracted.is_none() || page_texts.iter().all(|text| text.trim().is_empty()) {
         note.push_str(" No usable text layer was extracted; read the page images. No local OCR was performed.");
@@ -561,9 +578,12 @@ pub(crate) fn mcp_content_for_file(mut data: Value, service: &str) -> Vec<Value>
             .and_then(Value::as_str)
             .unwrap_or("image/jpeg");
         if let Some(number) = page.get("page").and_then(Value::as_u64) {
-            content.push(
-                json!({"type":"text", "text":format!("Page {number} (complete page image):")}),
-            );
+            let label = if page["detail"] == true {
+                "magnified region"
+            } else {
+                "complete page image"
+            };
+            content.push(json!({"type":"text", "text":format!("Page {number} ({label}):")}));
         }
         content.push(json!({"type": "image", "data": image, "mimeType": mime}));
     }

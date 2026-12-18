@@ -68,11 +68,12 @@ pub(super) fn advertised(settings: &Settings) -> Vec<Value> {
         .collect();
     let mut tools: Vec<_> = base_tools()
         .iter()
-        .filter(|tool| tool_service(name(tool)).is_none())
+        .filter(|tool| tool_service(name(tool)).is_none() && !crate::knowledge::is_tool(name(tool)))
         .cloned()
         .collect();
     if !services.is_empty() {
         tools.extend(SHARED_READS.iter().map(|read| read.definition(&services)));
+        tools.extend(crate::knowledge::definitions(&services));
     }
     for service in services {
         tools.extend(

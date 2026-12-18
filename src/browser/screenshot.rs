@@ -12,6 +12,39 @@ pub struct Screenshot {
     pub selector: Option<String>,
 }
 
+// Never accept sesskey, edit, enrolment, completion or activity URLs. Visiting
+// some activities is itself an acknowledgement or a completion event.
+fn moodle_course_page(base: &str, url: &url::Url) -> bool {
+    let Ok(site) = url::Url::parse(base) else {
+        return false;
+    };
+    if site.origin() != url.origin() || url.fragment().is_some() {
+        return false;
+    }
+    let Some(path) = url.path().strip_prefix(site.path().trim_end_matches('/')) else {
+        return false;
+    };
+    if path == "/my/" {
+        return url.query().is_none();
+    }
+    if !matches!(path, "/course/view.php" | "/course/section.php") {
+        return false;
+    }
+    let mut id = false;
+    let mut section = false;
+    for (key, value) in url.query_pairs() {
+        let Ok(n) = value.parse::<u64>() else {
+            return false;
+        };
+        match key.as_ref() {
+            "id" if n > 0 && !id => id = true,
+            "section" if !section && path == "/course/view.php" => section = true,
+            _ => return false,
+        }
+    }
+    id
+}
+
 impl Browser {
     fn omnivox_route(page: Option<&str>) -> Option<String> {
         let raw = page?.trim();
@@ -118,6 +151,10 @@ impl Browser {
     ) -> Result<Screenshot, String> {
         let url = self.resolve_screenshot_url(page)?;
         Self::check_screenshot_page(&url, &url)?;
+        let moodle = self.profile.service == Service::Moodle;
+        if moodle && !moodle_course_page(&self.profile.origin, &url) {
+            return Err("Use a Moodle course/view.php?id=… page (optional numeric section), course/section.php?id=… or the dashboard.".into());
+        }
         let selector = selector.filter(|_| !full_page);
         let route = if self.profile.service == Service::Omnivox {
             Self::omnivox_route(page)
@@ -170,7 +207,7 @@ impl Browser {
                     .ok_or("The browser did not return a page address.")?;
                 let current = url::Url::parse(href).map_err(|_| "Invalid browser address.")?;
                 Self::check_screenshot_page(&current, &url)?;
-                if page.is_none() || Self::screenshot_page_matches(&current, &url) {
+                if (!moodle && page.is_none()) || Self::screenshot_page_matches(&current, &url) {
                     match probe["error"].as_str() {
                         Some("selector") => return Err("Provide a valid CSS selector.".into()),
                         Some("http") => {
@@ -190,6 +227,9 @@ impl Browser {
             }
             std::thread::sleep(Duration::from_millis(100));
         };
+        if moodle {
+            self.verify_moodle_session()?;
+        }
         let x = rect["x"].as_f64().unwrap_or(0.0).max(0.0);
         let y = rect["y"].as_f64().unwrap_or(0.0).max(0.0);
         let width = rect["width"].as_f64().unwrap_or(0.0);
@@ -209,6 +249,9 @@ impl Browser {
         )?;
         if self.evaluate("location.href".into())?.as_str() != Some(current.as_str()) {
             return Err("The page navigated while the screenshot was being taken.".into());
+        }
+        if moodle {
+            self.verify_moodle_session()?;
         }
         let data = capture["data"]
             .as_str()
@@ -245,6 +288,26 @@ impl Browser {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn moodle_capture_excludes_actions_and_other_installations() {
+        let base = "https://school.example/campus";
+        let allowed = |path: &str| {
+            moodle_course_page(base, &url::Url::parse(&format!("{base}{path}")).unwrap())
+        };
+        assert!(allowed("/course/view.php?id=8&section=0"));
+        assert!(allowed("/course/section.php?id=12"));
+        for path in [
+            "/course/view.php?id=1&sesskey=abc",
+            "/course/view.php?id=1&edit=on",
+            "/course/view.php?id=1&id=2",
+            "/mod/quiz/attempt.php?id=4",
+            "/login/index.php",
+            "/../course/view.php?id=8",
+        ] {
+            assert!(!allowed(path), "{path}");
+        }
+    }
+
     #[test]
     fn omnivox_route_only_accepts_spa_routes() {
         assert_eq!(

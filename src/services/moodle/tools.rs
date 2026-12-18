@@ -22,7 +22,7 @@ pub(crate) fn tools() -> Vec<Value> {
         }),
         json!({
             "name": "moodle_search",
-            "description": "Find course files and instructions using a private account index of titles, full descriptions and section text. Searches up to 8 candidate courses per window, ranks matches and explains them. Without a course name, scans visible courses in windows. Follow continuation to finish; partial/errors mean coverage is incomplete. source=global broadens to Moodle's own search. This is not a search inside every PDF. Read instructions with moodle_course_content detail=full, files with moodle_file. PDF contents are not searched. Never expose fileurl; share a temporary link only when the user asks for a download.",
+            "description": "Find course files and instructions by metadata across up to 8 candidate courses per window. Follow continuation; partial/errors mean incomplete coverage. source=global uses Moodle search. Separate localStudyLeads may match studied PDF pages or notes, never all files. Use student_knowledge for those, moodle_course_content detail=full for instructions and student_file for pages. Never expose fileurl; share a temporary link only on request.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -128,11 +128,28 @@ pub(crate) fn dispatch(settings: &Settings, name: &str, args: &Value) -> Result<
             };
             let offset = nonnegative_arg(args, "offset")? as usize;
             let client = indexed_moodle(settings, config, args)?;
-            if !global && offset == 0 {
+            let mut result = if !global && offset == 0 {
                 client.search(query, page, courseid)
             } else {
                 client.search_page(query, page, courseid, offset, global)
+            }?;
+            if !global && offset == 0 && page == 0 && !client.refresh && result["partial"] != true {
+                let course = courseid.map(|id| id.to_string());
+                if let Some(Ok(local)) = client
+                    .memory
+                    .as_ref()
+                    .map(|memory| memory.search(query, course.as_deref(), 0))
+                {
+                    if local["results"]
+                        .as_array()
+                        .is_some_and(|rows| !rows.is_empty())
+                    {
+                        result["coverage"]["pdfTextNote"]=json!("Metadata results exclude PDF text. Separate localStudyLeads search only previously indexed pages and notes; use student_knowledge for more.");
+                        result["localStudyLeads"] = crate::redact::scrub(local, &config.token);
+                    }
+                }
             }
+            Ok(result)
         }),
         "moodle_course_content" => moodle_tool(settings, |config| {
             let query = args

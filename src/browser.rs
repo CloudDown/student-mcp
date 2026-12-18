@@ -143,6 +143,7 @@ impl Browser {
         install::check_cancelled(cancelled)?;
         let exe = discovery::executable()?;
         let (dir, lock, profile) = profile::open(token, service, origin, visible, cancelled)?;
+        let mobile_login = service == Service::Moodle && (visible || profile.identity.is_none());
         // A new process must never attach to a stale debug endpoint.
         let active_port = dir.join("DevToolsActivePort");
         let _ = fs::remove_file(&active_port);
@@ -182,7 +183,7 @@ impl Browser {
             profile,
             sequence: 0,
             mobile_contexts: omnivox::MobileContexts::default(),
-            moodle_sso: (service == Service::Moodle).then(|| moodle::Sso::new(origin)),
+            moodle_sso: mobile_login.then(|| moodle::Sso::new(origin)),
         };
         browser.connect(&active_port, cancelled)?;
         browser.restore_cookies()?;

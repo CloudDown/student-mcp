@@ -11,6 +11,9 @@ pub(crate) struct FileQuery {
     pub document_id: Option<String>,
     pub scope: Option<[u8; 32]>,
     pub limits: crate::resources::ResourceLimits,
+    pub source: Option<crate::knowledge::Source>,
+    pub refresh: bool,
+    pub zoom: Option<[u32; 4]>,
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -23,7 +26,7 @@ pub(crate) enum FileFormat {
 
 impl FileQuery {
     pub(crate) fn from_args(args: &Value) -> Result<Self, String> {
-        let study = ["find", "page_from", "page_to"]
+        let study = ["find", "page_from", "page_to", "zoom"]
             .iter()
             .any(|key| args.get(key).is_some_and(|value| !value.is_null()));
         let format = match args.get("format") {
@@ -40,7 +43,7 @@ impl FileQuery {
         if format == FileFormat::File && study {
             return Err("Use format=text or images when selecting pages or searching.".into());
         }
-        Ok(Self {
+        let mut query = Self {
             format,
             page_from: optional_page_number(args.get("page_from"))?,
             page_to: optional_page_number(args.get("page_to"))?,
@@ -52,7 +55,33 @@ impl FileQuery {
                 .map(str::to_string),
             document_id: optional_document_id(args.get("document_id"))?,
             ..Default::default()
-        })
+        };
+        query.refresh = match args.get("refresh") {
+            Some(Value::Bool(value)) => *value,
+            None | Some(Value::Null) => false,
+            _ => return Err("refresh must be a boolean.".into()),
+        };
+        if query.refresh && query.document_id.is_some() {
+            return Err(
+                "To refresh, use the school file identifiers instead of document_id.".into(),
+            );
+        }
+        if !args["zoom"].is_null() {
+            let [x, y, w, h]: [u32; 4] = serde_json::from_value(args["zoom"].clone())
+                .map_err(|_| "Use zoom=[x,y,width,height] in whole percentages.")?;
+            if w < 5
+                || h < 5
+                || x.saturating_add(w) > 100
+                || y.saturating_add(h) > 100
+                || query.page_from.is_none()
+                || query.page_to.is_some() && query.page_to != query.page_from
+            {
+                return Err("Zoom requires one page_from and a rectangle inside 0–100% (minimum width and height 5%).".into());
+            }
+            query.page_to = query.page_from;
+            query.zoom = Some([x, y, w, h]);
+        }
+        Ok(query)
     }
 }
 
