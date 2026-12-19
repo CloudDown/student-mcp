@@ -326,6 +326,9 @@ jobs:
             test -f /Applications/student-mcp.app/Contents/Resources/student-mcp.icns
             /Applications/student-mcp.app/Contents/MacOS/student-mcp --version
           done
+      - name: Smoke macOS menu-bar app launch and shutdown
+        if: runner.os == 'macOS'
+        run: python3 tools/test-macos-launch.py /Applications/student-mcp.app
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

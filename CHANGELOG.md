@@ -3,6 +3,12 @@
 Notable changes, newest first. Downloads for each release are on the
 [releases page](https://github.com/CloudDown/student-mcp/releases).
 
+## 0.8.8 — 2026-12-19
+
+- **macOS startup fix.** The menu-bar icon is created after AppKit finishes
+  launching on the main thread. Release checks now launch and stop the
+  installed app on Apple Silicon and Intel Macs.
+
 ## 0.8.7 — 2026-12-17
 
 - **Adaptive document limits controlled through the assistant.** Document

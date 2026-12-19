@@ -3,11 +3,13 @@ use crate::{
     config::{mcp_endpoint, random_hex, token_matches, Settings},
     omnivox::{LoginOutcome, PendingLogin},
     services::Service,
+    tray::{self, Command as TrayCommand},
     tunnel::Tunnel,
 };
 use serde_json::{json, Value};
 use std::{
     io::Read,
+    path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc, Arc,
@@ -149,7 +151,47 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
     if open_window {
         open_browser(&config_url);
     }
-    let tray = crate::tray::Tray::start();
+    let ui = SettingsListener {
+        server,
+        origin,
+        secret,
+        instance,
+    };
+    tray::run(move |commands| {
+        serve_requests(
+            ui,
+            &gateway.token,
+            port,
+            tunnel_port,
+            enabled,
+            &config_url,
+            commands,
+        )
+    })
+}
+
+struct SettingsListener {
+    server: Server,
+    origin: String,
+    secret: String,
+    instance: PathBuf,
+}
+
+fn serve_requests(
+    ui: SettingsListener,
+    token: &str,
+    port: u16,
+    tunnel_port: u16,
+    enabled: Arc<AtomicBool>,
+    config_url: &str,
+    commands: mpsc::Receiver<TrayCommand>,
+) -> Result<(), String> {
+    let SettingsListener {
+        server,
+        origin,
+        secret,
+        instance,
+    } = ui;
     let mut tunnel = Tunnel::default();
     let mut pending: Option<(Settings, Box<PendingLogin>)> = None;
     let mut browser_login: Option<crate::browser::Login> = None;
@@ -192,9 +234,9 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
         if let Some(login) = browser_login.as_mut() {
             login.poll();
         }
-        match tray.poll() {
-            Some(crate::tray::Command::Open) => open_browser(&config_url),
-            Some(crate::tray::Command::Quit) => {
+        match commands.try_recv().ok() {
+            Some(TrayCommand::Open) => open_browser(config_url),
+            Some(TrayCommand::Quit) => {
                 tunnel.stop();
                 let _ = std::fs::remove_file(&instance);
                 return Ok(());
@@ -514,7 +556,7 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
                     accounts.push(json!({"service":service,"id":id,"name":current.account_name(service, &id),"url":url,"enabled":current.account_enabled(service, &id)}));
                 }
             }
-            (200, "application/json", json!({"accounts":accounts,"language":current.language,"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), &gateway.token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), &gateway.token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
+            (200, "application/json", json!({"accounts":accounts,"language":current.language,"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
         } else if request.method() == &Method::Get && path == "/assistants" {
             match crate::assistants::scan() {
                 Ok(status) => (

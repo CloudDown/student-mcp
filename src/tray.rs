@@ -7,31 +7,23 @@ pub enum Command {
     Quit,
 }
 
-/// Handle kept alive for the process lifetime of `student-mcp up`.
-pub struct Tray {
-    receiver: Receiver<Command>,
-    _native: Option<NativeTray>,
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn run(
+    serve: impl FnOnce(Receiver<Command>) -> Result<(), String>,
+) -> Result<(), String> {
+    let (sender, receiver) = channel();
+    let _native = start_native(sender);
+    serve(receiver)
 }
 
-impl Tray {
-    /// Best-effort: if the desktop has no tray host, the app still runs.
-    pub fn start() -> Self {
-        let (sender, receiver) = channel();
-        let native = match NativeTray::new(sender) {
-            Ok(native) => Some(native),
-            Err(message) => {
-                eprintln!("System tray unavailable: {message}");
-                None
-            }
-        };
-        Self {
-            receiver,
-            _native: native,
+// The settings server can run even when the desktop has no tray host.
+fn start_native(sender: Sender<Command>) -> Option<NativeTray> {
+    match NativeTray::new(sender) {
+        Ok(native) => Some(native),
+        Err(message) => {
+            eprintln!("System tray unavailable: {message}");
+            None
         }
-    }
-
-    pub fn poll(&self) -> Option<Command> {
-        self.receiver.try_recv().ok()
     }
 }
 
@@ -275,15 +267,121 @@ mod windows {
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) use desktop::run;
+#[cfg(target_os = "macos")]
 use desktop::NativeTray;
 
 #[cfg(target_os = "macos")]
 mod desktop {
     use super::*;
+    use dispatch2::DispatchQueue;
+    use objc2::{
+        define_class, msg_send,
+        rc::{autoreleasepool, Retained},
+        runtime::{NSObject, NSObjectProtocol, ProtocolObject},
+        DefinedClass, MainThreadMarker, MainThreadOnly,
+    };
+    use objc2_app_kit::{
+        NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSEvent,
+        NSEventModifierFlags, NSEventType,
+    };
+    use objc2_core_graphics::CGSessionCopyCurrentDictionary;
+    use objc2_foundation::{NSNotification, NSPoint};
+    use std::cell::Cell;
     use tray_icon::{
         menu::{Menu, MenuEvent, MenuItem},
         Icon, TrayIcon, TrayIconBuilder,
     };
+
+    pub(crate) fn run(
+        serve: impl FnOnce(Receiver<Command>) -> Result<(), String> + Send + 'static,
+    ) -> Result<(), String> {
+        let (sender, receiver) = channel();
+        let Some(main_thread) =
+            MainThreadMarker::new().filter(|_| CGSessionCopyCurrentDictionary().is_some())
+        else {
+            eprintln!(
+                "System tray unavailable: AppKit requires the main thread and a graphical session"
+            );
+            return serve(receiver);
+        };
+
+        autoreleasepool(|_| {
+            let app = NSApplication::sharedApplication(main_thread);
+            app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+            let (started, ready) = channel();
+            let delegate = TrayDelegate::alloc(main_thread).set_ivars(TrayDelegateState {
+                sender,
+                started,
+                tray: Cell::new(None),
+            });
+            // SAFETY: NSObject's init is called on the allocated delegate on the main thread.
+            let delegate: Retained<TrayDelegate> = unsafe { msg_send![super(delegate), init] };
+            app.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+
+            // The web server may block on I/O; AppKit must run on the main thread.
+            let worker = std::thread::spawn(move || {
+                ready
+                    .recv()
+                    .map_err(|_| "AppKit exited before finishing launch")?;
+                let result = serve(receiver);
+                DispatchQueue::main().exec_async(stop_app);
+                result
+            });
+            app.run();
+
+            app.setDelegate(None);
+            let _ = delegate.ivars().sender.send(Command::Quit);
+            drop(delegate);
+            worker.join().map_err(|_| "Settings server panicked")?
+        })
+    }
+
+    struct TrayDelegateState {
+        sender: Sender<Command>,
+        started: Sender<()>,
+        tray: Cell<Option<NativeTray>>,
+    }
+
+    define_class!(
+        // SAFETY: NSObject has no subclassing requirements; the delegate is main-thread-only.
+        #[unsafe(super = NSObject)]
+        #[thread_kind = MainThreadOnly]
+        #[name = "StudentMCPTrayDelegate"]
+        #[ivars = TrayDelegateState]
+        struct TrayDelegate;
+
+        // SAFETY: Both protocols have no additional safety requirements.
+        unsafe impl NSObjectProtocol for TrayDelegate {}
+        unsafe impl NSApplicationDelegate for TrayDelegate {
+            #[unsafe(method(applicationDidFinishLaunching:))]
+            fn did_finish_launching(&self, _notification: &NSNotification) {
+                let state = self.ivars();
+                // NSStatusItem needs an initialized AppKit event loop.
+                state.tray.set(start_native(state.sender.clone()));
+                let _ = state.started.send(());
+            }
+
+            #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
+            fn should_handle_reopen(&self, _app: &NSApplication, _has_windows: bool) -> bool {
+                let _ = self.ivars().sender.send(Command::Open);
+                false
+            }
+        }
+    );
+
+    fn stop_app() {
+        let main_thread = MainThreadMarker::new().expect("AppKit runs on the main queue");
+        let app = NSApplication::sharedApplication(main_thread);
+        app.stop(None);
+        // Wake AppKit if run() is waiting for its next event.
+        if let Some(event) = NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
+            NSEventType::ApplicationDefined, NSPoint::new(0.0, 0.0),
+            NSEventModifierFlags::empty(), 0.0, 0, None, 0, 0, 0,
+        ) {
+            app.postEvent_atStart(&event, true);
+        }
+    }
 
     pub(super) struct NativeTray {
         _icon: TrayIcon,
@@ -306,7 +404,7 @@ mod desktop {
             let icon = builder.build().map_err(|error| error.to_string())?;
             let open_id = open.id().clone();
             let quit_id = quit.id().clone();
-            let menu_events = Events(sender.clone());
+            let menu_events = Events(sender);
             MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
                 if event.id == open_id {
                     menu_events.send(Command::Open);
