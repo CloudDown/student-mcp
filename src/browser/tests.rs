@@ -23,6 +23,7 @@ fn chromium_moodle_screenshot_resumes_without_launching_mobile_login() {
                 home: format!("{site}/my/"),
                 mobile: json!({}),
                 identity: Some("52".into()),
+                storage: Default::default(),
             },
         )
         .unwrap();
@@ -77,7 +78,7 @@ fn chromium_moodle_screenshot_resumes_without_launching_mobile_login() {
 }
 
 #[test]
-#[ignore = "requires Chromium; synthetic local Moodle SSO server, no credentials"]
+#[ignore = "requires an installed Chromium or Firefox; synthetic local Moodle SSO server, no credentials"]
 fn chromium_moodle_sso_captures_redirect_and_confirmation_link() {
     use md5::{Digest, Md5};
     use tiny_http::{Header, Response, Server};
@@ -133,6 +134,7 @@ fn chromium_moodle_sso_captures_redirect_and_confirmation_link() {
                         home: "about:blank".into(),
                         mobile: json!({}),
                         identity: None,
+                        storage: Default::default(),
                     },
                 )
                 .unwrap();
@@ -158,10 +160,10 @@ fn chromium_moodle_sso_captures_redirect_and_confirmation_link() {
     });
 }
 
-/// Uses a real local Chromium against a local school fixture. No school
+/// Uses a real local Chromium or Firefox against a local school fixture. No school
 /// credentials, internet login, MFA or live mutations are involved.
 #[test]
-#[ignore = "requires Chrome/Chromium (STUDENT_MCP_BROWSER); local fixture only"]
+#[ignore = "requires installed Chrome/Chromium or Firefox (STUDENT_MCP_BROWSER); local fixture only"]
 fn chromium_session_survives_restart_rotation_and_deletion() {
     use std::sync::atomic::AtomicUsize;
     use tiny_http::{Header, Response, Server};
@@ -399,7 +401,7 @@ fn chromium_session_survives_restart_rotation_and_deletion() {
             assert!(browser
                 .request("GET", "/Mobl/redirect", None, None, true, 1024)
                 .is_err());
-            browser.evaluate("window.userAgentRequete='OVX fixture';window.Skytech={Commun:{Utils:{LocalStorage:{GetData:(key,fallback)=>key==='X-K'?'site-challenge':fallback}}}};true".into()).unwrap();
+            browser.evaluate("(()=>{window.userAgentRequete='OVX fixture';window.Skytech={Commun:{Utils:{LocalStorage:{GetData:(key,fallback)=>key==='X-K'?'site-challenge':fallback}}}};return true})()".into()).unwrap();
             assert_eq!(
                 browser
                     .mobile_write("/Mobl/write", &json!({"action":"fixture"}))

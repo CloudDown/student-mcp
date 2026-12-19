@@ -1,6 +1,8 @@
-//! Account-owned Chromium profiles. Only the local configuration UI can open
-//! an interactive login; MCP calls resume saved sessions without showing windows.
+//! Account-owned browser profiles. Only the local configuration UI can open
+//! an interactive login; MCP calls resume saved sessions without showing windows
+//! when the selected installed browser supports headless mode.
 use crate::services::Service;
+use discovery::{BrowserExecutable, BrowserKind};
 use serde_json::{json, Value};
 use std::{
     fs::{self, File},
@@ -12,20 +14,21 @@ use std::{
 };
 use tungstenite::WebSocket;
 
+mod bidi;
 mod cdp;
 mod discovery;
-mod install;
 mod login;
 mod moodle;
 mod omnivox;
 mod probe;
 mod profile;
+mod progress;
 mod request;
+mod safari;
 mod screenshot;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use discovery::needs_download;
 pub(crate) use login::Login;
 use profile::Profile;
 pub(crate) use profile::{is_profile, remove};
@@ -34,6 +37,14 @@ pub(crate) use screenshot::Screenshot;
 
 const RECONNECT: &str = "Browser session needs attention. Open student-mcp and choose Edit sign-in → Connect with browser.";
 const ACCOUNT_CHANGED: &str = "The browser is signed into a different account. Add it as a new account, or disconnect this one before reconnecting.";
+
+enum DriverState {
+    Cdp {
+        socket: Option<WebSocket<TcpStream>>,
+    },
+    Bidi(bidi::State),
+    Safari(safari::State),
+}
 
 /// Lazy, per-tool session: one browser covers all calls made by a connector.
 /// The OS profile lock also serializes independent stdio and HTTP processes.
@@ -118,7 +129,8 @@ impl Connection {
 }
 
 struct Browser {
-    socket: Option<WebSocket<TcpStream>>,
+    kind: BrowserKind,
+    driver: DriverState,
     child: Child,
     _lock: File,
     dir: PathBuf,
@@ -126,6 +138,54 @@ struct Browser {
     sequence: u64,
     mobile_contexts: omnivox::MobileContexts,
     moodle_sso: Option<moodle::Sso>,
+}
+
+fn free_port() -> Result<u16, String> {
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0))
+        .map_err(|_| "Cannot reserve a local browser port.")?;
+    listener
+        .local_addr()
+        .map(|address| address.port())
+        .map_err(|_| "Cannot reserve a local browser port.".into())
+}
+
+fn spawn_chromium(
+    executable: &BrowserExecutable,
+    dir: &std::path::Path,
+    visible: bool,
+) -> Result<(DriverState, Child), String> {
+    // A new process must never attach to a stale debug endpoint.
+    let active_port = dir.join("DevToolsActivePort");
+    let _ = fs::remove_file(&active_port);
+    let mut command = Command::new(&executable.path);
+    command
+        .arg(format!("--user-data-dir={}", dir.display()))
+        .args([
+            "--remote-debugging-port=0",
+            "--remote-debugging-address=127.0.0.1",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-sync",
+            "--disable-background-mode",
+            "--disable-dev-shm-usage",
+            "--disable-gpu",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if !visible {
+        command.arg("--headless=new");
+    }
+    // GitHub-hosted Linux runners and container CI lack a user namespace
+    // for Chrome's sandbox. Keep the sandbox for interactive desktops.
+    if std::env::var_os("CI").is_some() {
+        command.arg("--no-sandbox");
+    }
+    command.arg("about:blank");
+    let child = command
+        .spawn()
+        .map_err(|_| "Cannot launch the installed Chrome/Chromium browser.")?;
+    Ok((DriverState::Cdp { socket: None }, child))
 }
 
 impl Browser {
@@ -140,43 +200,28 @@ impl Browser {
         visible: bool,
         cancelled: &AtomicBool,
     ) -> Result<Self, String> {
-        install::check_cancelled(cancelled)?;
-        let exe = discovery::executable()?;
+        progress::check_cancelled(cancelled)?;
+        let executable = discovery::executable()?;
+        let kind = executable.kind;
+        if service == Service::Moodle && kind == BrowserKind::Safari {
+            return Err("Moodle requires an installed Chromium or Firefox browser.".into());
+        }
         let (dir, lock, profile) = profile::open(token, service, origin, visible, cancelled)?;
         let mobile_login = service == Service::Moodle && (visible || profile.identity.is_none());
-        // A new process must never attach to a stale debug endpoint.
-        let active_port = dir.join("DevToolsActivePort");
-        let _ = fs::remove_file(&active_port);
-        let mut command = Command::new(exe);
-        command
-            .arg(format!("--user-data-dir={}", dir.display()))
-            .args([
-                "--remote-debugging-port=0",
-                "--remote-debugging-address=127.0.0.1",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--disable-sync",
-                "--disable-background-mode",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        if !visible {
-            command.arg("--headless=new");
-        }
-        // GitHub-hosted Linux runners and container CI lack a user namespace
-        // for Chrome's sandbox. Keep the sandbox for interactive desktops.
-        if std::env::var_os("CI").is_some() {
-            command.arg("--no-sandbox");
-        }
-        command.arg("about:blank");
-        let child = command
-            .spawn()
-            .map_err(|_| "Cannot launch Chrome/Chromium/Edge.")?;
+        let (driver, child) = match kind {
+            BrowserKind::Chromium => spawn_chromium(&executable, &dir, visible)?,
+            BrowserKind::Firefox => {
+                let (state, child) = bidi::launch(&executable, &dir, visible)?;
+                (DriverState::Bidi(state), child)
+            }
+            BrowserKind::Safari => {
+                let (state, child) = safari::launch(&executable)?;
+                (DriverState::Safari(state), child)
+            }
+        };
         let mut browser = Self {
-            socket: None,
+            kind,
+            driver,
             child,
             _lock: lock,
             dir,
@@ -185,7 +230,7 @@ impl Browser {
             mobile_contexts: omnivox::MobileContexts::default(),
             moodle_sso: mobile_login.then(|| moodle::Sso::new(origin)),
         };
-        browser.connect(&active_port, cancelled)?;
+        browser.connect(cancelled)?;
         browser.restore_cookies()?;
         if service == Service::Omnivox {
             browser.install_mobile_bridge(origin, visible)?;
@@ -197,7 +242,9 @@ impl Browser {
                 return Err(moodle::UNAVAILABLE.into());
             }
             let home = sso.launch_url();
-            browser.call("Fetch.enable", json!({"patterns":[{"urlPattern":format!("{origin}/admin/tool/mobile/launch.php*"),"requestStage":"Response"}]}))?;
+            if kind != BrowserKind::Safari {
+                browser.call("Fetch.enable", json!({"patterns":[{"urlPattern":format!("{origin}/admin/tool/mobile/launch.php*"),"requestStage":"Response"}]}))?;
+            }
             home
         } else {
             browser.profile.home.clone()
@@ -209,12 +256,20 @@ impl Browser {
 
 impl Drop for Browser {
     fn drop(&mut self) {
-        if self.socket.is_some() && self.child.try_wait().ok().flatten().is_none() {
-            let _ = self.checkpoint();
-            let _ = self.send("Browser.close", json!({}));
-            let until = Instant::now() + Duration::from_secs(3);
-            while self.child.try_wait().ok().flatten().is_none() && Instant::now() < until {
-                std::thread::sleep(Duration::from_millis(50));
+        if self.child.try_wait().ok().flatten().is_none() {
+            match self.kind {
+                BrowserKind::Chromium | BrowserKind::Firefox => {
+                    let _ = self.checkpoint();
+                    let _ = self.send("Browser.close", json!({}));
+                    let until = Instant::now() + Duration::from_secs(3);
+                    while self.child.try_wait().ok().flatten().is_none() && Instant::now() < until {
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                }
+                BrowserKind::Safari => {
+                    let _ = self.checkpoint();
+                    let _ = self.safari_close();
+                }
             }
         }
         let _ = self.child.kill();

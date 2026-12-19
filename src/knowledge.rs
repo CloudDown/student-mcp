@@ -222,10 +222,12 @@ impl Source {
         let mut db = self.memory.open()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let id = &self.revision;
-        let (course, mut indexed): (String, usize) =
+        let (course, indexed_raw): (String, i64) =
             tx.query_row("SELECT course,indexed FROM docs WHERE id=?1", [id], |r| {
                 Ok((r.get(0)?, r.get(1)?))
             })?;
+        let mut indexed = usize::try_from(indexed_raw)
+            .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(1, indexed_raw))?;
         if indexed == 0 {
             if let Some(pages) = pages {
                 let mut insert =
@@ -234,7 +236,7 @@ impl Source {
                     if !text.trim().is_empty() {
                         insert.execute(params![
                             id,
-                            i + 1,
+                            (i + 1) as i64,
                             crate::redact::scrub_secret(text.clone(), secret)
                         ])?;
                         indexed += 1;
@@ -244,7 +246,7 @@ impl Source {
         }
         tx.execute(
             "UPDATE docs SET total=?2,indexed=?3 WHERE id=?1",
-            params![id, total, indexed],
+            params![id, total, indexed as i64],
         )?;
         for page in from..=to {
             tx.execute(

@@ -5,7 +5,7 @@
 //! ```text
 //! $XDG_CONFIG_HOME/student-mcp/config.json    settings and secrets (0600)
 //! $XDG_DATA_HOME/student-mcp/index/           private Moodle index
-//! $XDG_DATA_HOME/student-mcp/browsers/        Chromium profiles per account
+//! $XDG_DATA_HOME/student-mcp/browsers/        browser profiles per account
 //! $XDG_DATA_HOME/student-mcp/links/           unexpired /s/ links
 //! $XDG_STATE_HOME/student-mcp/activity.log    tool and Moodle activity
 //! $XDG_STATE_HOME/student-mcp/mcp.log         inbound MCP requests

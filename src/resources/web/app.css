@@ -10,17 +10,17 @@ h1{font-size:clamp(2rem,6vw,2.75rem);line-height:1.1;letter-spacing:-.035em;font
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;width:100%;margin:0}.tile{aspect-ratio:1;min-height:0;border-radius:1.5rem;padding:1rem .25rem .85rem;gap:.55rem;background:#ffffffd9}
 .tile img{width:44%;height:44%;object-fit:contain}.tile span{font-size:.8125rem;font-weight:600;letter-spacing:-.01em}.tile.connected{border-color:#b7d9bf}.dot{width:8px;height:8px;right:13px;top:13px}
 .link-card{margin:clamp(3rem,10vh,5rem) 0 0;width:100%;padding:0;min-height:0;display:flex;flex-direction:row;align-items:center;border-radius:1.25rem;background:#ffffffbf;backdrop-filter:blur(20px) saturate(150%);text-align:left;color:inherit}
-.link-open{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:1.25rem;color:inherit;border-radius:1.25rem;display:flex;flex-direction:column;gap:.35rem}
+.link-open{flex:1;width:100%;min-width:0;text-align:left;border:0;background:transparent;padding:1.25rem;color:inherit;border-radius:var(--radius-md);display:flex;flex-direction:column;gap:.35rem}
 .link-title{font-size:.9375rem;font-weight:600}.link-value{font: .8125rem/1.5 system-ui,sans-serif;margin:0;color:var(--subtle)}
 .copy-home{position:absolute;top:1.25rem;right:1.25rem;margin:0}
-.link-open{width:100%;padding-right:1.25rem}
 .link-open .link-title{min-height:var(--button-height);display:flex;align-items:center;padding-right:6.5rem}
 .link-open .link-value{width:100%;overflow-wrap:anywhere}
 .icon-button,.field-head .eye,.field-head .help{position:static;width:44px;height:44px;flex-shrink:0;padding:0}.icon-button{border-radius:.75rem}
 .eye-slash[hidden]{display:none}
 .service-head{padding-top:0;margin-bottom:2rem}.service-head h1{font-size:2.125rem;font-weight:650;letter-spacing:-.03em}.logo-frame{width:4.5rem;height:4.5rem;border-radius:1.25rem;margin-bottom:1.25rem}
 .subtitle{font-size:1rem;line-height:1.5;color:var(--subtle);margin-top:.75rem}.back{position:static;width:44px;height:44px;border:0;background:#e9e9ee;box-shadow:none;margin:0}.page-nav{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin:0 0 1.25rem}.page-nav .tools-entry{margin-left:auto}
-.back{padding:0;flex-shrink:0;display:inline-grid;place-items:center}.back svg{display:block;width:22px;height:22px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin:0}
+.back{padding:0;flex-shrink:0;display:inline-grid;place-items:center}
+:is(.back,.icon-button) svg{display:block;width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin:0}
 .form-screen{max-width:none}.field{margin-bottom:1rem}.field-head{min-height:2.75rem;margin-bottom:.25rem;display:flex;align-items:center;gap:.25rem}.field label,.field-title{font-size:.875rem;font-weight:550;color:var(--ink);flex:1;min-width:0}
 .field-head .help,.field-head .eye{margin-left:0}.field-head .help{color:var(--subtle);font-size:1.125rem;font-weight:700;letter-spacing:.08em;line-height:1}
 .help-panel{margin:.25rem 0 .75rem;padding:.875rem 1rem;border-radius:.875rem;background:#f0f0f4;color:var(--subtle);font-size:.8125rem;line-height:1.55}
@@ -144,8 +144,10 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .language-control>.icon-button{display:grid;place-items:center;background:#ffffffb3;border:1px solid var(--border);box-shadow:var(--shadow);color:var(--subtle)}
 .language-control svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .language-control>.icon-button[aria-expanded="true"]{background:var(--hover);color:var(--blue)}
-.language-menu{position:absolute;right:0;top:calc(100% + .5rem);width:11rem;padding:.375rem;border:1px solid var(--border);border-radius:1rem;background:#fffffff2;backdrop-filter:blur(20px) saturate(150%);box-shadow:0 8px 32px #20203418}
-.language-menu button{display:flex;align-items:center;gap:.625rem;width:100%;min-height:40px;padding:.375rem .625rem;border:0;border-radius:.75rem;background:transparent;text-align:left;font-size:.875rem}
+.header-menu{position:absolute;right:0;top:calc(100% + .5rem);width:11rem;padding:.375rem;border:1px solid var(--border);border-radius:var(--radius-md);background:#fffffff2;backdrop-filter:blur(20px) saturate(150%);box-shadow:0 8px 32px #20203418}
+.header-menu :is(a,button){display:flex;align-items:center;gap:.625rem;width:100%;min-height:40px;padding:.375rem .625rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink);font-size:.875rem;font-weight:500;text-align:left;text-decoration:none}
+.header-menu :is(a,button):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+@media(pointer:coarse){.header-menu :is(a,button){min-height:var(--button-height)}}
 .language-menu .language-flag{display:grid;place-items:center;width:1.5rem;height:1.0625rem;flex:none;overflow:hidden;border:1px solid #00000012;border-radius:.25rem;box-shadow:0 1px 2px #20203412}
 .language-menu .language-flag svg{display:block;width:100%;height:100%;fill:initial;stroke:none}
 .language-menu .language-check{visibility:hidden;margin-left:auto;color:var(--blue);font-size:1rem;font-weight:700}
@@ -161,8 +163,8 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .tool-card{min-width:0;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin:0 0 1rem;padding:1.25rem;background:var(--white);border:1px solid var(--border);border-radius:1.25rem;box-shadow:var(--shadow)}
 .tool-card h2{font:600 .875rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;margin:0}
 .tool-card p{font-size:.875rem;line-height:1.6;color:var(--subtle);margin:.625rem 0 0;overflow-wrap:anywhere}
-@media(hover:hover){.language-menu button:hover{background:var(--hover)}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.language-menu,.language-control>.icon-button{background:#fff;backdrop-filter:none}}
+@media(hover:hover){.header-menu :is(a,button):hover{background:var(--hover)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.header-menu,.language-control>.icon-button{background:var(--white);backdrop-filter:none}}
 /* Keep the existing look, but give controls one consistent hierarchy and shape. */
 .full-button{min-height:3rem;padding:.75rem 1rem;border-radius:.75rem;font-size:.9375rem;font-weight:600;line-height:1.25}
 .full-button.secondary{color:var(--ink);background:#fff;border:1px solid var(--border)}
@@ -176,7 +178,7 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .link-settings{display:grid;gap:1.25rem}
 .link-setting .section-label{margin:0 0 .5rem;font-size:.9375rem;font-weight:600;letter-spacing:0;text-transform:none}
 .back,.language-control>.icon-button{border:1px solid var(--border);border-radius:.75rem;background:#fff;box-shadow:none;backdrop-filter:none;color:var(--subtle)}
-@media(hover:hover) and (pointer:fine){.full-button.secondary:hover,.back:hover,.language-control>.icon-button:hover{background:var(--hover);color:var(--ink)}.manage-card .manage-actions button.danger:hover{background:var(--red-soft)}}
+@media(hover:hover) and (pointer:fine){.full-button.secondary:hover,.back:hover,.language-control>.icon-button:hover,.profile-actions .icon-button:hover{background:var(--hover);color:var(--ink)}.manage-card .manage-actions button.danger:hover{background:var(--red-soft)}}
 @media(max-width:360px){.manage-card .manage-actions{gap:.375rem;padding:.625rem .75rem}.manage-card .manage-actions button{padding:.5rem .375rem}}
 /* Home: a radial mind map, with measured branches that stay attached at every size. */
 .app.home-view{width:min(100%,64rem)}
@@ -194,6 +196,8 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .map-halo{stroke:#fff;stroke-width:4.5;opacity:.72}
 .map-branch{stroke:url(#map-branch-gradient);stroke-width:1.65}
 .map-branch.is-connected{stroke:var(--green);stroke-width:2.4;stroke-dasharray:.01 7}
+/* With a path length of 100, leave the middle 12% of the curve open. */
+.map-branch.is-disabled{stroke:var(--muted);stroke-dasharray:44 12 44 100}
 .ais{display:flex;justify-content:center;gap:.75rem}
 .mind-map .ais{grid-column:2;grid-row:3;z-index:1;margin-top:.25rem}
 .ai{display:grid;place-items:center;width:3.25rem;height:3.25rem;padding:0;border-radius:1rem;background:#fff;border:1px solid var(--border);box-shadow:var(--shadow)}
@@ -232,9 +236,12 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .node-state{display:flex;align-items:center;gap:.5rem;flex:1;min-width:0;font-size:.8125rem;color:var(--subtle)}
 .node-dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--green);flex:none}
 .node-dot.wait{background:#c99a35}.node-dot.bad{background:var(--red)}.node-dot.idle{background:#b9b9c1}
-.copy-pill{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:var(--button-height);height:auto;padding:0 .75rem;border:1px solid var(--border);border-radius:999px;background:#fff;color:var(--ink);font-size:.8125rem;font-weight:600;flex:none}
+.copy-pill{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:var(--button-height);padding:0 .75rem;flex:none}
 .copy-pill svg{display:block;width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.copy-pill.copy-confirmed{color:var(--green);border-color:#bcdcc6;background:#f2f9f4}
+.copy-pill[data-copy]{display:inline-grid}
+.copy-state{grid-area:1/1;display:flex;align-items:center;justify-content:center;gap:.375rem;white-space:nowrap}
+.copy-success,.copy-confirmed .copy-state:not(.copy-success){visibility:hidden}
+.copy-confirmed .copy-success{visibility:visible}
 .service-enabled-copy{display:flex;flex-direction:column;gap:.125rem;min-width:0;text-align:left}
 /* Connected: a white tile with a hairline green rim and a faint inner glow, not a wash. */
 .tile.connected:not(.service-off){border-color:#c3e2cd;background:#fff;box-shadow:var(--shadow),inset 0 0 0 1px #ffffffb3,inset 0 0 22px -9px #2f8a4d38}
@@ -293,7 +300,6 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 }
 .assistant-view .primary{background:var(--accent);color:var(--white)}
 .assistant-view .guide-link:hover{filter:brightness(.92)}
-.assistant-view .copy-pill{color:var(--ink)}
 .assistant-view .guide-path li:last-child{color:var(--accent)}
 .assistant-view .setup-link-label{color:var(--accent)}
 .assistant-local{display:grid;gap:1rem;padding:1.25rem;margin-bottom:1.25rem;border:1px solid var(--border);border-radius:1rem;background:var(--white)}.assistant-local-copy{display:flex;align-items:flex-start;gap:.75rem}.assistant-local-copy .status-dot{margin-top:.45em;flex:none}.assistant-local-copy>div{min-width:0}.assistant-local-copy strong{font-size:.9375rem;font-weight:600}.assistant-local-copy p{margin:.25rem 0 0;color:var(--ink);font-size:.9375rem;line-height:1.55}.assistant-local .full-button{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:0}.assistant-local .full-button svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}.assistant-local .local-close{justify-self:start;align-self:start;width:auto;min-height:44px;padding:.5rem 0;border:0;background:none;color:var(--ink);font-size:.9375rem;font-weight:600}
@@ -323,10 +329,9 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .form-screen,.links-heading,.link-settings,.links-heading~.notice{width:100%;max-width:34rem;margin-left:auto;margin-right:auto}
 .page-nav{width:100%}
 h1,.service-head h1,.tools-heading h1,.links-heading h1,.assistant-heading h1{font-size:var(--h1-size);line-height:1.12;letter-spacing:-.035em}
-.full-button,.small-button,.copy-pill,.back,.language-control>.icon-button,.assistant-local-toggle,.assistant-entry,.assistant-modes button,.assistant-switcher button,.journey-node,.language-menu button,.account-select option,.notice,.help-panel,.update-status{border-radius:var(--radius-sm)}
-.card,.link-card,.manage-card,.assistant-workspace,.local-apps,.assistant-local,.tool-card,.local-app-card,.setup-link,.guide-capture,.language-menu,.assistant-modes,.assistant-switcher,.account-select,.account-select::picker(select){border-radius:var(--radius-md)}
+.full-button,.small-button,.back,.language-control>.icon-button,.assistant-local-toggle,.assistant-entry,.assistant-modes button,.assistant-switcher button,.journey-node,.account-select option,.notice,.help-panel,.update-status{border-radius:var(--radius-sm)}
+.card,.link-card,.manage-card,.assistant-workspace,.local-apps,.assistant-local,.tool-card,.local-app-card,.setup-link,.guide-capture,.assistant-modes,.assistant-switcher,.account-select,.account-select::picker(select){border-radius:var(--radius-md)}
 .tile,.logo-frame,.find{border-radius:var(--radius-lg)}
-.link-open{border-radius:var(--radius-md)}
 .tile{border-radius:var(--radius-lg)}
 .tile.connected{border-color:var(--green-border)}
 .guide-shot{border-radius:var(--radius-sm)}
@@ -405,8 +410,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .local-app-card[data-local-assistant="opencode"] .local-app-logo,.local-app-card[data-local-assistant="omp"] .local-app-logo,.local-app-card[data-local-assistant="crush"] .local-app-logo{padding:.1875rem}
 .local-app-card[data-local-assistant="codex"] .local-app-logo,.local-app-card[data-local-assistant="gemini"] .local-app-logo{padding:.0625rem}
 .assistant-heading h1,.links-heading h1{font-weight:650}
-.language-menu button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
-@media(pointer:coarse){.language-menu button{min-height:44px}}
 
 /* Configured assistants use the same open layout as setup confirmation. */
 .local-app-card.is-ready{background:var(--success-surface);box-shadow:none}
@@ -425,12 +428,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 /* Shared button dimensions and feedback across screens. */
 :is(.full-button,.small-button,.copy-pill,.setup-footer button,.local-inline-action){border-radius:var(--radius-sm);font-weight:600;line-height:1.25}
 :where(.back,.icon-button){min-width:var(--button-height);min-height:var(--button-height)}
-:where(.copy-pill,.local-inline-action):disabled{cursor:default;opacity:.55}
-.assistant-view .copy-pill.copy-confirmed{color:var(--green)}
 
 /* Semantic action families: primary, secondary, destructive and icon-only. */
 :is(.full-button.primary,.setup-footer .setup-next,.local-inline-action.is-setup){background:var(--blue);color:var(--white);border:1px solid transparent}
 :is(.full-button.secondary,.setup-footer .setup-previous,.copy-pill){background:var(--white);color:var(--ink);border:1px solid var(--border)}
+.copy-pill.copy-confirmed{color:var(--green);border-color:#bcdcc6;background:#f2f9f4}
 :is(.full-button.danger,.local-inline-action.is-remove){background:var(--red);color:var(--white);border:1px solid transparent}
 :is(.full-button,.setup-footer button){min-height:var(--button-height);padding:.625rem 1rem;font-size:.9375rem}
 :is(.copy-pill,.local-inline-action){font-size:.8125rem}
@@ -438,10 +440,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 :is(.full-button,.setup-footer button,.copy-pill,.local-inline-action):disabled{opacity:.55;cursor:default}
 @media(hover:hover) and (pointer:fine){
  :is(.full-button.primary,.setup-footer .setup-next,.local-inline-action.is-setup):not(:disabled):hover{background:#0055aa;color:var(--white)}
- :is(.full-button.secondary,.setup-footer .setup-previous,.copy-pill):not(:disabled):hover{background:var(--hover);color:var(--ink)}
+ :is(.full-button.secondary,.setup-footer .setup-previous,.copy-pill:not(.copy-confirmed)):not(:disabled):hover{background:var(--hover);color:var(--ink)}
  :is(.full-button.danger,.local-inline-action.is-remove):not(:disabled):hover{background:#901c24;color:var(--white)}
 }
-.assistant-view .copy-pill.copy-confirmed{color:var(--green)}
 
 /* Keep each web assistant’s own accent for its primary actions. */
 .assistant-view :is(.full-button.primary,.setup-footer .setup-next){background:var(--accent);color:var(--white)}
@@ -449,9 +450,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 .local-inline-action:active:not(:disabled){transform:translateY(-50%) scale(.98)}
 @media(prefers-reduced-motion:reduce){.local-inline-action:active:not(:disabled){transform:translateY(-50%)}}
-/* Copy feedback uses the original green confirmation in every context. */
-.copy-pill.copy-confirmed,.assistant-view .copy-pill.copy-confirmed{color:var(--green);border-color:#bcdcc6;background:#f2f9f4}
-@media(hover:hover) and (pointer:fine){.copy-pill.copy-confirmed:not(:disabled):hover{color:var(--green);border-color:#bcdcc6;background:#f2f9f4}}
 /* ChatGPT guide videos are 16:9; keep them full-width at every breakpoint. */
 .guide-capture.is-video .guide-shot{aspect-ratio:16/9;object-fit:cover;max-height:none}
 @media(max-width:40rem){.guide-capture.is-video{display:flex;justify-content:center}.guide-capture.is-video .guide-shot{width:min(100%,180px)}}
@@ -462,13 +460,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .assistant-journey .setup-content>.guide-capture{width:100%;margin:0}
 .assistant-journey .guide-capture.is-video .guide-shot{width:100%;max-height:none;object-fit:contain}
 
-.assistant-toolbar{justify-content:space-between}.assistant-toolbar .guide-link{flex:none}.assistant-journey{display:block}.assistant-journey .setup-stage{position:relative;padding:0}.assistant-journey .setup-content{margin:0}.assistant-journey .guide-capture{margin:0}.assistant-journey .guide-shot-link,.assistant-journey .guide-shot{border-radius:var(--radius-md)}.video-steps{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.25rem;padding:.25rem;border-radius:var(--radius-sm);background:var(--white);border:1px solid var(--border);box-shadow:var(--shadow);color:var(--ink);font-size:.8125rem;font-weight:600}.video-steps button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--subtle);font-size:1.25rem;font-weight:400;line-height:1}.video-steps button:disabled{opacity:.35}.video-steps span{min-width:3rem;text-align:center}@media(max-width:40rem){.assistant-toolbar .guide-link{width:auto;min-height:40px;font-size:.75rem}.video-steps{bottom:.5rem}.video-steps button{width:36px;height:36px}}
+.assistant-toolbar .guide-link{flex:none}
+.assistant-journey{display:block}
+.assistant-journey .setup-stage{position:relative;padding:0}
+.assistant-journey .setup-content,.assistant-journey .guide-capture{margin:0}
+.assistant-journey .guide-shot-link,.assistant-journey .guide-shot{border-radius:var(--radius-md)}
+.video-steps{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:.125rem;border-radius:var(--radius-sm);background:var(--white);border:1px solid var(--border);box-shadow:var(--shadow);color:var(--subtle);font-size:.8125rem;font-weight:600}
+.video-steps span{inline-size:3rem;text-align:center;font-variant-numeric:tabular-nums}
+.video-steps [data-guide-next] svg{rotate:180deg}
+.video-steps .icon-button:disabled{background:transparent;color:var(--subtle)}
+@media(max-width:40rem){.assistant-toolbar .guide-link{width:auto;min-height:40px;font-size:.75rem}.video-steps{bottom:.5rem}}
 
 .assistant-toolbar{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:.75rem}.assistant-toolbar .assistant-modes{margin:0;flex:none}.assistant-toolbar .assistant-switcher{width:auto;flex:0 1 auto}@media(max-width:40rem){.assistant-toolbar .assistant-modes{width:auto;flex:none}.assistant-toolbar .assistant-switcher{width:auto;display:flex;flex:1 1 auto}.assistant-toolbar .assistant-switcher button{flex:1;min-width:44px}}@media(max-width:32rem){.assistant-toolbar .assistant-modes,.assistant-toolbar .assistant-switcher{width:100%;flex:1 1 100%}}
 .assistant-toolbar .guide-link{margin-left:auto}
 @media(max-width:32rem){.assistant-toolbar .guide-link{margin-left:0}}
 
-@media(hover:hover) and (pointer:fine){.video-steps button:not(:disabled):hover{background:var(--hover);color:var(--ink)}}
 .update-label[hidden]{display:none}
 .global-bar .update-control>.icon-button{width:2rem;height:2rem;min-width:2rem;min-height:2rem;border:1px solid var(--border);border-radius:999px;background:var(--white);box-shadow:var(--shadow);color:var(--blue)}
 .global-bar .update-control>.icon-button svg{width:1.125rem;height:1.125rem}
@@ -476,15 +482,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .guide-capture{opacity:1;transition:opacity 200ms ease-out}
 .guide-capture.is-leaving,.guide-capture.is-entering{opacity:0}
 @media(prefers-reduced-motion:reduce){.guide-capture{transition:none}.guide-capture.is-leaving,.guide-capture.is-entering{opacity:1}}
-/* Help sits beside the version, with the same pill control as the language menu. */
+/* Keep the help menu aligned with the version. */
 .start-controls{position:relative;display:flex;align-items:center;gap:.25rem;min-width:0}
 .help-control{display:flex;align-items:center}
 .help-control>.icon-button{display:grid;place-items:center;border:0;background:none;box-shadow:none;color:var(--muted);font-size:1rem;font-weight:600}
 .help-control>.icon-button[aria-expanded="true"]{color:var(--blue)}
-.help-menu{left:0;right:auto;top:calc(100% + .5rem);width:max-content;min-width:11rem}
-.help-menu a{display:flex;align-items:center;min-height:40px;padding:.375rem .625rem;border-radius:.75rem;color:var(--ink);font-size:.875rem;font-weight:500;text-decoration:none}
-@media(hover:hover) and (pointer:fine){.help-control>.icon-button:hover{background:none;color:var(--ink)}.help-menu a:hover{background:var(--hover)}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.help-control>.icon-button{background:none}}
-@media(pointer:coarse){.help-menu a{min-height:44px}}
+.help-menu{left:0;right:auto;width:max-content;min-width:11rem}
+@media(hover:hover) and (pointer:fine){.help-control>.icon-button:hover{background:none;color:var(--ink)}}
 .help-control{z-index:10}
-.help-menu a:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+                                                                       

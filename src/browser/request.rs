@@ -124,7 +124,7 @@ impl Browser {
         limit: usize,
     ) -> Result<Reply, String> {
         let value = self.evaluate(format!(
-            "{}\nbrowserRequest({input})",
+            "(async () => {{\n{}\nreturn await browserRequest({input});\n}})()",
             include_str!("../resources/browser/request.js")
         ))?;
         if let Some(error) = value["error"].as_str() {

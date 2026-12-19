@@ -31,7 +31,7 @@ exclude = [
 ]
 
 [dependencies]
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 tiny_http = "0.12"
 getrandom = "0.2"
 serde = { version = "1", features = ["derive"] }

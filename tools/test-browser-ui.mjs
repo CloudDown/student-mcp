@@ -18,7 +18,6 @@ try {
     await page.getByRole('button',{name:label,exact:true}).click();
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
-  let needsBrowser=false;
   let rejectRename=false;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
     const path=new URL(route.request().url()).pathname;
@@ -42,7 +41,6 @@ try {
       if(action.action==='assistant_setup')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:true,reload:'restart'}});
       if(action.action==='assistant_remove')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:false,reload:'restart'}});
       if(action.action==='browser_connect'){
-        if(needsBrowser&&!action.allow_browser_download)return route.fulfill({json:{browser_download_required:true}});
         state.browser_login={service:action.service,id:'fixture',state:'waiting',error:null,progress:{phase:'preparing'}};
         return route.fulfill({json:{browser_login:state.browser_login}});
       }
@@ -104,12 +102,9 @@ try {
   await page.getByRole('button',{name:'Brightspace connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('school.brightspace.com');
   await startSignIn();
-  state.browser_login.progress={phase:'downloading',downloaded:10485760,total:104857600};
+  state.browser_login.progress={phase:'opening'};
   await page.evaluate(()=>refresh());
-  await page.getByText('Downloading Chrome for Testing… 10.0 / 100.0 MB',{exact:true}).waitFor();
-  state.browser_login.progress={phase:'extracting'};
-  await page.evaluate(()=>refresh());
-  await page.getByText('Installing the sign-in browser…',{exact:true}).waitFor();
+  await page.getByText('Opening the sign-in window…',{exact:true}).waitFor();
   state.browser_login.progress={phase:'signin'};
   await page.evaluate(()=>refresh());
   await page.getByText('Finish signing in; this page will update automatically.',{exact:true}).waitFor();
@@ -212,13 +207,9 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('https://moodle.polymtl.ca');
-  needsBrowser=true;
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
-  await page.getByRole('button',{name:'Not now',exact:true}).click();
+  await startSignIn();
+  assert.equal(actions.at(-1).action,'browser_connect');
   assert.equal(actions.at(-1).allow_browser_download,undefined);
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).click();
-  await startSignIn('Download and continue');
-  assert.equal(actions.at(-1).allow_browser_download,true);
   assert.equal(actions.at(-1).url,'https://moodle.polymtl.ca');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
@@ -228,7 +219,6 @@ try {
   await page.getByRole('button',{name:'Moodle manage connection',exact:true}).click();
   assert.equal(await page.getByRole('checkbox',{name:'Allow changes'}).count(),0);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
-  needsBrowser=false;
   // A second school on the same service must start a new account, not edit the first.
   await page.getByRole('combobox',{name:'Search your school'}).fill('studium');
   await page.locator('[data-school]').first().click();
@@ -288,5 +278,5 @@ try {
   assert.equal(await page.locator('.local-app-list .local-app-mark').count(),0);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.deepEqual(errors,[]);
-  console.log('Browser UI passed: preparation, download progress, installation, sign-in, completion, manual fallback, cancellation and assistant setup.');
+  console.log('Browser UI passed: preparation, opening, sign-in, completion, manual fallback, cancellation and assistant setup.');
 } finally {await browser.close()}

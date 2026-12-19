@@ -7,53 +7,49 @@ No password or MFA code is passed through the MCP tools.
 
 ## Browser and lifecycle
 
-- You can keep Safari or Firefox as your default browser and use the local page
-  there. School sign-in opens a separate Chromium-based browser with a private
-  profile: student-mcp prefers the compatible default browser, then another
-  installed Chrome, Edge, Brave, Helium, etc.
-- If none is found, **Connect with browser** automatically downloads the official
-  stable **Chrome for Testing** from Google. No administrator access or default
-  browser change is required. The first download is roughly 150–200 MB (varies by
-  platform); allow up to 1.5 GB of disk space for extraction, plus the archive.
-  The UI shows preparation, download progress and installation; **Cancel** stops
-  the job and removes its temporary download. A stalled network read can take up
-  to ten seconds to return before cancellation is observed.
-- Managed binaries live next to the configuration, by default
-  `~/.student-mcp.browser-runtime/`, separately from account profiles. Completed
-  installs are reused. Browser sign-in checks for a newer stable managed version;
-  an offline catalogue check falls back to the installed one. MCP requests never
-  download or update a browser. Old versions are retained so active processes are
-  not disrupted; with student-mcp stopped, the runtime directory can be removed
-  to reclaim space (the next sign-in downloads it again).
-- Supported download targets: Linux x64/ARM64, macOS Intel/Apple Silicon, and
-  Windows x86/x64 (Windows ARM64 uses x64 emulation). Availability depends on
-  Google's stable catalogue. Linux still needs Chrome's system libraries and a
-  desktop session for interactive sign-in; installing the distribution's Chromium
-  package provides its required dependencies. No sandbox restrictions are disabled.
-- Override discovery with `STUDENT_MCP_BROWSER` set to an absolute path to a
-  Chromium-based executable. An invalid explicit override is reported instead of
-  silently downloading a different browser.
+- student-mcp never downloads or installs a browser. It uses an installed
+  Chrome, Chromium, Edge, Brave, Helium, Vivaldi, Opera, Firefox, LibreWolf,
+  Waterfox, Zen/Floorp, or Safari (macOS). A supported default browser is used
+  first, then another installed browser.
+- Chrome and other Chromium-based browsers use Chrome DevTools Protocol over a
+  loopback connection. Firefox uses the native WebDriver BiDi loopback endpoint
+  (no geckodriver or extension is needed). Safari uses Apple's
+  `/usr/bin/safaridriver` WebDriver service on macOS.
 - No Node.js, Playwright, extension, or separate gateway is required at runtime.
-  Rust uses Chrome DevTools Protocol over a loopback connection.
-- Each account has a dedicated browser profile, separate from ordinary browsing.
-  Profiles are next to the private config: by default `~/.student-mcp.browsers/`.
-  Profile directories are owner-only on Unix; Windows inherits the user's directory
-  permissions. They contain authentication secrets and must not be shared.
-- The sign-in window closes after validation. MCP tools reopen the profile
-  headlessly for the duration of the tool, then close it. A filesystem lock
-  serializes processes using the same profile; distinct accounts are isolated.
-- Session cookies are checkpointed explicitly because Chromium may otherwise
-  discard session-only cookies on exit. Persistent cookies and local storage
-  remain in the browser profile. Cookie rotation/deletion is handled by Chromium.
+- Override discovery with `STUDENT_MCP_BROWSER` set to an absolute path to a
+  supported browser executable. An invalid explicit override is reported;
+  student-mcp never falls back to downloading a browser.
+- `Connect with browser` opens the installed browser with a private profile.
+  **Cancel** stops waiting for sign-in without replacing the saved account. The
+  sign-in times out after five minutes.
+- Each account has a dedicated profile, separate from ordinary browsing.
+  Profiles are next to the private config: by default
+  `~/.student-mcp.browsers/`. Profile directories are owner-only on Unix;
+  Windows inherits the user's directory permissions. They contain authentication
+  secrets and must not be shared.
+- Chromium browsers and Firefox reopen the profile headlessly for each MCP tool
+  and close it afterwards. Safari has no headless mode: its automation window is
+  visible while a Safari-backed tool runs, and Safari requires **Develop → Allow
+  Remote Automation** to be enabled once on the Mac. Safari also has no preload
+  or request-interception APIs, so Brightspace and Canvas work with Safari,
+  while Moodle browser sign-in (mobile callback interception) and Omnivox
+  (mobile page bridge) require Chrome, Chromium or Firefox. Moodle keeps
+  **Manual sign-in** as an alternative.
+- A filesystem lock serializes processes using the same profile; distinct
+  accounts are isolated. Cancelling a waiting sign-in interrupts its lock wait.
+- Session cookies are checkpointed explicitly because browsers may discard
+  session-only cookies on exit. Firefox keeps persistent cookies and local
+  storage in its profile; Chromium does the same in its profile directory.
+  Safari automation starts from a clean session, so its cookies and
+  localStorage entries are saved in the private profile and restored before use.
 - The browser can follow ordinary SSO navigation when resuming the profile. If
   interaction is required, MCP returns a reconnect message; **Edit sign-in →
   Connect with browser** reopens the saved profile. No login window is opened by
-  a remote MCP request. No password/MFA fields are automatically filled.
-- Sign-in times out after five minutes. **Cancel** discards the pending result;
-  it cannot replace the saved account. **Disconnect** removes that account's
-  browser data (finish/cancel a running sign-in first). A cancelled or failed
-  first sign-in deletes the profile it created; a failed *re-login* keeps the
-  existing saved profile intact.
+  a remote MCP request for Chromium/Firefox. No password/MFA fields are
+  automatically filled.
+- **Disconnect** removes that account's browser data (finish/cancel a running
+  sign-in first). A cancelled or failed first sign-in deletes the profile it
+  created; a failed *re-login* keeps the existing saved profile intact.
 
 This is persistence, not a permanent token. Institutions still control session
 expiration, SSO policy and MFA. A forbidden API request does not establish that
@@ -109,16 +105,17 @@ cookie/OAuth input. Moodle keeps its mobile token flow.
 - Local Rust fixture with real Chromium: restart persistence, cookie rotation,
   cookie deletion, CSRF, binary downloads, size bounds, origin restrictions,
   account-identity mismatch, profile cleanup and no replay of writes.
-- Installer fixtures: official download URL/platform selection, incomplete
-  downloads, cancellation, progress, bounded extraction, path traversal rejection,
-  macOS framework symlinks and publication only after extraction. Real macOS and
-  Windows installation still require validation on those systems.
+- The same local fixture also passes with a real installed Firefox through
+  WebDriver BiDi, including the Omnivox bridge, screenshots and Moodle callback
+  interception. No browser is downloaded by tests.
 - Node VM tests: Omnivox bridge storage/identity, fragment token, domain scoping,
   and routing reads through the official request worker.
 - UI smoke: browser action authentication, invalid services/sites and cancellation.
 - Real institutional sign-in/MFA and long-term session duration still need testing
   with the account owner. Windows/macOS browser launches are not validated by the
-  Linux tests. A full Omnivox mobile login still depends on the live college page.
+  Linux tests. Safari requires a Mac with Safari Remote Automation enabled and
+  is limited to Brightspace/Canvas; a full Omnivox mobile login still depends on
+  the live college page.
 
 ```sh
 cargo test
@@ -126,8 +123,7 @@ node --test tools/test-browser.mjs
 # Optional UI test, with Playwright installed in the development environment:
 node tools/test-browser-ui.mjs
 STUDENT_MCP_BROWSER=/absolute/path/to/chrome cargo test chromium_session_survives -- --ignored
-# Optional real browser download (uses disposable test storage):
-cargo test managed_browser_download_and_launch -- --ignored
+STUDENT_MCP_BROWSER=/absolute/path/to/firefox cargo test chromium_session_survives -- --ignored
 python3 tools/smoke-web.py target/debug/student-mcp
 ```
 

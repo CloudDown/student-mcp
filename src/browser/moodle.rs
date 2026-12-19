@@ -20,8 +20,8 @@ fn missing_endpoint(status: u16) -> bool {
 }
 
 impl super::Browser {
-    /// Intercept the app callback before Chromium can open an external handler.
-    /// Use send, not call: the DevTools reply loop is already handling an event.
+    /// Intercept the app callback before the browser can open an external handler.
+    /// Use send, not call: the protocol reply loop is already handling an event.
     pub(super) fn handle_moodle_redirect(&mut self, params: &Value) -> Result<(), String> {
         let Some(sso) = &mut self.moodle_sso else {
             return Ok(());

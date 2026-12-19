@@ -3,6 +3,24 @@
 Notable changes, newest first. Downloads for each release are on the
 [releases page](https://github.com/CloudDown/student-mcp/releases).
 
+## Unreleased
+
+- **Remember course methods and cite studied PDFs.** The private per-account
+  study index now lets the assistant search previously opened course documents
+  and save a method, notation, example or criterion only against a delivered
+  page. Quotes marked explicit must match the page text; observations remain
+  distinct from requirements, and source changes invalidate stale evidence.
+
+- **Use installed browsers for school sign-in.** Persistent profiles can now
+  use installed Chromium browsers through CDP, Firefox/LibreWolf through BiDi,
+  or Safari on macOS through safaridriver. No browser is downloaded or installed.
+  Safari is visible and supports Brightspace and Canvas; Moodle and Omnivox
+  require Chromium or Firefox. Browser discovery also recognizes additional
+  assistant install locations.
+
+- **Update bundled SQLite.** Rusqlite now uses the patched SQLite release to
+  address the recent local database advisory.
+
 ## 0.8.8 — 2026-12-19
 
 - **macOS startup fix.** The menu-bar icon is created after AppKit finishes

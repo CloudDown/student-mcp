@@ -839,17 +839,7 @@ fn action(
         let previous = saved
             .filter(|(old, _)| old.trim_end_matches('/') == url.trim_end_matches('/'))
             .map(|(_, token)| token);
-        let allow_download = args["allow_browser_download"] == true;
-        if !allow_download && crate::browser::needs_download()? {
-            return Ok(json!({"browser_download_required":true}));
-        }
-        *browser_login = Some(crate::browser::Login::start(
-            service,
-            &id,
-            url,
-            previous,
-            allow_download,
-        )?);
+        *browser_login = Some(crate::browser::Login::start(service, &id, url, previous)?);
         *pending = None;
         return Ok(json!({"browser_login":browser_login.as_ref().unwrap().status()}));
     }

@@ -99,16 +99,21 @@ pour couvrir un handoff vers un autre sous-domaine.
 
 ## Connexion par navigateur persistant
 
-Brightspace, Omnivox et Canvas peuvent stocker une session dans un profil Chromium
-propre au compte (`src/browser.rs`). Le jeton enregistré est
+Brightspace, Omnivox et Canvas peuvent stocker une session dans un profil
+propre au compte (`src/browser.rs`), piloté avec un navigateur **déjà installé** :
+Chrome/Chromium/Edge/Brave/Helium/Vivaldi/Opera via CDP, Firefox/LibreWolf via
+WebDriver BiDi, Safari (macOS) via safaridriver. Ne jamais télécharger ni installer
+de navigateur. Safari n'a ni headless, ni pont mobile/interception : Brightspace
+et Canvas seulement ; Moodle/Omnivox exigent Chromium ou Firefox. Le jeton enregistré est
 `browser-profile:<32 hex>`, jamais un cookie ou un mot de passe. Le profil vit
 à côté de la configuration (`~/.local/share/student-mcp/browsers/`, mode `0700` sur Unix) et
 ne doit jamais entrer dans git.
 
 - Seule l’interface locale ouvre une fenêtre visible (`Login::start`). Un appel
-  MCP reprend le profil en headless, puis le referme à la fin de l’outil.
+  MCP reprend le profil en headless pour Chromium/Firefox, puis le referme à la
+  fin de l’outil. Safari reste visible (pas de mode headless).
 - Le verrou `profile.lock` sérialise les processus. Ne pas le retirer : deux
-  Chrome sur le même `--user-data-dir` corrompent la session.
+  navigateurs sur le même profil corrompent la session.
 - Les requêtes navigateur sont limitées à l’origine du compte et à
   `/d2l/api/`, `/Mobl/`, Canvas `/api/v1/` `/files/`. Pas de redirection suivie, pas de rejeu automatique
   d’une écriture, taille de réponse bornée.
@@ -168,7 +173,7 @@ README. Ajouter une capture plutôt qu’un paragraphe.
 
 - `src/web.rs` / `src/resources/web/` — configuration web locale (hors tunnel) : `index.html` (coquille), `app.css`, `app.js`
 - `src/assistants.rs` — configuration opt-in de Claude Desktop / Gemini CLI (fusion JSON, sauvegarde)
-- `src/browser.rs` — profils Chromium par compte, CDP, login interactif
+- `src/browser.rs` — profils par compte, CDP/BiDi/safaridriver, login interactif
 - `src/resources/browser/` — pont mobile Omnivox et requête navigateur
 - `src/services/{moodle,omnivox,brightspace}/mod.rs` — connecteurs par service
 - `src/services/canvas.rs` — Canvas / ZoneCours, session navigateur, lecture seule

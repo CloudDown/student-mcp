@@ -1,10 +1,5 @@
 //! Interactive sign-in worker, cancellation, and publication to the selected account.
-use super::{
-    discovery::{download_permitted, system_executable},
-    install, is_profile, moodle,
-    profile::PREFIX,
-    remove, Browser, Service,
-};
+use super::{discovery, is_profile, moodle, profile::PREFIX, progress, remove, Browser, Service};
 use serde_json::{json, Value};
 use std::{
     sync::{
@@ -27,7 +22,7 @@ pub struct Login {
     token: String,
     created: bool,
     origin: String,
-    progress: Arc<Mutex<install::Progress>>,
+    progress: Arc<Mutex<progress::Progress>>,
 }
 
 impl Login {
@@ -36,7 +31,6 @@ impl Login {
         id: &str,
         origin: &str,
         previous: Option<&str>,
-        allow_download: bool,
     ) -> Result<Self, String> {
         let service = Service::from_id(service).ok_or("Unknown school service.")?;
         let origin = match service {
@@ -54,13 +48,30 @@ impl Login {
         if !origin.starts_with("https://") {
             return Err("Browser login requires an HTTPS school address.".into());
         }
-        // Validate an explicit override before starting; installation is done by
-        // the login worker so the local UI and Cancel stay responsive.
-        let system_browser = system_executable()?;
-        let download = download_permitted(
-            system_browser.or_else(install::available).is_some(),
-            allow_download,
-        )?;
+        // Validate browser availability before starting; the worker opens the
+        // installed browser so the local UI and Cancel stay responsive.
+        match discovery::system_browser()? {
+            None => return Err(discovery::NO_BROWSER.into()),
+            Some(browser)
+                if browser.kind == discovery::BrowserKind::Safari
+                    && service == Service::Omnivox =>
+            {
+                return Err(
+                    "Omnivox browser sign-in requires Chrome, Chromium or Firefox; Safari does not support the mobile page bridge."
+                        .into(),
+                )
+            }
+            Some(browser)
+                if browser.kind == discovery::BrowserKind::Safari
+                    && service == Service::Moodle =>
+            {
+                return Err(
+                    "Moodle browser sign-in requires Chrome, Chromium or Firefox; Safari cannot intercept the Moodle mobile app callback. Choose Manual sign-in or another installed browser."
+                        .into(),
+                )
+            }
+            Some(_) => {}
+        }
         let created = previous.filter(|s| is_profile(s)).is_none();
         let token = previous
             .filter(|s| is_profile(s))
@@ -71,14 +82,11 @@ impl Login {
         let (tx, result) = mpsc::channel();
         let cancelled = Arc::new(AtomicBool::new(false));
         let stop = cancelled.clone();
-        let progress = Arc::new(Mutex::new(install::Progress::default()));
+        let progress = Arc::new(Mutex::new(progress::Progress::default()));
         let worker_progress = progress.clone();
         let worker = std::thread::spawn(move || {
             let outcome = (|| {
-                if download {
-                    install::ensure(&stop, &worker_progress)?;
-                }
-                install::check_cancelled(&stop)?;
+                progress::check_cancelled(&stop)?;
                 worker_progress.lock().unwrap().phase = "opening";
                 let mut browser = Browser::launch_cancellable(
                     &worker_token,
@@ -99,7 +107,7 @@ impl Login {
                     browser.profile.identity = Some(info["userid"].to_string());
                     browser.profile.home = format!("{worker_origin}/my/");
                     browser.checkpoint()?;
-                    install::check_cancelled(&stop)?;
+                    progress::check_cancelled(&stop)?;
                     drop(browser);
                     return Ok((token, worker_origin));
                 }
@@ -236,7 +244,7 @@ mod tests {
             ("brightspace", "http://school.example"),
             ("brightspace", "https://user:password@school.example"),
         ] {
-            assert!(Login::start(service, "test", origin, None, false).is_err());
+            assert!(Login::start(service, "test", origin, None).is_err());
         }
     }
 
@@ -246,7 +254,7 @@ mod tests {
             let (tx, result) = mpsc::channel();
             let cancelled = Arc::new(AtomicBool::new(false));
             let login = Login {
-                progress: Arc::new(Mutex::new(install::Progress::default())),
+                progress: Arc::new(Mutex::new(progress::Progress::default())),
                 worker: None,
                 service: Service::Brightspace,
                 id: "new".into(),
@@ -285,7 +293,7 @@ mod tests {
             settings.save().unwrap();
             let (tx, result) = mpsc::channel();
             let mut login = Login {
-                progress: Arc::new(Mutex::new(install::Progress::default())),
+                progress: Arc::new(Mutex::new(progress::Progress::default())),
                 worker: None,
                 service: Service::Brightspace,
                 id: "new".into(),

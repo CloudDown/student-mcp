@@ -1,5 +1,5 @@
 //! Same-origin, read-only page verification and screenshot cropping.
-use super::{Browser, Service};
+use super::{discovery::BrowserKind, Browser, Service};
 use base64::Engine;
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -156,6 +156,12 @@ impl Browser {
             return Err("Use a Moodle course/view.php?id=… page (optional numeric section), course/section.php?id=… or the dashboard.".into());
         }
         let selector = selector.filter(|_| !full_page);
+        if self.kind == BrowserKind::Safari && (selector.is_some() || full_page) {
+            return Err(
+                "Safari screenshots only capture the visible viewport; leave the CSS selector empty and full_page off."
+                    .into(),
+            );
+        }
         let route = if self.profile.service == Service::Omnivox {
             Self::omnivox_route(page)
         } else {
@@ -230,6 +236,39 @@ impl Browser {
         if moodle {
             self.verify_moodle_session()?;
         }
+        if self.kind == BrowserKind::Safari {
+            let capture = self.call("Page.captureScreenshot", json!({}))?;
+            if self.evaluate("location.href".into())?.as_str() != Some(current.as_str()) {
+                return Err("The page navigated while the screenshot was being taken.".into());
+            }
+            let data = capture["data"]
+                .as_str()
+                .ok_or("The browser did not return screenshot data.")?;
+            let png = base64::engine::general_purpose::STANDARD
+                .decode(data)
+                .map_err(|_| "Invalid screenshot data.".to_string())?;
+            if png.len() > 4 * 1024 * 1024 {
+                return Err("The screenshot is too large. Capture a smaller area.".into());
+            }
+            if png.len() < 24 || !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+                return Err("Safari returned an invalid screenshot.".into());
+            }
+            let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
+            let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
+            if width == 0 || height == 0 {
+                return Err("Safari returned an empty screenshot.".into());
+            }
+            let mut page = current;
+            page.set_query(None);
+            page.set_fragment(None);
+            return Ok(Screenshot {
+                png,
+                width,
+                height,
+                page: page.to_string(),
+                selector: None,
+            });
+        }
         let x = rect["x"].as_f64().unwrap_or(0.0).max(0.0);
         let y = rect["y"].as_f64().unwrap_or(0.0).max(0.0);
         let width = rect["width"].as_f64().unwrap_or(0.0);
@@ -237,7 +276,11 @@ impl Browser {
         if !(1.0..=100_000.0).contains(&width) || !(1.0..=100_000.0).contains(&height) {
             return Err("The screenshot area is invalid.".into());
         }
-        let scale = (1600.0 / width).min(1.0).min(2400.0 / height).max(0.15);
+        let scale = if self.kind == BrowserKind::Chromium {
+            (1600.0 / width).min(1.0).min(2400.0 / height).max(0.15)
+        } else {
+            1.0
+        };
         let capture = self.call(
             "Page.captureScreenshot",
             json!({

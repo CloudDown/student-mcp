@@ -96,16 +96,18 @@ the school. These tools have local HTTP/MCP and browser-bridge fixture coverage;
 institution-specific behavior still needs validation with a connected account.
 
 **Brightspace / Omnivox: browser sign-in.** Enter your school's
-address and choose **Connect with browser**. An installed Chromium-based browser
-(Chrome, Edge, Brave, Helium, …) opens the official sign-in page. If none is found,
-student-mcp asks permission before downloading a dedicated Chrome for Testing,
-with download progress and cancellation. You can keep Safari or Firefox as your
-default browser; no manual browser installation is needed on supported systems.
-Complete login and MFA in the separate sign-in window. A dedicated per-account
-profile retains the session across restarts. If interaction is needed later,
-choose **Edit sign-in → Connect with browser**. The account is saved only after
-course access is verified. **Manual sign-in** opens the manual
-methods described below. See [browser setup, persistence and test status](BROWSER-AUTH.md).
+address and choose **Connect with browser**. student-mcp uses a browser already
+installed on the computer: a supported default browser (Chrome, Chromium, Edge,
+Brave, Helium, Vivaldi, Opera, Firefox, LibreWolf, Waterfox, or Safari on macOS)
+or another installed one. Nothing is downloaded or installed. Complete login and
+MFA in the separate sign-in window. A dedicated per-account profile retains the
+session across restarts. If interaction is needed later, choose **Edit sign-in →
+Connect with browser**. The account is saved only after course access is verified.
+Safari on macOS requires **Develop → Allow Remote Automation**, has no headless
+mode, and is limited to Brightspace/Canvas; Moodle browser sign-in and Omnivox
+need Chrome, Chromium or another Chromium-based browser, or Firefox. **Manual
+sign-in** opens the manual methods described below. See
+[browser setup, persistence and test status](BROWSER-AUTH.md).
 
 **Moodle.** Connect with browser for SSO, MFA and course screenshots. This
 keeps a private browser session alongside the mobile token. Manual sign-in
@@ -618,10 +620,13 @@ and ID reuse. Each connector owns its authentication, redirects and file URLs.
 `src/services/download.rs` bounds HTTP bodies; `src/delivery/` owns query parsing,
 preparation, caching and delivery. See [document behavior](DOCUMENTS.md).
 
-For Chromium, `src/browser.rs` owns the process. `src/browser/login.rs` handles
-interactive sign-in, `profile.rs` owns the lock and saved state, and `probe.rs`
-checks the signed-in account. Requests and read-only captures follow separate
-paths in `request.rs` and `screenshot.rs`. See [local browser tests](BROWSER-AUTH.md).
+For browser-backed services, `src/browser.rs` owns the installed process.
+`src/browser/cdp.rs` drives Chromium-family browsers, `bidi.rs` drives Firefox
+over WebDriver BiDi, and `safari.rs` uses safaridriver on macOS.
+`src/browser/login.rs` handles interactive sign-in, `profile.rs` owns the lock
+and saved state, and `probe.rs` checks the signed-in account. Requests and
+read-only captures follow separate paths in `request.rs` and `screenshot.rs`.
+See [local browser tests](BROWSER-AUTH.md).
 
 ### Rust checks
 

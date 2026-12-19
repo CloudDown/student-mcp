@@ -4,6 +4,7 @@ use fs2::FileExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
+    collections::BTreeMap,
     fs::{self, File, OpenOptions},
     io,
     path::{Path, PathBuf},
@@ -65,6 +66,8 @@ pub(super) struct Profile {
     pub(super) mobile: Value,
     #[serde(default)]
     pub(super) identity: Option<String>,
+    #[serde(default)]
+    pub(super) storage: BTreeMap<String, String>,
 }
 
 pub(super) fn wait_for_profile(
@@ -138,6 +141,7 @@ pub(super) fn open(
             ),
             mobile: json!({"device":crate::config::random_hex(20),"code":"","info":{}}),
             identity: None,
+            storage: BTreeMap::new(),
         };
         save(&metadata, &profile)?;
         profile
@@ -149,19 +153,29 @@ pub(super) fn open(
 
 impl Browser {
     pub(super) fn restore_cookies(&mut self) -> Result<(), String> {
-        // Chrome discards session-only cookies on a clean exit. Restore those
-        // explicitly; persistent cookies remain owned by the Chromium profile.
-        if let Ok(bytes) = fs::read(self.dir.join("cookies.json")) {
-            let cookies: Vec<Value> =
-                serde_json::from_slice(&bytes).map_err(|_| "Invalid saved browser cookies.")?;
-            if !cookies.is_empty() {
-                self.call("Network.setCookies", json!({"cookies":cookies}))?;
-            }
+        // Chrome and Firefox discard session-only cookies on a clean exit.
+        // Restore those explicitly; persistent cookies remain in the profile.
+        // Safari automation starts from a clean session, so it restores all
+        // cookies and the saved localStorage entries.
+        let cookies = match fs::read(self.dir.join("cookies.json")) {
+            Ok(bytes) => serde_json::from_slice::<Vec<Value>>(&bytes)
+                .map_err(|_| "Invalid saved browser cookies.")?,
+            Err(_) => Vec::new(),
+        };
+        if self.kind == super::discovery::BrowserKind::Safari {
+            let origin = self.profile.origin.clone();
+            let storage = self.profile.storage.clone();
+            self.safari_restore(&origin, &cookies, &storage)?;
+        } else if !cookies.is_empty() {
+            self.call("Network.setCookies", json!({"cookies":cookies}))?;
         }
         Ok(())
     }
 
     pub(super) fn checkpoint(&mut self) -> Result<(), String> {
+        if self.kind == super::discovery::BrowserKind::Safari {
+            self.profile.storage = self.safari_storage();
+        }
         let result = self.call("Network.getAllCookies", json!({}))?;
         let cookies: Vec<Value> = result["cookies"]
             .as_array()

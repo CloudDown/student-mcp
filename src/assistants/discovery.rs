@@ -20,8 +20,8 @@ pub(super) struct Assistant {
     config: &'static str,
     commands: &'static [&'static str],
     marker: &'static str,
-    app: &'static str,
-    windows_app: &'static str,
+    apps: &'static [&'static str],
+    windows_apps: &'static [&'static str],
 }
 
 impl Assistant {
@@ -44,8 +44,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: "Claude/claude_desktop_config.json",
         commands: &["claude-desktop"],
         marker: "",
-        app: "Claude",
-        windows_app: "AnthropicClaude/claude.exe",
+        apps: &["Claude"],
+        windows_apps: &["AnthropicClaude/claude.exe"],
     },
     Assistant {
         id: "claude-code",
@@ -54,8 +54,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".claude.json",
         commands: &["claude"],
         marker: ".claude",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "codex",
@@ -64,8 +64,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".codex/config.toml",
         commands: &["codex"],
         marker: ".codex",
-        app: "ChatGPT",
-        windows_app: "",
+        apps: &["ChatGPT"],
+        windows_apps: &["ChatGPT/ChatGPT.exe", "ChatGPT.exe"],
     },
     Assistant {
         id: "gemini",
@@ -74,8 +74,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".gemini/settings.json",
         commands: &["gemini"],
         marker: ".gemini",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "opencode",
@@ -84,8 +84,12 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: "opencode/opencode.json",
         commands: &["opencode", "opencode-desktop"],
         marker: ".opencode",
-        app: "OpenCode",
-        windows_app: "OpenCode/OpenCode.exe",
+        apps: &["OpenCode"],
+        windows_apps: &[
+            "opencode-desktop/opencode.exe",
+            "opencode-desktop/opencode-desktop.exe",
+            "OpenCode/OpenCode.exe",
+        ],
     },
     Assistant {
         id: "cursor",
@@ -94,8 +98,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".cursor/mcp.json",
         commands: &["cursor", "cursor-agent"],
         marker: ".cursor",
-        app: "Cursor",
-        windows_app: "cursor/Cursor.exe",
+        apps: &["Cursor"],
+        windows_apps: &["cursor/Cursor.exe"],
     },
     Assistant {
         id: "grok-build",
@@ -104,8 +108,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".grok/config.toml",
         commands: &["grok"],
         marker: ".grok",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "omp",
@@ -114,8 +118,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".omp/agent/mcp.json",
         commands: &["omp"],
         marker: ".omp",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "vscode",
@@ -124,8 +128,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".copilot/mcp-config.json",
         commands: &["copilot", "code", "code-insiders"],
         marker: ".vscode",
-        app: "Visual Studio Code",
-        windows_app: "Microsoft VS Code/Code.exe",
+        apps: &["Visual Studio Code"],
+        windows_apps: &["Microsoft VS Code/Code.exe"],
     },
     Assistant {
         id: "windsurf",
@@ -134,8 +138,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".codeium/windsurf/mcp_config.json",
         commands: &["windsurf"],
         marker: ".codeium/windsurf",
-        app: "Windsurf",
-        windows_app: "Windsurf/Windsurf.exe",
+        apps: &["Windsurf"],
+        windows_apps: &["Windsurf/Windsurf.exe"],
     },
     // Omarchy's current default-agent catalogue is a discovery reference, not
     // a reason to copy its launch flags or disable tool approval policies.
@@ -146,8 +150,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".pi/agent/mcp.json",
         commands: &["pi"],
         marker: ".pi/agent",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "qwen",
@@ -156,8 +160,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".qwen/settings.json",
         commands: &["qwen"],
         marker: ".qwen",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "kiro",
@@ -166,8 +170,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".kiro/settings/mcp.json",
         commands: &["kiro-cli", "kiro"],
         marker: ".kiro",
-        app: "Kiro",
-        windows_app: "Kiro/Kiro.exe",
+        apps: &["Kiro"],
+        windows_apps: &["Kiro/Kiro.exe"],
     },
     Assistant {
         id: "amp",
@@ -176,8 +180,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: "amp/settings.json",
         commands: &["amp"],
         marker: "",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "crush",
@@ -186,8 +190,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: "crush/crush.json",
         commands: &["crush"],
         marker: "",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "devin",
@@ -196,8 +200,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: "devin/mcp_config.json",
         commands: &["devin"],
         marker: ".devin",
-        app: "Devin",
-        windows_app: "Devin/Devin.exe",
+        apps: &["Devin"],
+        windows_apps: &["Devin/Devin.exe"],
     },
     Assistant {
         id: "hermes",
@@ -206,8 +210,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".hermes/config.yaml",
         commands: &["hermes", "hermes-desktop"],
         marker: "",
-        app: "Hermes",
-        windows_app: "",
+        apps: &["Hermes Agent", "Hermes"],
+        windows_apps: &["Hermes Agent/Hermes Agent.exe", "Hermes/Hermes.exe"],
     },
     Assistant {
         id: "antigravity",
@@ -216,8 +220,11 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".gemini/config/mcp_config.json",
         commands: &["agy", "antigravity"],
         marker: ".gemini/antigravity-cli",
-        app: "Antigravity",
-        windows_app: "Google/Antigravity/Antigravity.exe",
+        apps: &["Antigravity"],
+        windows_apps: &[
+            "Antigravity/Antigravity.exe",
+            "Google/Antigravity/Antigravity.exe",
+        ],
     },
     Assistant {
         id: "command-code",
@@ -226,18 +233,18 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".commandcode/mcp.json",
         commands: &["commandcode", "command-code", "cmdc", "cmd"],
         marker: ".commandcode",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "kilo",
         name: "Kilo Code (CLI)",
         format: Format::Jsonc,
         config: "kilo/kilo.json",
-        commands: &["kilo"],
+        commands: &["kilo", "kilocode"],
         marker: "",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "kimi",
@@ -246,8 +253,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".kimi-code/mcp.json",
         commands: &["kimi"],
         marker: ".kimi-code",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "openclaw",
@@ -256,8 +263,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".openclaw/openclaw.json",
         commands: &["openclaw"],
         marker: "",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "ori",
@@ -266,8 +273,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".ori/mcp.json",
         commands: &["ori"],
         marker: ".ori",
-        app: "Ori",
-        windows_app: "",
+        apps: &["Ori"],
+        windows_apps: &[],
     },
     Assistant {
         id: "minimax-code",
@@ -276,8 +283,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".minimax/mcp.json",
         commands: &["mcode"],
         marker: "",
-        app: "MiniMax Code",
-        windows_app: "",
+        apps: &["MiniMax Code"],
+        windows_apps: &["MiniMax Code/MiniMax Code.exe"],
     },
     Assistant {
         id: "deepseek-harness",
@@ -286,8 +293,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".dsh/cordis.patch.yml",
         commands: &["dsh"],
         marker: "",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &[],
     },
     Assistant {
         id: "muse",
@@ -296,8 +303,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: "muse/settings.json",
         commands: &["muse"],
         marker: "",
-        app: "",
-        windows_app: "",
+        apps: &[],
+        windows_apps: &["muse/muse.cmd"],
     },
     Assistant {
         id: "freebuff",
@@ -306,8 +313,8 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         config: ".agents/mcp.json",
         commands: &["freebuff", "freebuff-desktop"],
         marker: "",
-        app: "Freebuff",
-        windows_app: "",
+        apps: &["Freebuff"],
+        windows_apps: &["Freebuff/Freebuff.exe", "Freebuff/freebuff-desktop.exe"],
     },
 ];
 
@@ -316,6 +323,120 @@ pub(super) fn find(id: &str) -> Result<&'static Assistant, String> {
         .iter()
         .find(|item| item.id == id)
         .ok_or_else(|| "This assistant does not support automatic local setup.".into())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Platform {
+    Linux,
+    Macos,
+    Windows,
+}
+
+impl Platform {
+    fn current() -> Self {
+        if cfg!(target_os = "macos") {
+            Self::Macos
+        } else if cfg!(windows) {
+            Self::Windows
+        } else {
+            Self::Linux
+        }
+    }
+}
+
+fn extra_bins(
+    home: &Path,
+    appdata: Option<&Path>,
+    local: Option<&Path>,
+    platform: Platform,
+) -> Vec<PathBuf> {
+    let mut bins = Vec::new();
+    for relative in [
+        ".local/bin",
+        ".bun/bin",
+        ".opencode/bin",
+        ".cargo/bin",
+        ".npm-global/bin",
+        ".volta/bin",
+        ".minimax-code",
+        ".minimax-code/bin",
+        ".openclaw/bin",
+        ".ori/bin",
+        ".local/share/pnpm",
+    ] {
+        bins.push(home.join(relative));
+    }
+    match platform {
+        Platform::Macos => {
+            bins.push(PathBuf::from("/opt/homebrew/bin"));
+            bins.push(PathBuf::from("/usr/local/bin"));
+        }
+        Platform::Linux => {
+            bins.push(PathBuf::from("/usr/local/bin"));
+            bins.push(PathBuf::from("/snap/bin"));
+        }
+        Platform::Windows => {}
+    }
+    if let Some(appdata) = appdata {
+        bins.push(appdata.join("npm"));
+        if platform == Platform::Windows {
+            if let Ok(versions) = std::fs::read_dir(appdata.join("nvm")) {
+                for version in versions.take(16).flatten() {
+                    bins.push(version.path());
+                }
+            }
+        }
+    }
+    if platform == Platform::Windows {
+        if let Some(local) = local {
+            for relative in [
+                "pnpm",
+                "Volta/bin",
+                "Microsoft/WinGet/Links",
+                "Microsoft/WindowsApps",
+                "hermes/bin",
+                "agy/bin",
+            ] {
+                bins.push(local.join(relative));
+            }
+            bins.push(home.join("scoop/shims"));
+        }
+    }
+    for root in [
+        home.join(".nvm/versions/node"),
+        home.join(".local/share/fnm/node-versions"),
+    ] {
+        if let Ok(versions) = std::fs::read_dir(root) {
+            for version in versions.take(16).flatten() {
+                for bin in [
+                    version.path().join("bin"),
+                    version.path().join("installation/bin"),
+                ] {
+                    if bin.is_dir() {
+                        bins.push(bin);
+                    }
+                }
+            }
+        }
+    }
+    bins
+}
+
+fn program_roots(
+    local: Option<&Path>,
+    program_files: Option<&Path>,
+    program_files_x86: Option<&Path>,
+) -> Vec<PathBuf> {
+    let mut programs = Vec::new();
+    if let Some(local) = local {
+        programs.push(local.join("Programs"));
+        programs.push(local.join("Microsoft/WindowsApps"));
+        programs.push(local.to_path_buf());
+    }
+    for path in [program_files, program_files_x86].into_iter().flatten() {
+        programs.push(path.to_path_buf());
+    }
+    programs
 }
 
 pub(super) struct Computer {
@@ -340,11 +461,14 @@ impl Computer {
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .unwrap_or_else(|| home.join(".config"));
-        let support = if cfg!(target_os = "macos") {
+        let platform = Platform::current();
+        let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
+        let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+        let support = if platform == Platform::Macos {
             home.join("Library/Application Support")
-        } else if cfg!(windows) {
-            std::env::var_os("APPDATA")
-                .map(PathBuf::from)
+        } else if platform == Platform::Windows {
+            appdata
+                .clone()
                 .ok_or("Cannot find your application configuration directory.")?
         } else {
             config.clone()
@@ -356,28 +480,21 @@ impl Computer {
                     .collect()
             })
             .unwrap_or_default();
-        for relative in [
-            ".local/bin",
-            ".bun/bin",
-            ".opencode/bin",
-            ".cargo/bin",
-            ".npm-global/bin",
-        ] {
-            bins.push(home.join(relative));
-        }
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            bins.push(PathBuf::from(appdata).join("npm"));
-        }
-        let mut programs = Vec::new();
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            programs.push(PathBuf::from(&local).join("Programs"));
-            programs.push(PathBuf::from(local));
-        }
-        for variable in ["ProgramFiles", "ProgramFiles(x86)"] {
-            if let Some(path) = std::env::var_os(variable) {
-                programs.push(PathBuf::from(path));
-            }
-        }
+        bins.extend(extra_bins(
+            &home,
+            appdata.as_deref(),
+            local.as_deref(),
+            platform,
+        ));
+        let programs = program_roots(
+            local.as_deref(),
+            std::env::var_os("ProgramFiles")
+                .map(PathBuf::from)
+                .as_deref(),
+            std::env::var_os("ProgramFiles(x86)")
+                .map(PathBuf::from)
+                .as_deref(),
+        );
         let mut overrides = Vec::new();
         for (id, variable, file) in [
             ("codex", "CODEX_HOME", "config.toml"),
@@ -400,15 +517,19 @@ impl Computer {
             }),
         ));
         overrides.push(("openclaw", openclaw_config(&home)));
-        let hermes_base = if cfg!(windows) {
-            absolute_env("LOCALAPPDATA").unwrap_or_else(|| home.join("AppData/Local"))
+        let hermes_base = if platform == Platform::Windows {
+            local.clone().unwrap_or_else(|| home.join("AppData/Local"))
         } else {
             home.clone()
         };
         let suffix = std::env::var("HERMES_DATA_DIR_SUFFIX").unwrap_or_default();
         let hermes_dir = format!(
             "{}{suffix}",
-            if cfg!(windows) { "hermes" } else { ".hermes" }
+            if platform == Platform::Windows {
+                "hermes"
+            } else {
+                ".hermes"
+            }
         );
         let hermes_path = if hermes_dir.contains(['/', '\\']) {
             Err("The Hermes data directory suffix is invalid.".into())
@@ -457,7 +578,7 @@ impl Computer {
             support,
             bins,
             programs,
-            windows: cfg!(windows),
+            windows: platform == Platform::Windows,
             overrides,
             mise_installs,
         })
@@ -518,9 +639,6 @@ impl Computer {
                     let root = profile_dir.and_then(Path::parent).unwrap_or(home);
                     root.join("hermes-agent/pyproject.toml").is_file()
                 }),
-                "openclaw" => {
-                    is_executable(&self.home.join(".openclaw/bin/openclaw"), self.windows)
-                }
                 "antigravity" => self.home.join(".gemini/antigravity").is_dir(),
                 "minimax-code" => path
                     .parent()
@@ -532,16 +650,18 @@ impl Computer {
                 "claude" | "vscode" | "amp" | "crush" | "devin"
             ) && path.parent().is_some_and(Path::is_dir))
             || (!assistant.marker.is_empty() && self.home.join(assistant.marker).is_dir())
-            || (!assistant.app.is_empty()
-                && self
+            || self.apps.iter().any(|root| {
+                assistant
                     .apps
                     .iter()
-                    .any(|root| root.join(format!("{}.app", assistant.app)).is_dir()))
-            || (!assistant.windows_app.is_empty()
-                && self
-                    .programs
+                    .any(|app| root.join(format!("{app}.app")).is_dir())
+            })
+            || self.programs.iter().any(|root| {
+                assistant
+                    .windows_apps
                     .iter()
-                    .any(|root| root.join(assistant.windows_app).is_file()))
+                    .any(|app| root.join(app).is_file())
+            })
             || assistant.commands.iter().any(|name| {
                 // Windows itself ships cmd.exe; the npm package also provides
                 // three unambiguous command names on every platform.
@@ -817,6 +937,190 @@ mod tests {
         ));
         assert!(!root.join("config").exists());
         assert!(!root.join(".omp").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    fn test_computer(root: &Path, platform: Platform) -> Computer {
+        let home = root.join("home");
+        let appdata = root.join("AppData/Roaming");
+        let local = root.join("AppData/Local");
+        let config = home.join(".config");
+        let support = match platform {
+            Platform::Macos => home.join("Library/Application Support"),
+            Platform::Windows => appdata.clone(),
+            Platform::Linux => config.clone(),
+        };
+        let mut bins = extra_bins(&home, Some(&appdata), Some(&local), platform);
+        bins.push(root.join("bin"));
+        Computer {
+            home,
+            config,
+            support,
+            bins,
+            apps: vec![root.join("apps")],
+            programs: program_roots(
+                Some(&local),
+                Some(&root.join("ProgramFiles")),
+                Some(&root.join("ProgramFilesX86")),
+            ),
+            windows: platform == Platform::Windows,
+            overrides: vec![],
+            mise_installs: root.join("mise/installs"),
+        }
+    }
+
+    fn create_test_file(path: &Path, executable: bool) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "not executed").unwrap();
+        #[cfg(unix)]
+        if executable {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let _ = executable;
+    }
+
+    #[test]
+    fn every_assistant_is_detectable_on_linux_macos_and_windows() {
+        for platform in [Platform::Linux, Platform::Macos, Platform::Windows] {
+            let root = std::env::temp_dir().join(format!(
+                "student-mcp-matrix-{}-{}",
+                crate::config::random_hex(8),
+                matches!(platform, Platform::Windows)
+            ));
+            let computer = test_computer(&root, platform);
+            for assistant in ASSISTANTS {
+                let command = assistant.commands[0];
+                let executable = if platform == Platform::Windows {
+                    root.join("bin").join(format!("{command}.cmd"))
+                } else {
+                    root.join("bin").join(command)
+                };
+                create_test_file(&executable, true);
+                assert!(
+                    computer.detected(assistant, &computer.path(assistant)),
+                    "{} was not detected from its command on {:?}",
+                    assistant.id,
+                    platform
+                );
+                std::fs::remove_file(executable).unwrap();
+            }
+            for assistant in ASSISTANTS {
+                if assistant.id == "freebuff" {
+                    continue;
+                }
+                let path = computer.path(assistant);
+                create_test_file(&path, false);
+                assert!(
+                    computer.detected(assistant, &path),
+                    "{} was not detected from its config on {:?}",
+                    assistant.id,
+                    platform
+                );
+                std::fs::remove_file(path).unwrap();
+            }
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn every_bundled_app_is_detected_on_macos_and_windows() {
+        let root =
+            std::env::temp_dir().join(format!("student-mcp-apps-{}", crate::config::random_hex(8)));
+        let mac = test_computer(&root, Platform::Macos);
+        for assistant in ASSISTANTS.iter().filter(|item| !item.apps.is_empty()) {
+            let bundle = mac.apps[0].join(format!("{}.app", assistant.apps[0]));
+            std::fs::create_dir_all(&bundle).unwrap();
+            assert!(
+                mac.detected(assistant, &mac.path(assistant)),
+                "{}",
+                assistant.id
+            );
+            std::fs::remove_dir_all(bundle).unwrap();
+        }
+        let windows = test_computer(&root, Platform::Windows);
+        for assistant in ASSISTANTS
+            .iter()
+            .filter(|item| !item.windows_apps.is_empty())
+        {
+            let executable = windows.programs[0].join(assistant.windows_apps[0]);
+            create_test_file(&executable, false);
+            assert!(
+                windows.detected(assistant, &windows.path(assistant)),
+                "{}",
+                assistant.id
+            );
+            std::fs::remove_file(executable).unwrap();
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn common_cli_install_folders_are_checked_per_platform() {
+        let root =
+            std::env::temp_dir().join(format!("student-mcp-bins-{}", crate::config::random_hex(8)));
+        let home = root.join("home");
+        let appdata = root.join("Roaming");
+        let local = root.join("Local");
+        let linux = extra_bins(&home, Some(&appdata), Some(&local), Platform::Linux);
+        assert!(linux.contains(&home.join(".minimax-code/bin")));
+        assert!(linux.contains(&home.join(".openclaw/bin")));
+        assert!(linux.contains(&home.join(".ori/bin")));
+        assert!(linux.contains(&PathBuf::from("/snap/bin")));
+        let macos = extra_bins(&home, Some(&appdata), Some(&local), Platform::Macos);
+        assert!(macos.contains(&PathBuf::from("/opt/homebrew/bin")));
+        assert!(macos.contains(&PathBuf::from("/usr/local/bin")));
+        let windows = extra_bins(&home, Some(&appdata), Some(&local), Platform::Windows);
+        for expected in [
+            appdata.join("npm"),
+            local.join("pnpm"),
+            local.join("Microsoft/WinGet/Links"),
+            local.join("Microsoft/WindowsApps"),
+            local.join("hermes/bin"),
+            local.join("agy/bin"),
+            home.join("scoop/shims"),
+        ] {
+            assert!(windows.contains(&expected), "{}", expected.display());
+        }
+        let programs = program_roots(Some(&local), Some(&root.join("PF")), None);
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(programs.contains(&local.join("Programs")));
+        assert!(programs.contains(&local.join("Microsoft/WindowsApps")));
+        assert!(programs.contains(&root.join("PF")));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn rescan_detects_opencode_desktop_installed_in_windows_default_folder() {
+        let root = std::env::temp_dir().join(format!(
+            "student-mcp-rescan-{}",
+            crate::config::random_hex(8)
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let programs = root.join("programs");
+        let computer = Computer {
+            home: root.clone(),
+            config: root.join("config"),
+            support: root.join("support"),
+            bins: vec![],
+            apps: vec![],
+            programs: vec![programs.clone()],
+            windows: true,
+            overrides: vec![],
+            mise_installs: root.join("mise/installs"),
+        };
+        let opencode = find("opencode").unwrap();
+        let config = computer.path(opencode);
+        assert!(!computer.detected(opencode, &config));
+        let executable = programs.join("opencode-desktop/opencode.exe");
+        std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+        std::fs::write(&executable, "not executed").unwrap();
+        assert!(computer.detected(opencode, &config));
+        assert!(!config.exists(), "Scanning must remain read-only");
+        std::fs::remove_file(&executable).unwrap();
+        let renamed = programs.join("opencode-desktop/opencode-desktop.exe");
+        std::fs::write(&renamed, "not executed").unwrap();
+        assert!(computer.detected(opencode, &config));
         std::fs::remove_dir_all(root).unwrap();
     }
 

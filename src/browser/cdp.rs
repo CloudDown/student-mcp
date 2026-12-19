@@ -1,5 +1,5 @@
-//! Loopback DevTools connection, command replies and interleaved browser events.
-use super::{install, Browser, Service};
+//! Loopback browser connections, command replies and interleaved events.
+use super::{progress, Browser, DriverState, Service};
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -44,25 +44,33 @@ fn open_socket(port: u16, ws: &str) -> Result<WebSocket<TcpStream>, String> {
 }
 
 impl Browser {
-    pub(super) fn connect(
-        &mut self,
-        active_port: &Path,
-        cancelled: &AtomicBool,
-    ) -> Result<(), String> {
+    pub(super) fn connect(&mut self, cancelled: &AtomicBool) -> Result<(), String> {
+        match self.kind {
+            super::discovery::BrowserKind::Chromium => self.cdp_connect(cancelled),
+            super::discovery::BrowserKind::Firefox => self.bidi_connect(cancelled),
+            super::discovery::BrowserKind::Safari => self.safari_connect(cancelled),
+        }
+    }
+
+    fn cdp_connect(&mut self, cancelled: &AtomicBool) -> Result<(), String> {
+        let active_port = self.dir.join("DevToolsActivePort");
         let until = Instant::now() + Duration::from_secs(15);
         let agent = ureq::AgentBuilder::new()
             .redirects(0)
             .timeout(Duration::from_secs(2))
             .build();
         loop {
-            install::check_cancelled(cancelled)?;
+            progress::check_cancelled(cancelled)?;
             if self.child.try_wait().ok().flatten().is_some() {
                 return Err(
                     "Browser exited. Check that a desktop display is available for sign-in.".into(),
                 );
             }
-            if let Some((port, ws)) = page_endpoint(&agent, active_port) {
-                self.socket = Some(open_socket(port, &ws)?);
+            if let Some((port, ws)) = page_endpoint(&agent, &active_port) {
+                let socket = open_socket(port, &ws)?;
+                if let DriverState::Cdp { socket: slot } = &mut self.driver {
+                    *slot = Some(socket);
+                }
                 break;
             }
             if Instant::now() >= until {
@@ -70,28 +78,60 @@ impl Browser {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        self.call("Page.enable", json!({}))?;
-        self.call("Runtime.enable", json!({}))?;
-        self.call("Network.enable", json!({}))?;
+        self.cdp_call("Page.enable", json!({}))?;
+        self.cdp_call("Runtime.enable", json!({}))?;
+        self.cdp_call("Network.enable", json!({}))?;
         Ok(())
     }
 
     pub(super) fn send(&mut self, method: &str, params: Value) -> Result<u64, String> {
+        match self.kind {
+            super::discovery::BrowserKind::Chromium => self.cdp_send(method, params),
+            super::discovery::BrowserKind::Firefox => self.bidi_send(method, params),
+            super::discovery::BrowserKind::Safari => self.safari_send(method, params),
+        }
+    }
+
+    pub(super) fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        match self.kind {
+            super::discovery::BrowserKind::Chromium => self.cdp_call(method, params),
+            super::discovery::BrowserKind::Firefox => self.bidi_call(method, params),
+            super::discovery::BrowserKind::Safari => self.safari_call(method, params),
+        }
+    }
+
+    pub(super) fn evaluate(&mut self, expression: String) -> Result<Value, String> {
+        match self.kind {
+            super::discovery::BrowserKind::Chromium => self.cdp_evaluate(expression),
+            super::discovery::BrowserKind::Firefox => self.bidi_evaluate(expression),
+            super::discovery::BrowserKind::Safari => self.safari_evaluate(expression),
+        }
+    }
+
+    fn cdp_socket(&mut self) -> Result<&mut WebSocket<TcpStream>, String> {
+        match &mut self.driver {
+            DriverState::Cdp {
+                socket: Some(socket),
+            } => Ok(socket),
+            _ => Err("Browser closed.".into()),
+        }
+    }
+
+    pub(super) fn cdp_send(&mut self, method: &str, params: Value) -> Result<u64, String> {
         self.sequence += 1;
-        self.socket
-            .as_mut()
-            .ok_or("Browser closed.")?
+        let sequence = self.sequence;
+        self.cdp_socket()?
             .send(Message::Text(
-                json!({"id":self.sequence,"method":method,"params":params})
+                json!({"id":sequence,"method":method,"params":params})
                     .to_string()
                     .into(),
             ))
             .map_err(|_| "Browser connection lost. Verify action state before retrying.")?;
-        Ok(self.sequence)
+        Ok(sequence)
     }
 
-    pub(super) fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        let id = self.send(method, params)?;
+    pub(super) fn cdp_call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        let id = self.cdp_send(method, params)?;
         let until = Instant::now() + Duration::from_secs(35);
         loop {
             let remaining = until.saturating_duration_since(Instant::now());
@@ -100,7 +140,7 @@ impl Browser {
                     "Browser request timed out. Verify action state before retrying.".into(),
                 );
             }
-            let socket = self.socket.as_mut().ok_or("Browser closed.")?;
+            let socket = self.cdp_socket()?;
             socket.get_mut().set_read_timeout(Some(remaining)).ok();
             let message = socket.read().map_err(|_| {
                 "Browser connection lost or timed out. Verify action state before retrying."
@@ -126,8 +166,11 @@ impl Browser {
         }
     }
 
-    pub(super) fn evaluate(&mut self, expression: String) -> Result<Value, String> {
-        let result = self.call("Runtime.evaluate", json!({"expression":expression,"awaitPromise":true,"returnByValue":true,"timeout":30000}))?;
+    pub(super) fn cdp_evaluate(&mut self, expression: String) -> Result<Value, String> {
+        let result = self.cdp_call(
+            "Runtime.evaluate",
+            json!({"expression":expression,"awaitPromise":true,"returnByValue":true,"timeout":30000}),
+        )?;
         if result.get("exceptionDetails").is_some() {
             return Err(
                 "Browser page could not complete the request. Verify action state before retrying."

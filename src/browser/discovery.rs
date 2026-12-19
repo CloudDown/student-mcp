@@ -1,20 +1,47 @@
-//! Select a compatible local Chromium before considering a managed installation.
-use super::install;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-use std::fs;
+//! Select an installed browser. Nothing is downloaded or installed.
 use std::{
     path::{Path, PathBuf},
     process::Command,
 };
 
-fn is_chromium_browser(path: &Path) -> bool {
-    let name = path
-        .file_stem()
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BrowserKind {
+    Chromium,
+    Firefox,
+    Safari,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct BrowserExecutable {
+    pub path: PathBuf,
+    pub kind: BrowserKind,
+}
+
+pub(crate) const NO_BROWSER: &str = "No supported browser is installed. Install Chrome, Chromium, Edge, Brave, Firefox, LibreWolf or Safari (macOS), then try again.";
+
+fn normalized_name(path: &Path) -> String {
+    path.file_stem()
         .unwrap_or_default()
         .to_string_lossy()
-        .to_ascii_lowercase();
-    let name = name.replace(['-', '_', ' '], "");
-    [
+        .to_ascii_lowercase()
+        .replace(['-', '_', ' '], "")
+}
+
+pub(crate) fn browser_kind(path: &Path) -> Option<BrowserKind> {
+    let name = normalized_name(path);
+    if name.contains("firefox")
+        || name.contains("librewolf")
+        || name.contains("waterfox")
+        || name.contains("icecat")
+        || name.contains("abrowser")
+        || name.contains("floorp")
+    {
+        return Some(BrowserKind::Firefox);
+    }
+    if name.contains("safari") || name == "safaridriver" {
+        return Some(BrowserKind::Safari);
+    }
+    if [
         "chrome",
         "chromium",
         "msedge",
@@ -30,8 +57,21 @@ fn is_chromium_browser(path: &Path) -> bool {
     ]
     .iter()
     .any(|marker| name.contains(marker))
-        && !name.contains("firefox")
-        && !name.contains("safari")
+    {
+        return Some(BrowserKind::Chromium);
+    }
+    None
+}
+
+fn browser_at(path: PathBuf) -> Option<BrowserExecutable> {
+    if !path.is_file() {
+        return None;
+    }
+    let kind = browser_kind(&path)?;
+    Some(BrowserExecutable {
+        path: prefer_real_chromium(path, kind),
+        kind,
+    })
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -75,7 +115,10 @@ fn resolve_command(command: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-fn prefer_real_chromium(path: PathBuf) -> PathBuf {
+fn prefer_real_chromium(path: PathBuf, kind: BrowserKind) -> PathBuf {
+    if kind != BrowserKind::Chromium {
+        return path;
+    }
     let Ok(target) = path.canonicalize() else {
         return path;
     };
@@ -129,7 +172,7 @@ fn linux_desktop_file(id: &str) -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
-fn default_https_browser() -> Option<PathBuf> {
+fn default_https_browser() -> Option<BrowserExecutable> {
     #[cfg(target_os = "linux")]
     {
         let mut ids = Vec::new();
@@ -160,8 +203,8 @@ fn default_https_browser() -> Option<PathBuf> {
             if name.contains("omarchy-launch-browser") || name.contains("xdg-open") {
                 continue;
             }
-            if is_chromium_browser(&path) {
-                return Some(prefer_real_chromium(path));
+            if let Some(browser) = browser_at(path) {
+                return Some(browser);
             }
         }
         None
@@ -181,6 +224,10 @@ fn default_https_browser() -> Option<PathBuf> {
                 "Helium",
                 "Vivaldi",
                 "Opera",
+                "Firefox",
+                "LibreWolf",
+                "Waterfox",
+                "Safari",
             ]
             .into_iter()
             .map(|name| macos.join(name))
@@ -195,7 +242,7 @@ fn default_https_browser() -> Option<PathBuf> {
         } else {
             path
         };
-        is_chromium_browser(&binary).then_some(prefer_real_chromium(binary))
+        browser_at(binary)
     }
     #[cfg(target_os = "windows")]
     {
@@ -216,11 +263,7 @@ fn default_https_browser() -> Option<PathBuf> {
                 "/ve",
             ],
         )?)?;
-        let path = PathBuf::from(split_command(&command)?);
-        path.is_file()
-            .then_some(path)
-            .filter(|path| is_chromium_browser(path))
-            .map(prefer_real_chromium)
+        browser_at(PathBuf::from(split_command(&command)?))
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {
@@ -228,18 +271,34 @@ fn default_https_browser() -> Option<PathBuf> {
     }
 }
 
-// Discovery never downloads anything: MCP requests may only use an installed browser.
-pub(super) fn system_executable() -> Result<Option<PathBuf>, String> {
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use std::fs;
+
+// Discovery never downloads anything: use an installed browser only.
+pub(super) fn system_browser() -> Result<Option<BrowserExecutable>, String> {
     if let Some(path) = std::env::var_os("STUDENT_MCP_BROWSER") {
         let path = PathBuf::from(path);
-        return if path.is_absolute() && path.is_file() && is_chromium_browser(&path) {
-            Ok(Some(prefer_real_chromium(path)))
-        } else {
-            Err("STUDENT_MCP_BROWSER must be an absolute path to a Chromium-based browser.".into())
-        };
+        if !path.is_absolute() {
+            return Err(
+                "STUDENT_MCP_BROWSER must be an absolute path to an installed browser.".into(),
+            );
+        }
+        return browser_at(path).map(Some).ok_or_else(|| {
+            format!(
+                "STUDENT_MCP_BROWSER must point to Chrome, Chromium, Edge, Brave, Helium, Firefox, LibreWolf or Safari. {NO_BROWSER}"
+            )
+        });
     }
-    if let Some(path) = default_https_browser() {
-        return Ok(Some(path));
+    let mut safari_default = None;
+    if let Some(browser) = default_https_browser() {
+        if browser.kind == BrowserKind::Safari {
+            // Safari has no headless/preload/network interception. Prefer an
+            // installed Chrome/Firefox when both exist; keep Safari as last
+            // resort on Macs that only have Safari.
+            safari_default = Some(browser);
+        } else {
+            return Ok(Some(browser));
+        }
     }
     let mut candidates = vec![
         PathBuf::from("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
@@ -247,6 +306,10 @@ pub(super) fn system_executable() -> Result<Option<PathBuf>, String> {
         PathBuf::from("/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"),
         PathBuf::from("/Applications/Helium.app/Contents/MacOS/Helium"),
         PathBuf::from("/Applications/Chromium.app/Contents/MacOS/Chromium"),
+        PathBuf::from("/Applications/Firefox.app/Contents/MacOS/firefox"),
+        PathBuf::from("/Applications/LibreWolf.app/Contents/MacOS/librewolf"),
+        PathBuf::from("/Applications/Waterfox.app/Contents/MacOS/waterfox"),
+        PathBuf::from("/Applications/Safari.app/Contents/MacOS/Safari"),
     ];
     if let Some(home) = std::env::var_os("HOME") {
         for name in [
@@ -255,10 +318,27 @@ pub(super) fn system_executable() -> Result<Option<PathBuf>, String> {
             "Brave Browser",
             "Helium",
             "Chromium",
+            "Firefox",
+            "LibreWolf",
+            "Waterfox",
+            "Safari",
         ] {
-            candidates.push(
-                PathBuf::from(&home).join(format!("Applications/{name}.app/Contents/MacOS/{name}")),
-            );
+            let macos =
+                PathBuf::from(&home).join(format!("Applications/{name}.app/Contents/MacOS"));
+            for binary in [
+                name,
+                "firefox",
+                "librewolf",
+                "waterfox",
+                "Google Chrome",
+                "Microsoft Edge",
+                "Brave Browser",
+                "Helium",
+                "Chromium",
+                "Safari",
+            ] {
+                candidates.push(macos.join(binary));
+            }
         }
     }
     for root in ["PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"] {
@@ -267,10 +347,16 @@ pub(super) fn system_executable() -> Result<Option<PathBuf>, String> {
                 "Google/Chrome/Application/chrome.exe",
                 "Microsoft/Edge/Application/msedge.exe",
                 "BraveSoftware/Brave-Browser/Application/brave.exe",
+                "Mozilla Firefox/firefox.exe",
+                "LibreWolf/librewolf.exe",
+                "Waterfox/waterfox.exe",
             ] {
                 candidates.push(PathBuf::from(&root).join(name));
             }
         }
+    }
+    for fixed in ["/usr/lib/firefox/firefox", "/usr/lib64/firefox/firefox"] {
+        candidates.push(PathBuf::from(fixed));
     }
     if let Some(paths) = std::env::var_os("PATH") {
         for path in std::env::split_paths(&paths) {
@@ -288,64 +374,111 @@ pub(super) fn system_executable() -> Result<Option<PathBuf>, String> {
                 "chrome.exe",
                 "msedge.exe",
                 "brave.exe",
+                "firefox",
+                "firefox-esr",
+                "firefox-bin",
+                "librewolf",
+                "waterfox",
+                "zen",
+                "zen-browser",
+                "floorp",
+                "org.mozilla.firefox",
             ] {
                 candidates.push(path.join(name));
             }
         }
     }
-    Ok(candidates
-        .into_iter()
-        .find(|path| path.is_file() && is_chromium_browser(path))
-        .map(prefer_real_chromium))
-}
-
-pub(super) fn executable() -> Result<PathBuf, String> {
-    system_executable()?.or_else(install::available).ok_or_else(|| {
-        "No compatible browser is installed. Open student-mcp and choose Connect with browser to approve a browser download.".into()
-    })
-}
-
-pub fn needs_download() -> Result<bool, String> {
-    Ok(system_executable()?.or_else(install::available).is_none())
-}
-
-pub(super) fn download_permitted(installed: bool, consent: bool) -> Result<bool, String> {
-    if installed {
-        return Ok(false);
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(home) = std::env::var_os("HOME") {
+            for dir in [".local/share/flatpak/exports/bin", ".local/bin"] {
+                let base = PathBuf::from(&home).join(dir);
+                for name in [
+                    "org.mozilla.firefox",
+                    "org.chromium.Chromium",
+                    "com.google.Chrome",
+                    "org.mozilla.firefox.desktop",
+                ] {
+                    candidates.push(base.join(name));
+                }
+            }
+        }
+        for dir in ["/var/lib/flatpak/exports/bin", "/snap/bin"] {
+            for name in [
+                "org.mozilla.firefox",
+                "org.chromium.Chromium",
+                "com.google.Chrome",
+                "firefox",
+            ] {
+                candidates.push(PathBuf::from(dir).join(name));
+            }
+        }
     }
-    if consent {
-        return Ok(true);
+    if let Some(browser) = candidates.into_iter().find_map(browser_at) {
+        return Ok(Some(browser));
     }
-    Err("No compatible browser found. Approve the Chrome for Testing download in student-mcp, or install Chrome, Edge or Brave and try again.".into())
+    // Safari automation is only usable when Apple's safaridriver is present.
+    #[cfg(target_os = "macos")]
+    if Path::new("/usr/bin/safaridriver").is_file() {
+        if let Some(browser) = safari_default.or_else(|| {
+            browser_at(PathBuf::from(
+                "/Applications/Safari.app/Contents/MacOS/Safari",
+            ))
+        }) {
+            return Ok(Some(browser));
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = safari_default;
+    Ok(None)
+}
+
+pub(super) fn executable() -> Result<BrowserExecutable, String> {
+    system_browser()?.ok_or_else(|| NO_BROWSER.into())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn installed_browser_is_preferred_and_download_requires_explicit_consent() {
-        assert!(!download_permitted(true, false).unwrap());
-        assert!(!download_permitted(true, true).unwrap());
-        assert!(download_permitted(false, false).is_err());
-        assert!(download_permitted(false, true).unwrap());
-    }
 
     #[test]
-    fn default_browser_detection_accepts_chromium_family_only() {
-        assert!(is_chromium_browser(Path::new("/usr/bin/helium-browser")));
-        assert!(is_chromium_browser(Path::new(
-            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"
-        )));
-        assert!(is_chromium_browser(Path::new(
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-        )));
-        assert!(!is_chromium_browser(Path::new("/usr/bin/firefox")));
-        assert!(!is_chromium_browser(Path::new(
-            "/Applications/Safari.app/Contents/MacOS/Safari"
-        )));
+    fn discovery_accepts_chromium_firefox_and_safari_only() {
+        assert_eq!(
+            browser_kind(Path::new("/usr/bin/helium-browser")),
+            Some(BrowserKind::Chromium)
+        );
+        assert_eq!(
+            browser_kind(Path::new(
+                r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"
+            )),
+            Some(BrowserKind::Chromium)
+        );
+        assert_eq!(
+            browser_kind(Path::new(
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+            )),
+            Some(BrowserKind::Chromium)
+        );
+        assert_eq!(
+            browser_kind(Path::new("/usr/bin/firefox")),
+            Some(BrowserKind::Firefox)
+        );
+        assert_eq!(
+            browser_kind(Path::new("/usr/bin/librewolf")),
+            Some(BrowserKind::Firefox)
+        );
+        assert_eq!(
+            browser_kind(Path::new("/Applications/Safari.app/Contents/MacOS/Safari")),
+            Some(BrowserKind::Safari)
+        );
+        assert_eq!(browser_kind(Path::new("/usr/bin/epiphany")), None);
         assert_eq!(
             parse_desktop_exec("[Desktop Entry]\nName=Browser\nExec=helium-browser %U\n"),
             Some("helium-browser".into())
+        );
+        assert_eq!(
+            parse_desktop_exec("Exec=firefox %u\n"),
+            Some("firefox".into())
         );
         assert_eq!(
             parse_desktop_exec("Exec=\"/opt/helium-browser-bin/helium-wrapper\" %U\n"),
@@ -365,9 +498,8 @@ mod tests {
             ),
             Some(r"C:\Program Files\Google\Chrome\Application\chrome.exe".into())
         );
-        if let Some(path) = default_https_browser() {
-            assert!(path.is_file(), "{path:?}");
-            assert!(is_chromium_browser(&path), "{path:?}");
+        if let Some(browser) = default_https_browser() {
+            assert!(browser.path.is_file(), "{:?}", browser.path);
         }
     }
 }

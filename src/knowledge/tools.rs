@@ -149,7 +149,12 @@ impl Memory {
             ORDER BY bm25(search,5,1,2),e.id LIMIT ?3 OFFSET ?4")?;
         let rows = stmt
             .query_map(
-                params![words.join(" AND "), course, SIZE + 1, offset],
+                params![
+                    words.join(" AND "),
+                    course,
+                    (SIZE + 1) as i64,
+                    i64::try_from(offset).unwrap_or(i64::MAX)
+                ],
                 entry,
             )?
             .collect::<Result<Vec<_>>>()?;
@@ -175,7 +180,7 @@ impl Memory {
                 FROM docs d WHERE ?1 IS NULL OR course=?1 ORDER BY course,section,filename,id LIMIT ?2 OFFSET ?3",
         };
         let mut stmt = db.prepare(sql)?;
-        let rows=stmt.query_map(params![course,SIZE+1,offset],|r| match view {
+        let rows=stmt.query_map(params![course,(SIZE+1) as i64,i64::try_from(offset).unwrap_or(i64::MAX)],|r| match view {
             "courses"=>Ok(json!({"courseId":r.get::<_,String>(0)?,"title":r.get::<_,Option<String>>(1)?,
                 "documents":r.get::<_,u32>(2)?,"opened":r.get::<_,u32>(3)?,"indexedTextPages":r.get::<_,u32>(4)?})),
             "skills"=>entry(r),
@@ -263,7 +268,7 @@ impl Memory {
         if !tx
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM delivered WHERE doc=?1 AND page=?2)",
-                params![id, page],
+                params![id, page as i64],
                 |r| r.get::<_, bool>(0),
             )
             .map_err(|_| UNAVAILABLE)?
@@ -274,7 +279,7 @@ impl Memory {
             let body: Option<String> = tx
                 .query_row(
                     "SELECT body FROM entries WHERE doc=?1 AND page=?2 AND kind='page'",
-                    params![id, page],
+                    params![id, page as i64],
                     |r| r.get(0),
                 )
                 .optional()
@@ -291,11 +296,11 @@ impl Memory {
         }
         tx.execute(
             "DELETE FROM entries WHERE doc=?1 AND page=?2 AND topic=?3 AND kind=?4",
-            params![id, page, topic, kind],
+            params![id, page as i64, topic, kind],
         )
         .map_err(|_| UNAVAILABLE)?;
         tx.execute("INSERT INTO entries(doc,page,topic,kind,body,evidence,quote,related) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
-            params![id,page,topic,kind,note,evidence,quote,related.to_string()]).map_err(|_|UNAVAILABLE)?;
+            params![id,page as i64,topic,kind,note,evidence,quote,related.to_string()]).map_err(|_|UNAVAILABLE)?;
         tx.commit().map_err(|_| UNAVAILABLE)?;
         Ok(
             json!({"saved":true,"sourceId":id,"page":page,"evidence":evidence,"quoteMatched":quote.is_some()}),

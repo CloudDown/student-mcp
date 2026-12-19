@@ -1,5 +1,5 @@
 //! Official mobile bridge and read-only final-grades navigation.
-use super::{Browser, Service};
+use super::{discovery::BrowserKind, Browser, Service};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
@@ -80,13 +80,28 @@ impl Browser {
         origin: &str,
         visible: bool,
     ) -> Result<(), String> {
-        self.call("Runtime.addBinding", json!({"name":"studentMobileState"}))?;
         let script = include_str!("../resources/browser/omnivox.js")
             .replace("__STUDENT_MOBILE_STATE__", &self.profile.mobile.to_string());
-        self.call(
-            "Page.addScriptToEvaluateOnNewDocument",
-            json!({"source":script}),
-        )?;
+        match self.kind {
+            BrowserKind::Chromium => {
+                self.call("Runtime.addBinding", json!({"name":"studentMobileState"}))?;
+                self.call(
+                    "Page.addScriptToEvaluateOnNewDocument",
+                    json!({"source":script}),
+                )?;
+            }
+            BrowserKind::Firefox => {
+                let declaration =
+                    format!("(send) => {{ window.studentMobileState = send; {script} }}");
+                self.bidi_add_preload(declaration, "studentMobileState")?;
+            }
+            BrowserKind::Safari => {
+                return Err(
+                    "Omnivox browser sign-in requires Chrome, Chromium or Firefox; Safari does not support the mobile page bridge."
+                        .into(),
+                )
+            }
+        }
         let ua = self.mobile_ua();
         self.call(
             "Network.setUserAgentOverride",

@@ -14,7 +14,10 @@ const html=readFileSync(new URL('../src/resources/web/index.html',import.meta.ur
 const css=readFileSync(new URL('../src/resources/web/app.css',import.meta.url),'utf8');
 const js=readFileSync(new URL('../src/resources/web/app.js',import.meta.url),'utf8');
 const assetNames={moodle:'moodle-icon',omnivox:'omnivox-icon',brightspace:'brightspace-icon',canvas:'canvas-icon',grok:'grok-icon',claude:'claude-icon',chatgpt:'chatgpt-icon',gemini:'gemini-icon','app-icon':'app-icon-64'};
-const fixture={accounts:[{id:'fixture',service:'moodle',url:'https://school.example',enabled:true}],tunnel:'Ready(fixture)',local:true,public:true,autostart:false,link:'https://student.example/mcp/EXAMPLE-NOT-A-REAL-SECRET',local_link:'http://127.0.0.1:3000/mcp/EXAMPLE'};
+const fixture={accounts:[
+ {id:'fixture',service:'moodle',url:'https://school.example',enabled:true},
+ {id:'paused',service:'omnivox',url:'https://college.example',enabled:false},
+],tunnel:'Ready(fixture)',local:true,public:true,autostart:false,link:'https://student.example/mcp/EXAMPLE-NOT-A-REAL-SECRET',local_link:'http://127.0.0.1:3000/mcp/EXAMPLE'};
 try{
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  await context.addInitScript(()=>{
@@ -62,16 +65,43 @@ try{
     attached:branches.every(branch=>{const from=branch.getPointAtLength(0),to=branch.getPointAtLength(branch.getTotalLength()),button=document.querySelector('.assistant-entry').getBoundingClientRect();return Math.abs(from.x-(link.left-root.left+link.width/2))<1&&Math.abs(from.y-(link.bottom-root.top))<1&&Math.abs(to.x-(button.left-root.left+button.width/2))<1&&Math.abs(to.y-(button.top-root.top))<1&&!branch.hasAttribute('marker-end')})};
   });
   assert.deepEqual(branching,{count:1,trunk:false,attached:true},'Home must have one arrow to a single assistant button');
+  const serviceBranches=await page.locator('.map-branch:not([data-map-assistant])').evaluateAll(paths=>paths.map(path=>({
+   pathLength:path.getAttribute('pathLength'), dash:getComputedStyle(path).strokeDasharray,
+  })));
+  assert.deepEqual(serviceBranches,[
+   {pathLength:null,dash:'0.01px, 7px'},
+   {pathLength:'100',dash:'44px, 12px, 44px, 100px'},
+   {pathLength:null,dash:'none'},
+   {pathLength:null,dash:'none'},
+  ],'Enabled services are dotted, disabled services have one central break, and unconnected services are solid');
   await noOverflow();
   const box=await page.locator('.assistant-entry').boundingBox();assert.ok(box.width>=44&&box.height>=44);
   await snapshot('home-'+size);
  }
-  await openGeneral();
+ for(const [target,url] of [['home',fixture.link],['local',fixture.local_link],['public',fixture.link]]){
+  if(target==='local')await page.locator('.link-open').click();
+  const copy=page.locator(`[data-copy="${target}"]`);
+  const width=await copy.evaluate(el=>el.offsetWidth);
+  assert.equal(await copy.locator('.copy-success').isHidden(),true);
+  await copy.click();
+  assert.equal(await page.evaluate(()=>window.fixtureCopied),url);
+  await copy.locator('.copy-success').waitFor({state:'visible'});
+  assert.equal(await copy.locator('.copy-state:not(.copy-success)').isHidden(),true);
+  assert.equal(await copy.evaluate(el=>el.offsetWidth),width,'Copy feedback must not resize the button');
+ }
+ await home();
+ await openGeneral();
   assert.equal(await page.locator('.assistant-picker,.assistant-choice-map').count(),0,'There must be no intermediate choice page');
   assert.equal(await page.locator('.assistant-switcher button').count(),4);
    assert.equal(await page.locator('.assistant-switcher [aria-pressed="true"]').getAttribute('data-assistant'),'chatgpt');
    assert.equal(await page.locator('[data-assistant="others"]').count(),0,'The general MCP guide must be removed');
     assert.equal(await page.locator('.video-steps button').count(),2,'The video guide has previous/next controls');
+    for(const arrow of await page.locator('.video-steps button').all()){
+     const size=await arrow.boundingBox();
+     assert.ok(size.width>=44&&size.height>=44,'Guide controls keep the shared touch target');
+     assert.equal(await arrow.locator('svg').count(),1,'Guide controls use the shared navigation icon');
+    }
+    assert.equal(await page.locator('[data-guide-next] svg').evaluate(svg=>getComputedStyle(svg).rotate),'180deg');
     assert.equal(await page.locator('.video-steps span').innerText(),'1 / 3');
     assert.equal(await page.locator('.guide-shot source').getAttribute('src'),'/assets/guide-chatgpt-menu.mp4');
    assert.equal(requests.filter(path=>path.startsWith('/assistant/')).length,0,'ChatGPT must not detect or configure a local assistant');
