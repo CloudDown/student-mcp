@@ -28,6 +28,7 @@ try {
     if(path==='/assets/local-hermes.png'||path==='/assets/local-freebuff.png')return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path==='/state')return route.fulfill({json:state});
     if(path==='/update')return route.fulfill({json:update});
+    if(path==='/changelog')return route.fulfill({contentType:'text/plain',body:'# Changelog\n\n## Unreleased\n\n- **Upcoming change.** Details.\n\n## 0.9.0\n\n- Latest release notes.\n'});
     if(path==='/assistants')return route.fulfill({json:{assistants:[{assistant:'claude',name:'Claude Desktop',detected:true,configured:false,reload:'restart'},{assistant:'claude-code',name:'Claude Code',detected:true,configured:false,reload:'restart'},{assistant:'opencode',name:'OpenCode',detected:true,configured:false,reload:'automatic'},{assistant:'gemini',name:'Gemini CLI',detected:false,configured:false,reload:'restart'},{assistant:'hermes',name:'Hermes Agent / Desktop',detected:true,configured:false,reload:'restart'},{assistant:'freebuff',name:'Freebuff',detected:false,configured:false,reload:'restart'}]}});
     if(path.startsWith('/assistant/')){const id=path.slice('/assistant/'.length);return route.fulfill({json:{assistant:id,local:id!=='chatgpt',detected:id==='claude',configured:false}})}
     if(path==='/action'){
@@ -60,6 +61,19 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#help-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'help-button');
+  // The theme control sits bottom-right and switches the whole palette.
+  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'false');
+  const geometry=await page.locator('#theme-toggle').boundingBox();
+  const viewport=page.viewportSize();
+  assert.ok(geometry.x+geometry.width>viewport.width-80&&geometry.y+geometry.height>viewport.height-80,'Theme control stays in the bottom-right corner');
+  await page.locator('#theme-toggle').click();
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
+  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'true');
+  assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 245, 247)');
+  await page.reload();
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','Dark mode survives a reload');
+  await page.locator('#theme-toggle').click();
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
   await page.locator('#language-button').click();
   const languageSaved=page.waitForResponse(response=>response.url().endsWith('/action')&&response.request().postDataJSON().action==='language');
   await page.locator('[data-language="fr"]').click();
@@ -74,6 +88,12 @@ try {
   await page.goto('http://student.test/#test-secret');
   await page.waitForFunction(()=>document.documentElement.lang==='en');
   await page.waitForFunction(()=>updateState.error==='No network connection');
+  await page.locator('#update-label').click();
+  await page.getByRole('heading',{name:'What’s new',exact:true}).waitFor();
+  await page.getByText('Upcoming change.',{exact:false}).waitFor();
+  await page.getByText('Latest release notes.',{exact:true}).waitFor();
+  await page.locator('[data-changelog-close]').click();
+  assert.equal(await page.locator('#changelog').evaluate(d=>d.open),false);
   assert.equal(await page.locator('#update-status').isHidden(),true,'Background update checks stay quiet');
   update.install_error='Could not install update';
   await page.getByText(update.install_error,{exact:true}).waitFor();

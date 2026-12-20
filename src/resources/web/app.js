@@ -2,6 +2,9 @@ const $=id=>document.getElementById(id);let key=location.hash.slice(1)||sessionS
 const languages=['fr','es','en'];
 let language='en';
 let languageVersion=0,languageLoaded=false,languageSave=Promise.resolve();
+// Theme is a local display preference: light by default, dark when chosen.
+let theme='light';try{if(localStorage.getItem('student-mcp.theme')==='dark')theme='dark'}catch{}
+if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
 try{const saved=localStorage.getItem('student-mcp.language');language=languages.includes(saved)?saved:(navigator.language||'en').split('-')[0]}catch{}
 if(!languages.includes(language))language='en';
 // English is the source language; only UI copy is translated, never account data or server diagnostics.
@@ -32,7 +35,7 @@ const translations={
  'Preparing the sign-in browser…':['Préparation du navigateur de connexion…','Preparando el navegador de inicio de sesión…'],
   'Opening the sign-in window…':['Ouverture de la fenêtre de connexion…','Abriendo la ventana de inicio de sesión…'],
  'Student MCP':['MCP étudiant','MCP estudiante'],
- 'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'],
+ 'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'], 'Activate dark mode':['Activer le mode sombre','Activar el modo oscuro'], 'Activate light mode':['Activer le mode clair','Activar el modo claro'],
  'Help and feedback':['Aide et retours','Ayuda y comentarios'], 'Help':['Aide','Ayuda'], 'Report a problem':['Signaler un problème','Informar de un problema'],
  'Install update':['Installer la mise à jour','Instalar actualización'],
  'Checking for updates…':['Vérification des mises à jour…','Buscando actualizaciones…'],
@@ -49,7 +52,8 @@ const translations={
  'Loading tools…':['Chargement des outils…','Cargando herramientas…'],
  'Could not load tools.':['Impossible de charger les outils.','No se pudieron cargar las herramientas.'],
  'No tools available.':['Aucun outil disponible.','No hay herramientas disponibles.'],
-  'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Check connection':['Vérifier la connexion','Comprobar conexión'], 'Account information':['Informations du compte','Información de la cuenta'], 'Connection':['Connexion','Conexión'], 'On':['Activé','Activado'], 'Launch at startup':['Lancer au démarrage','Iniciar al arrancar'],
+  'What’s new':['Quoi de neuf','Novedades'], 'View what’s new':['Voir les nouveautés','Ver las novedades'], 'Upcoming':['À venir','Próximamente'], 'Loading…':['Chargement…','Cargando…'], 'Could not load the latest changes.':['Impossible de charger les nouveautés.','No se pudieron cargar las novedades.'],
+ 'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Check connection':['Vérifier la connexion','Comprobar conexión'], 'Account information':['Informations du compte','Información de la cuenta'], 'Connection':['Connexion','Conexión'], 'On':['Activé','Activado'], 'Launch at startup':['Lancer au démarrage','Iniciar al arrancar'],
  'Search your school':['Recherche ton établissement','Busca tu institución'], 'No school found':['Aucun établissement trouvé','No se encontró la institución'],
  'Copy':['Copier','Copiar'],
  'Your assistant':['Ton assistant','Tu asistente'],
@@ -392,10 +396,12 @@ function updateLanguageControl(){
  document.title=t('Student MCP');
  $('language-button').setAttribute('aria-label',t('Change language'));
  $('language-menu').setAttribute('aria-label',t('Language'));
+ const themeLabel=t(theme==='dark'?'Activate light mode':'Activate dark mode');if($('theme-toggle')){$('theme-toggle').setAttribute('aria-label',themeLabel);$('theme-toggle').title=themeLabel}
  $('help-button').setAttribute('aria-label',t('Help and feedback'));$('help-button').title=t('Help and feedback');
  $('help-menu').setAttribute('aria-label',t('Help and feedback'));
  for(const link of document.querySelectorAll('[data-help-label]'))link.textContent=t(link.dataset.helpLabel);
  $('lightbox').setAttribute('aria-label',t('Screenshot'));
+ $('changelog').setAttribute('aria-label',t('What’s new'));$('changelog-title').textContent=t('What’s new');$('changelog').querySelector('[data-changelog-close]').setAttribute('aria-label',t('Close'));
  $('lightbox').querySelector('[data-lightbox-close]').setAttribute('aria-label',t('Close'));
  for(const button of document.querySelectorAll('[data-language]'))button.setAttribute('aria-pressed',String(button.dataset.language===language));
 }
@@ -403,8 +409,16 @@ function closeHelp(restoreFocus=false){$('help-menu').hidden=true;$('help-button
 function closeLanguages(restoreFocus=false){$('language-menu').hidden=true;$('language-button').setAttribute('aria-expanded','false');if(restoreFocus)$('language-button').focus()}
 // The language card spans the startup switch and the language button, so their outer edges line up.
 function sizeLanguageMenu(){const startup=$('app-startup'),button=$('language-button'),menu=$('language-menu');const left=startup?.getBoundingClientRect().left,right=button?.getBoundingClientRect().right;if(left!=null&&right!=null&&right>left)menu.style.width=Math.round(right-left)+'px'}
+function applyTheme(){
+ if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
+ if($('theme-toggle'))$('theme-toggle').setAttribute('aria-pressed',String(theme==='dark'));
+ try{localStorage.setItem('student-mcp.theme',theme)}catch{}
+ updateLanguageControl();
+}
+applyTheme();
 window.addEventListener('resize',sizeLanguageMenu);document.fonts?.ready.then(sizeLanguageMenu);
 document.addEventListener('click',e=>{
+ if(e.target.closest('#theme-toggle')){theme=theme==='dark'?'light':'dark';applyTheme();return}
  const choice=e.target.closest('[data-language]');
  if(choice){language=choice.dataset.language;languageVersion++;const selected=language;try{localStorage.setItem('student-mcp.language',language)}catch{}updateLanguageControl();render();closeLanguages(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
  const helpLink=e.target.closest('.help-menu a');if(helpLink){closeHelp();return}
@@ -500,9 +514,9 @@ function assistantGuide(id){
 function assistantScreen(){
   const id=state.assistant,info=assistantInfo[id],step=assistantJourney.step;
   const heading=`<header class="assistant-heading">${pageNav('home','Back to services')}<h1>${t('Set up an assistant')}</h1></header>`;
-  if(localAssistants.mode==='local')return `<section style="--accent:var(--blue)">${heading}${assistantModes()}${localAppsScreen()}${notice()}</section>`;
+  if(localAssistants.mode==='local')return `<section style="--accent:var(--accent-local);--accent-strong:var(--accent-local-strong)">${heading}${assistantModes()}${localAppsScreen()}${notice()}</section>`;
  const guide=assistantGuide(id);
-  return `<section style="--accent:${info.accent}">${heading}<div class="assistant-toolbar">${assistantModes()}${assistantSwitcher()}${guideOpen(id)}</div><div class="assistant-workspace assistant-journey"><article class="setup-stage" id="setup-stage"><h2 class="sr-only" id="setup-title" tabindex="-1">${t(guide.title)}</h2><div class="setup-content">${guide.content}</div><nav class="video-steps" aria-label="${t('Setup steps')}">
+  return `<section style="--accent:var(--accent-${id});--accent-strong:var(--accent-${id}-strong)">${heading}<div class="assistant-toolbar">${assistantModes()}${assistantSwitcher()}${guideOpen(id)}</div><div class="assistant-workspace assistant-journey"><article class="setup-stage" id="setup-stage"><h2 class="sr-only" id="setup-title" tabindex="-1">${t(guide.title)}</h2><div class="setup-content">${guide.content}</div><nav class="video-steps" aria-label="${t('Setup steps')}">
    <button class="icon-button" type="button" data-guide-previous aria-label="${t('Previous')}" ${step===0?'disabled':''}>${icon('back')}</button>
    <span aria-live="polite">${step+1} / 3</span>
    <button class="icon-button" type="button" data-guide-next aria-label="${t('Continue')}" ${step===2?'disabled':''}>${icon('back')}</button>
@@ -912,7 +926,7 @@ function renderUpdate(){
  const showButton=!!(u.available||u.installing||u.ready);
  button.hidden=!showButton;text.hidden=showButton;
  text.textContent=u.current||'…';
- text.setAttribute('aria-label',(u.current?'Version '+u.current:'Checking version')+' · '+t(u.error?'Update check failed':u.checked&&!u.checking?'Up to date':'Checking for updates…'));
+ text.setAttribute('aria-label',(u.current?'Version '+u.current:'Checking version')+' · '+t('View what’s new'));text.title=t('View what’s new');
  const label=t('Install update')+(u.latest?' · '+u.latest:'');
  button.title=label;button.setAttribute('aria-label',label);
  button.disabled=updateSubmitting||!!u.installing||!!u.ready;
@@ -920,6 +934,32 @@ function renderUpdate(){
  const message=updateActionError||u.install_error||(u.ready?t('Update ready. student-mcp will restart or open its installer.'):u.installing||updateSubmitting?t('Downloading update…'):'');
  status.hidden=!message;status.textContent=message?t(message):'';
 }
+function inlineChangelog(text){
+ return esc(text)
+  .replace(/`([^`]+)`/g,'<code>$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+  .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+function renderChangelog(markdown){
+ const sections=[];
+ for(const line of markdown.split('\n')){
+  if(line.startsWith('## ')){sections.push({title:line.slice(3).trim(),items:[]});continue}
+  const section=sections.at(-1);if(!section)continue;
+  if(line.startsWith('- '))section.items.push(line.slice(2).trim());
+  else if(line.trim()&&/^\s+/.test(line)&&section.items.length)section.items[section.items.length-1]+=' '+line.trim();
+ }
+ return sections.slice(0,4).map(section=>`<section class="changelog-section"><h3>${esc(section.title==='Unreleased'?t('Upcoming'):section.title)}</h3><ul>${section.items.map(item=>`<li>${inlineChangelog(item)}</li>`).join('')}</ul></section>`).join('');
+}
+let changelogRequest=null;
+async function openChangelog(){
+ const dialog=$('changelog'),body=$('changelog-body');
+ if(!dialog.open){body.innerHTML=`<p class="busy">${t('Loading…')}</p>`;dialog.showModal();body.scrollTop=0}
+ if(!changelogRequest)changelogRequest=fetch('/changelog').then(response=>{if(!response.ok)throw Error();return response.text()});
+ try{body.innerHTML=renderChangelog(await changelogRequest)}catch{changelogRequest=null;body.innerHTML=`<p class="notice error" role="alert">${t('Could not load the latest changes.')}</p>`}
+}
+$('update-label').addEventListener('click',openChangelog);
+$('changelog').addEventListener('close',()=>changelogRequest=null);
+$('changelog').addEventListener('click',e=>{if(e.target===$('changelog')||e.target.closest('[data-changelog-close]'))$('changelog').close()});
 $('update-button').addEventListener('click',async()=>{
  if(updateSubmitting||updateState.installing||updateState.ready)return;
  updateSubmitting=true;updateActionError='';renderUpdate();

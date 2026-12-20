@@ -105,6 +105,8 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
 
         status, page = request("/", auth=False)
         assert status == 200
+        changelog_status, changelog = request("/changelog", auth=False)
+        assert changelog_status == 200 and b"## " in changelog
         assert b'<link rel="stylesheet" href="/app.css">' in page
         assert b'<script src="/app.js"></script>' in page
         css_status, css = request("/app.css", auth=False)

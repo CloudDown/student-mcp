@@ -532,6 +532,13 @@ fn serve_requests(
                 include_str!("resources/web/app.js").as_bytes().to_vec(),
                 false,
             )
+        } else if request.method() == &Method::Get && path == "/changelog" {
+            (
+                200,
+                "text/plain; charset=utf-8",
+                include_str!("../CHANGELOG.md").as_bytes().to_vec(),
+                false,
+            )
         } else if !authorized {
             (
                 401,
