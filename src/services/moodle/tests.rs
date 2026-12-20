@@ -1261,6 +1261,39 @@ fn deadlines_skip_calendar_duplicates_and_outages() {
 }
 
 #[test]
+fn deadlines_restrict_every_source_to_requested_courses_and_surface_warnings() {
+    let due = unix_now() + 3600;
+    for filtered in [false, true] {
+        let (url, worker) = server(vec![
+            json!({"courses":[{"assignments":[{"id":1,"duedate":due}]}],
+                "warnings":[{"item":"module","message":"No access rights in module context"}]}),
+            json!({"quizzes":[{"id":2,"course":8,"timeclose":due}]}),
+            json!({"events":[{"id":3,"eventtype":"site","timesort":due},
+                {"id":4,"course":{"id":7},"timesort":due}]}),
+            json!({"events":[{"id":5,"courseid":7,"timesort":due},{"id":6,"timesort":due}]}),
+        ]);
+        let client = MoodleClient::new(&MoodleConfig {
+            base_url: url,
+            token: "fixture".into(),
+        });
+        let result = client
+            .deadlines(7, filtered.then_some(vec![7]), false)
+            .unwrap();
+        assert_eq!(result["partial"], true);
+        assert_eq!(result["warnings"][0]["count"], 1);
+        assert_eq!(result["count"], if filtered { 2 } else { 6 });
+        if filtered {
+            assert!(result["deadlines"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|d| d["courseid"] == 7));
+        }
+        worker.join().unwrap();
+    }
+}
+
+#[test]
 fn deadlines_keep_available_sources_and_report_failures() {
     let (url, worker) = server(vec![
         json!({"errorcode":"denied", "message":"No assignments"}),

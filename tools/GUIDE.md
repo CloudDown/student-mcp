@@ -197,8 +197,10 @@ course's assignment list because the summary has titles only; college-calendar
 holidays stay on `omnivox_calendar`. Canvas merges assignments, Classic Quizzes
 and upcoming-events, and de-duplicates assignment calendar rows.
 
-`moodle_deadlines` reports `partial` and per-source `errors` when some sources
-fail. `include_expired=true` returns items already due inside the same day
+`moodle_deadlines` reports `partial` and per-source `errors` on failure, or
+`warnings` counts if Moodle omits restricted activities. With a course filter,
+site-wide events and entries without a matching course ID are excluded.
+`include_expired=true` returns items already due inside the same day
 window (for example, this week's past items). Action events are paged (up to 500 per call); a remaining cursor is returned
 as `actionEventsNextAfterEventId` for `moodle_api_call` with
 `core_calendar_get_action_events_by_timesort`. The upcoming-calendar source

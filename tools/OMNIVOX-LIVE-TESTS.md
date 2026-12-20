@@ -77,8 +77,16 @@ Validation locale finale : `cargo test` — **170 réussis, 6 ignorés**.
 
 ## Limites
 
-- La cause précise des erreurs du calendrier scolaire n'est pas encore établie.
-  Aucun changement spéculatif de son protocole n'a été appliqué.
+- Les essais ci-dessus datent du 2026-11-03. Une nouvelle vérification réelle
+  en lecture seule le 2026-12-19 confirme les corrections du trimestre courant,
+  du calendrier scolaire (140 événements sur 4 pages), du calendrier Léa,
+  du calendrier mensuel, de la pagination MIO et de la ligne agrégée Léa retirée
+  des listes de cours. Les 25 lectures Omnivox dédiées, les outils partagés et
+  une lecture de PDF par `student_file` ont été exercés ; les captures web
+  authentifiées (accueil, calendrier, notes finales et Mio) attendent désormais
+  la fin du chargement SPA. La recherche MIO reste plafonnée par le collège aux
+  100 premiers résultats par requête ; le plafond est maintenant signalé par
+  `partial: true` et `NbMessagesTotal`, sans fausse continuation.
 - Un seul compte et un seul établissement ont été testés.
 - Les autres formats/catégories de fichiers et toutes les variantes de filtres
   n'ont pas été testés sur le compte réel.

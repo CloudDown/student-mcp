@@ -56,9 +56,11 @@ pub fn dispatch(client: &OmnivoxClient, name: &str, args: &Value) -> Result<Valu
             }
         }
         let value = reads::compact(name, client.mobl(path, body)?);
-        return if name == "omnivox_terms" {
+        return if name == "omnivox_mio_search" {
+            reads::search_page(value, args)
+        } else if name == "omnivox_terms" {
             Ok(
-                json!({"current_term":value.get("AnSession"),"available_terms":value.get("AnSessionDisponible")}),
+                json!({"current_term":OmnivoxClient::current_term(&value)?,"available_terms":value.get("AnSessionDisponible")}),
             )
         } else {
             Ok(value)

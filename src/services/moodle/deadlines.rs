@@ -20,17 +20,25 @@ impl MoodleClient {
         let until = now + days * 86_400;
         let filter = courseids_payload(courseids.as_deref());
         let mut errors = Vec::new();
-        let mut read_source =
-            |function: &str, args: &Value, field: &str| match self.call(function, args) {
-                Ok(value) if value.get(field).is_some_and(Value::is_array) => value,
-                outcome => {
-                    let message = outcome
-                        .err()
-                        .unwrap_or_else(|| format!("Missing {field} array."));
-                    errors.push(json!({"source": function, "error": message}));
-                    json!({})
+        let mut warnings = Vec::new();
+        let mut read_source = |function: &str, args: &Value, field: &str| match self
+            .call(function, args)
+        {
+            Ok(value) if value.get(field).is_some_and(Value::is_array) => {
+                if let Some(items) = value["warnings"].as_array().filter(|w| !w.is_empty()) {
+                    warnings.push(json!({"source":function,"count":items.len(),
+                            "note":"Moodle reported warnings. Some activities may be inaccessible."}));
                 }
-            };
+                value
+            }
+            outcome => {
+                let message = outcome
+                    .err()
+                    .unwrap_or_else(|| format!("Missing {field} array."));
+                errors.push(json!({"source": function, "error": message}));
+                json!({})
+            }
+        };
         let assignments = read_source("mod_assign_get_assignments", &filter, "courses");
         let quizzes = read_source("mod_quiz_get_quizzes_by_courses", &filter, "quizzes");
         let calendar = read_source(
@@ -77,8 +85,15 @@ impl MoodleClient {
 
         let mut items = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        let course_filter =
-            courseids.map(|ids| ids.into_iter().collect::<std::collections::HashSet<_>>());
+        // A site-wide event has no course. It belongs only in an unfiltered feed.
+        let course_filter = courseids
+            .filter(|ids| !ids.is_empty())
+            .map(|ids| ids.into_iter().collect::<std::collections::HashSet<_>>());
+        let in_scope = |id: Option<i64>| {
+            course_filter
+                .as_ref()
+                .is_none_or(|ids| id.is_some_and(|id| ids.contains(&id)))
+        };
 
         for course in assignments
             .get("courses")
@@ -87,10 +102,8 @@ impl MoodleClient {
             .unwrap_or_default()
         {
             let course_id = course.get("id").and_then(Value::as_i64);
-            if let (Some(filter), Some(id)) = (course_filter.as_ref(), course_id) {
-                if !filter.contains(&id) {
-                    continue;
-                }
+            if !in_scope(course_id) {
+                continue;
             }
             let shortname = course
                 .get("shortname")
@@ -135,10 +148,8 @@ impl MoodleClient {
             .unwrap_or_default()
         {
             let course_id = quiz.get("course").and_then(Value::as_i64);
-            if let (Some(filter), Some(id)) = (course_filter.as_ref(), course_id) {
-                if !filter.contains(&id) {
-                    continue;
-                }
+            if !in_scope(course_id) {
+                continue;
             }
             let close = quiz.get("timeclose").and_then(Value::as_i64).unwrap_or(0);
             let open = quiz.get("timeopen").and_then(Value::as_i64).unwrap_or(0);
@@ -189,12 +200,10 @@ impl MoodleClient {
             let course_id = event
                 .get("course")
                 .and_then(|course| course.get("id"))
-                .or_else(|| event.get("courseid"))
-                .and_then(Value::as_i64);
-            if let (Some(filter), Some(id)) = (course_filter.as_ref(), course_id) {
-                if !filter.contains(&id) {
-                    continue;
-                }
+                .and_then(Value::as_i64)
+                .or_else(|| event["courseid"].as_i64());
+            if !in_scope(course_id) {
+                continue;
             }
             let event_id = event.get("id").and_then(Value::as_i64).unwrap_or(0);
             let module = event
@@ -250,8 +259,9 @@ impl MoodleClient {
             "windowEnd": until,
             "includeExpired": include_expired,
             "days": days,
-            "partial": !errors.is_empty() || next_action_id.is_some(),
+            "partial": !errors.is_empty() || !warnings.is_empty() || next_action_id.is_some(),
             "errors": errors,
+            "warnings": warnings,
             "actionEventsNextAfterEventId": next_action_id,
             "coverage": "Assignments and quizzes plus the upcoming calendar view and paged action events. The upcoming view is limited by the school's calendar settings.",
             "count": items.len(),

@@ -18,7 +18,8 @@ try {
     await page.getByRole('button',{name:label,exact:true}).click();
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
-  let rejectRename=false;
+  const update={available:false,current:'0.9.0',error:'No network connection'};
+  let rejectRename=false,checkError=null;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
@@ -26,7 +27,7 @@ try {
     if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
     if(path==='/assets/local-hermes.png'||path==='/assets/local-freebuff.png')return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path==='/state')return route.fulfill({json:state});
-    if(path==='/update')return route.fulfill({json:{available:false}});
+    if(path==='/update')return route.fulfill({json:update});
     if(path==='/assistants')return route.fulfill({json:{assistants:[{assistant:'claude',name:'Claude Desktop',detected:true,configured:false,reload:'restart'},{assistant:'claude-code',name:'Claude Code',detected:true,configured:false,reload:'restart'},{assistant:'opencode',name:'OpenCode',detected:true,configured:false,reload:'automatic'},{assistant:'gemini',name:'Gemini CLI',detected:false,configured:false,reload:'restart'},{assistant:'hermes',name:'Hermes Agent / Desktop',detected:true,configured:false,reload:'restart'},{assistant:'freebuff',name:'Freebuff',detected:false,configured:false,reload:'restart'}]}});
     if(path.startsWith('/assistant/')){const id=path.slice('/assistant/'.length);return route.fulfill({json:{assistant:id,local:id!=='chatgpt',detected:id==='claude',configured:false}})}
     if(path==='/action'){
@@ -40,6 +41,7 @@ try {
       }
       if(action.action==='assistant_setup')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:true,reload:'restart'}});
       if(action.action==='assistant_remove')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:false,reload:'restart'}});
+      if(action.action==='check'&&checkError)return route.fulfill({status:400,json:{error:checkError}});
       if(action.action==='browser_connect'){
         state.browser_login={service:action.service,id:'fixture',state:'waiting',error:null,progress:{phase:'preparing'}};
         return route.fulfill({json:{browser_login:state.browser_login}});
@@ -71,10 +73,17 @@ try {
   state.language='en';
   await page.goto('http://student.test/#test-secret');
   await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await page.waitForFunction(()=>updateState.error==='No network connection');
+  assert.equal(await page.locator('#update-status').isHidden(),true,'Background update checks stay quiet');
+  update.install_error='Could not install update';
+  await page.getByText(update.install_error,{exact:true}).waitFor();
+  delete update.install_error;
+  await page.locator('#update-status').waitFor({state:'hidden'});
   await page.getByRole('combobox').fill('poly');
   assert.match(await page.getByRole('option').first().innerText(),/Polytechnique Montréal/);
   await page.getByRole('option').first().click();
   await page.getByLabel('Site address',{exact:true}).waitFor();
+  assert.equal(await page.locator('.form-screen .hint').count(),0,'The sign-in form has no informational warning');
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.polymtl.ca');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('concordia');
@@ -115,6 +124,15 @@ try {
   state.browser_login={...state.browser_login,state:'connected'};
   await page.evaluate(()=>refresh());
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).waitFor();
+  checkError='A connection operation is in progress. Wait for it to finish.';
+  await page.evaluate(()=>checkSelected());
+  assert.equal(await page.locator('.manage-card .hint').count(),0,'A busy connection check does not show an error');
+  checkError='The school session expired. Sign in again.';
+  await page.getByRole('button',{name:'Check connection',exact:true}).click();
+  await page.getByText(checkError,{exact:true}).waitFor();
+  checkError=null;
+  await page.evaluate(()=>checkSelected());
+  await page.locator('.manage-card .hint').waitFor({state:'hidden'});
   state.accounts[0].url='https://school.moodledemo.net';
   await page.evaluate(()=>refresh());
   await page.setViewportSize({width:390,height:844});

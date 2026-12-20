@@ -36,8 +36,10 @@ and `NoGroupe` returned by the course list. It is not numeric `IdCoursGroupe`.
 
 Most academic tools accept an optional five-digit `term` (YYYYN). Use
 `omnivox_terms` to discover the actual institution-specific cycles instead of
-guessing them. New term-dependent tools resolve an omitted term from Léa.
-Existing tools preserve their legacy default routes when `term` is omitted.
+guessing them. Direct academic reads resolve an omitted term from Léa. An empty
+term can otherwise produce a successful but empty list of documents, assignments
+or grades. Deadlines reuse the term from the course list for the entire scan.
+Legacy gateway tools keep their default routes when `term` is omitted.
 
 Per-evaluation mobile grade numbers, maximum points and weights are fixed-point
 **×100**: `8840` means `88.40`. Null and integer sentinels `2147483647` and
@@ -102,6 +104,16 @@ must be 1…100. For older messages, pass the last message's `Id` as `before_id`
 and its boolean `MioEnvoi` as `before_sent`. Do not infer the direction from
 the folder name. `mio_message` does not mark a message read, and an unknown ID
 may return an empty message rather than an HTTP error.
+
+For `omnivox_mio_search`, pass the returned `continuation` object back to the
+same tool until it is null. It preserves the query, folder and page size, and
+checks the preceding message ID to detect a shifted page. The school search API
+returns a prefix, so each page requests up to `offset + limit` matches and
+returns only the requested slice. The school caps one query at the first 100
+matches and offers no cursor beyond that. At the 100-match window (or an earlier
+school cap), `partial: true` and no continuation signal missing matches: narrow
+the query or page through the folder with `omnivox_mio_messages`. Message IDs
+can differ in letter case between the tools.
 
 ## Files
 

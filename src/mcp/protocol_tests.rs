@@ -117,6 +117,20 @@ fn modern_clients_call_tools_without_a_session_and_get_result_type() {
         .unwrap()
         .iter()
         .any(|version| version == "2026-07-28"));
+    let list = handle_message(
+        &settings,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": "list-1",
+            "method": "tools/list",
+            "params": { "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } }
+        }),
+    )
+    .unwrap();
+    assert_eq!(list["result"]["resultType"], "complete");
+    assert_eq!(list["result"]["ttlMs"], 0);
+    assert_eq!(list["result"]["cacheScope"], "private");
+    assert!(!list["result"]["tools"].as_array().unwrap().is_empty());
     let call = handle_message(
         &settings,
         &json!({

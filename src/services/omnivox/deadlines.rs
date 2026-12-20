@@ -16,6 +16,16 @@ impl OmnivoxClient {
                 ));
             }
         };
+        // The course response already identifies the term for the entire scan.
+        let term = self
+            .is_college()
+            .then(|| Self::current_term(&courses))
+            .transpose()?;
+        if term.is_some() && !courses["ListeCours"].is_array() {
+            return Err(
+                "Omnivox did not return a course list. Deadline coverage is unknown.".into(),
+            );
+        }
         let mut wanted = course_ids;
         let mut rows = omnivox_course_rows(&courses);
         if let Some(filter) = wanted.as_ref() {
@@ -23,7 +33,7 @@ impl OmnivoxClient {
                 omnivox_class_id(row).is_some_and(|id| filter.iter().any(|known| known == &id))
             });
         } else {
-            wanted = Some(rows.iter().filter_map(omnivox_class_id).take(40).collect());
+            wanted = Some(rows.iter().filter_map(omnivox_class_id).collect());
         }
         let ids = wanted.unwrap_or_default();
         let mut errors = Vec::new();
@@ -44,7 +54,13 @@ impl OmnivoxClient {
                 .map(omnivox_course_name)
                 .unwrap_or(Value::Null);
             fetched += 1;
-            match self.assignments(Some(&id)) {
+            match self.assignments_for_term(Some(&id), term) {
+                Ok(list) if term.is_some() && !list["ListeTravaux"].is_array() => {
+                    failed += 1;
+                    errors.push(
+                        json!({"source":id,"error":"Omnivox did not return an assignment list."}),
+                    );
+                }
                 Ok(list) => {
                     for work in omnivox_travaux(&list) {
                         let Some(due) = omnivox_due_ms(&work) else {

@@ -280,12 +280,14 @@ impl OmnivoxClient {
             return Ok(requested.into());
         }
         let courses = self.mobl("LeaCommun/GetDefaultModel", json!({"AnSession":""}))?;
-        courses.get("AnSession")
-            .and_then(Value::as_str)
-            .filter(|term| !term.is_empty())
-            .or_else(|| courses.pointer("/AnSessionDisponible/AnSessionDefault").and_then(Value::as_str))
-            .filter(|term| term.len() == 5 && term.bytes().all(|c| c.is_ascii_digit()))
-            .map(str::to_string)
+        Self::current_term(&courses).map(str::to_owned)
+    }
+
+    fn current_term(courses: &Value) -> Result<&str, String> {
+        ["/AnSession", "/AnSessionDisponible/AnSessionDefault"]
+            .into_iter()
+            .filter_map(|key| courses.pointer(key)?.as_str())
+            .find(|term| term.len() == 5 && term.bytes().all(|c| c.is_ascii_digit()))
             .ok_or_else(|| "Omnivox did not provide the current academic term. Call omnivox_terms and supply term explicitly.".into())
     }
 
@@ -293,22 +295,35 @@ impl OmnivoxClient {
         if self.is_college() {
             return self.mobl(
                 "LeaEtudiant/GetDocumentsListeModel",
-                json!({ "AnSession": "", "idClasse": course_id }),
+                json!({ "AnSession": self.resolve_term("")?, "idClasse": course_id }),
             );
         }
         self.call("get-course-documents", json!({ "course_id": course_id }))
     }
 
     pub fn assignments(&self, course_id: Option<&str>) -> Result<Value, String> {
-        if self.is_college() {
+        let term = self
+            .is_college()
+            .then(|| self.resolve_term(""))
+            .transpose()?;
+        self.assignments_for_term(course_id, term.as_deref())
+    }
+
+    // Direct college calls need the actual term. A gateway has its own default.
+    fn assignments_for_term(
+        &self,
+        course_id: Option<&str>,
+        term: Option<&str>,
+    ) -> Result<Value, String> {
+        if let Some(term) = term {
             return match course_id {
                 Some(course_id) => self.mobl(
                     "LeaEtudiant/GetTravauxListeModel",
-                    json!({ "AnSession": "", "idClasse": course_id }),
+                    json!({ "AnSession": term, "idClasse": course_id }),
                 ),
                 None => self.mobl(
                     "LeaEtudiant/GetTravauxSommaireModel",
-                    json!({ "AnSession": "" }),
+                    json!({ "AnSession": term }),
                 ),
             };
         }
@@ -328,7 +343,7 @@ impl OmnivoxClient {
                     self.mobl(
                         "LeaEtudiant/GetNotesDetailModel",
                         json!({
-                            "AnSession": "",
+                            "AnSession": self.resolve_term("")?,
                             "noCours": no_cours,
                             "noGroupe": no_groupe
                         }),
@@ -336,7 +351,7 @@ impl OmnivoxClient {
                 }
                 None => self.mobl(
                     "LeaEtudiant/GetNotesSommaireModel",
-                    json!({ "AnSession": "" }),
+                    json!({ "AnSession": self.resolve_term("")? }),
                 ),
             };
         }
@@ -355,7 +370,7 @@ impl OmnivoxClient {
         if self.is_college() {
             return self.mobl(
                 "Horaire/GetHoraireModel",
-                json!({ "AnSession": Value::Null }),
+                json!({ "AnSession": self.resolve_term("")? }),
             );
         }
         self.call("get-schedule", json!({}))
@@ -366,16 +381,9 @@ impl OmnivoxClient {
             if range.is_some() {
                 return Err("Date range filters are only supported by the Omnivox MCP gateway. Omit range to read the college's current calendar page.".into());
             }
-            return self.mobl(
-                "Calendrier/GetCalendrierModel",
-                json!({
-                    "decalagePagination": 0,
-                    "typeCalendrier": "scolaire",
-                    "anSession": "",
-                    "coursGroupe": "",
-                    "filtre": "choix_tous"
-                }),
-            );
+            let mut body = reads::calendar_body("scolaire", "", "");
+            body["decalagePagination"] = json!(0);
+            return self.mobl("Calendrier/GetCalendrierModel", body);
         }
         let mut body = json!({});
         if let Some(range) = range {

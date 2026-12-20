@@ -18,7 +18,8 @@ struct State {
     checking: bool,
     installing: bool,
     ready: bool,
-    error: Option<String>,
+    check_error: Option<String>,
+    install_error: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -106,11 +107,11 @@ impl Updater {
                 Ok(release) => {
                     state.release = Some(release);
                     state.failures = 0;
-                    state.error = None;
+                    state.check_error = None;
                 }
                 Err(error) => {
                     state.failures = state.failures.saturating_add(1);
-                    state.error = Some(error);
+                    state.check_error = Some(error);
                 }
             }
         });
@@ -131,7 +132,17 @@ impl Updater {
                     .and_then(|r| r["assets"].as_array())
                     .is_some_and(|assets| assets.iter().any(|a| a["name"] == name))
             });
-        json!({"current":crate::VERSION,"latest":latest,"available":available,"checking":state.checking,"checked":state.checked.is_some(),"installing":state.installing,"ready":state.ready,"error":state.error})
+        json!({
+            "current": crate::VERSION,
+            "latest": latest,
+            "available": available,
+            "checking": state.checking,
+            "checked": state.checked.is_some(),
+            "installing": state.installing,
+            "ready": state.ready,
+            "error": state.install_error.as_ref().or(state.check_error.as_ref()),
+            "install_error": state.install_error,
+        })
     }
 
     pub fn start(&self) -> Result<(), String> {
@@ -147,7 +158,8 @@ impl Updater {
             .unwrap()
             .to_owned();
         state.installing = true;
-        state.error = None;
+        state.check_error = None;
+        state.install_error = None;
         drop(state);
         let this = self.clone();
         std::thread::spawn(move || {
@@ -156,7 +168,7 @@ impl Updater {
             state.installing = false;
             match result {
                 Ok(()) => state.ready = true,
-                Err(error) => state.error = Some(error),
+                Err(error) => state.install_error = Some(error),
             }
         });
         Ok(())

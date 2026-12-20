@@ -160,6 +160,12 @@ pub fn handle_message_versioned(
             result
                 .entry("resultType")
                 .or_insert_with(|| json!("complete"));
+            if method == "tools/list" {
+                // 2026-07-28 requires cache hints on list results. The tool
+                // list is account-dependent and may change between calls.
+                result.insert("ttlMs".into(), json!(0));
+                result.insert("cacheScope".into(), json!("private"));
+            }
         }
     }
     Some(response)

@@ -125,7 +125,7 @@ fn extended_tools_dispatch_through_mobile_and_gateway_proxy_without_leaking_auth
                 continue;
             }
             let (path, expected_body) = reads::request(name, &args).unwrap().unwrap();
-            let (mut config, worker) = server(vec![(200, json!({"ok":true,"AuthHash":"hidden-code","InfosAutoLoginCvir":{"SID":"hidden-sid"},"JsonWebToken":"hidden-jwt","AnSession":"20263"}).to_string())]);
+            let (mut config, worker) = server(vec![(200, json!({"ok":true,"ListeMessages":[],"AuthHash":"hidden-code","InfosAutoLoginCvir":{"SID":"hidden-sid"},"JsonWebToken":"hidden-jwt","AnSession":"20263"}).to_string())]);
             if college {
                 config.token = "SidLea=private;Mobile_AuthentificationASPX=session".into();
                 config.device_id = Some("a".repeat(40));
@@ -347,6 +347,108 @@ fn mcp_dispatch_reads_courses_and_rejects_invalid_course_ids() {
 }
 
 #[test]
+fn direct_academic_reads_use_the_same_session_as_an_explicit_term() {
+    for name in [
+        "omnivox_grades",
+        "omnivox_course_documents",
+        "omnivox_assignments",
+        "omnivox_schedule",
+    ] {
+        let (mut config, worker) = server(vec![
+            (
+                200,
+                json!({"AnSession":"20271","AnSessionDisponible":{"AnSessionDefault":"20263"}})
+                    .to_string(),
+            ),
+            (200, "{}".into()),
+            (200, "{}".into()),
+        ]);
+        config.token = "SidLea=abc;Mobile=tok".into();
+        let client = OmnivoxClient::new(config);
+        let mut args = json!({"course_id":"MAT101.0001"});
+        dispatch(&client, name, &args).unwrap();
+        args["term"] = json!("20271");
+        dispatch(&client, name, &args).unwrap();
+        let requests = worker.join().unwrap();
+        assert!(requests[0].starts_with("POST /Mobl/LeaCommun/GetDefaultModel "));
+        assert!(requests[1].contains(r#""AnSession":"20271""#));
+        assert_eq!(
+            requests[1].lines().last(),
+            requests[2].lines().last(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn school_calendar_supplies_filters_and_keeps_lea_separate() {
+    let (mut config, worker) = server(vec![(200, "{}".into()); 4]);
+    config.token = "SidLea=abc;Mobile=tok".into();
+    let client = OmnivoxClient::new(config);
+    client.calendar(None).unwrap();
+    for (name, args) in [
+        ("omnivox_calendar_page", json!({"term":"20263","offset":-1})),
+        (
+            "omnivox_calendar_month",
+            json!({"term":"20263","month_start":1234}),
+        ),
+        (
+            "omnivox_calendar_page",
+            json!({"term":"20263","calendar_type":"lea"}),
+        ),
+    ] {
+        dispatch(&client, name, &args).unwrap();
+    }
+    let requests = worker.join().unwrap();
+    for request in &requests[..3] {
+        assert!(request.starts_with("POST /Mobl/Calendrier/GetCalendrier"));
+        assert!(request.contains(r#""filtresDisabled[0].Key":"CalScolaire""#));
+        assert!(request.contains(r#""filtresDisabled[6].Value":false"#));
+    }
+    assert!(requests[1].contains(r#""decalagePagination":-1"#));
+    assert!(requests[2].contains(r#""moisCourant":1234"#));
+    assert!(!requests[3].contains("filtresDisabled"));
+}
+
+#[test]
+fn mio_search_continues_the_same_query_and_detects_drift() {
+    let first = json!({"ListeMessages":[{"Id":"a"},{"Id":"b"}],"NbMessagesTotal":3});
+    let second = json!({"ListeMessages":[{"Id":"a"},{"Id":"B"},{"Id":"c"}],"NbMessagesTotal":3});
+    let (config, worker) = server(vec![(200, first.to_string()), (200, second.to_string())]);
+    let client = OmnivoxClient::new(config);
+    let args = json!({"account_id":"one","folder_id":"folder","query":"cours","limit":2});
+    let page = dispatch(&client, "omnivox_mio_search", &args).unwrap();
+    let next = &page["continuation"];
+    assert_eq!(next["account_id"], "one");
+    assert_eq!(next["offset"], 2);
+    let last = dispatch(&client, "omnivox_mio_search", next).unwrap();
+    assert_eq!(last["ListeMessages"], json!([{"Id":"c"}]));
+    assert!(last["continuation"].is_null());
+    assert_eq!(last["partial"], false);
+    let requests = worker.join().unwrap();
+    assert!(requests[1].starts_with("POST /Mobl/Mio/SearchMessages "));
+    assert!(requests[1].contains(r#""NbMessages":4"#));
+    assert!(requests[1].contains(r#""SearchText":"cours""#));
+    assert!(requests[1].contains(r#""IdFolder":"folder""#));
+    let capped = reads::search_page(first, next).unwrap();
+    assert_eq!(capped["partial"], true);
+    assert!(capped["continuation"].is_null());
+    assert!(reads::search_page(json!({"ListeMessages":[{"Id":"new"},{"Id":"a"}]}), next).is_err());
+    let rows = (0..100)
+        .map(|i| json!({"Id":i.to_string()}))
+        .collect::<Vec<_>>();
+    let capped = reads::search_page(
+        json!({"ListeMessages":rows,"NbMessagesTotal":168}),
+        &json!({"query":"cours","limit":100}),
+    )
+    .unwrap();
+    assert_eq!(capped["ListeMessages"].as_array().unwrap().len(), 100);
+    assert_eq!(capped["partial"], true);
+    assert!(capped["continuation"].is_null());
+    assert!(reads::request("omnivox_mio_search", &json!({"query":"cours","offset":100})).is_err());
+}
+
+#[test]
 fn deadlines_keep_assignments_inside_the_due_window() {
     let due = epoch_ms_now() + 3 * 86_400_000;
     let past = epoch_ms_now() - 86_400_000;
@@ -354,7 +456,7 @@ fn deadlines_keep_assignments_inside_the_due_window() {
             (
                 200,
                 json!({
-                    "ListeCours": [
+                    "AnSession":"20271","ListeCours": [
                         {"IdCoursGroupe": 0},
                         {"IdCoursGroupe": 1, "NoCours": "2434K5EM", "NoGroupe": "1011", "Titre": "Algo"},
                         {"IdCoursGroupe": 2, "NoCours": "2434K6EM", "NoGroupe": "1011", "NomCours": "Web"}
@@ -394,5 +496,8 @@ fn deadlines_keep_assignments_inside_the_due_window() {
     assert_eq!(result["deadlines"][0]["course_id"], "2434K5EM.1011");
     assert_eq!(result["deadlines"][0]["kind"], "assignment");
     assert_eq!(result["partial"], false);
-    worker.join().unwrap();
+    let requests = worker.join().unwrap();
+    assert!(requests[1..]
+        .iter()
+        .all(|r| r.contains(r#""AnSession":"20271""#)));
 }

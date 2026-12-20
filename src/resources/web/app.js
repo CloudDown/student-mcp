@@ -18,8 +18,6 @@ const translations={
  'Reload MCP in the app to use the saved settings.':['Recharge les MCP dans l’application pour utiliser ces réglages.','Recarga los MCP en la aplicación para usar estos ajustes.'],
  'Settings apply automatically in OpenCode.':['Les réglages s’appliquent automatiquement dans OpenCode.','Los ajustes se aplican automáticamente en OpenCode.'],
  'Connect with browser':['Se connecter avec le navigateur','Conectar con el navegador'],
- 'Browser sign-in saves a private session for course screenshots and a Moodle token, never your password.':['La connexion par navigateur conserve une session privée pour les captures de cours et un jeton Moodle, jamais ton mot de passe.','La conexión por navegador guarda una sesión privada para capturas del curso y un token de Moodle, nunca tu contraseña.'],
- 'PDF study text and course notes stay in local memory until cleared or disconnected.':['Le texte des PDF étudiés et les fiches de cours restent en mémoire locale jusqu’à leur suppression ou à la déconnexion.','El texto de los PDF estudiados y las fichas del curso se guardan localmente hasta borrarlos o desconectar la cuenta.'],
  'Moodle browser sign-in did not finish. Check that your school allows the Moodle mobile app, or choose Manual sign-in to try your password.':['La connexion Moodle n’a pas abouti. Vérifie que ton établissement autorise l’application mobile Moodle, ou choisis la connexion manuelle avec ton mot de passe.','El inicio de sesión de Moodle no finalizó. Comprueba que tu institución permite la aplicación móvil de Moodle o elige el inicio de sesión manual con tu contraseña.'],
  'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
  'Rename account':['Renommer le compte','Cambiar el nombre de la cuenta'],
@@ -99,7 +97,7 @@ const translations={
  'Password':['Mot de passe','Contraseña'], 'Moodle password':['Mot de passe Moodle','Contraseña de Moodle'],
  'Omnivox address':['Adresse Omnivox','Dirección de Omnivox'], 'Student number':['Numéro étudiant','Número de estudiante'],
  'Omnivox password':['Mot de passe Omnivox','Contraseña de Omnivox'], 'Site address':['Adresse du site','Dirección del sitio'],
- 'Cookie value':['Valeur du cookie','Valor de la cookie'], 'Checking the connection…':['Vérification de la connexion…','Comprobando la conexión…'],
+ 'Cookie value':['Valeur du cookie','Valor de la cookie'],
  'Connecting…':['Connexion…','Conectando…'], 'Save changes':['Enregistrer','Guardar cambios'],
  'Connection failed':['Échec de la connexion','Error de conexión'], 'Checking connection…':['Vérification de la connexion…','Comprobando la conexión…'],
  'Connected':['Connecté','Conectado'], 'Retry':['Réessayer','Reintentar'], 'Edit sign-in':['Modifier les identifiants','Cambiar credenciales'],
@@ -129,7 +127,6 @@ const translations={
  'Omnivox has reached its code resend limit. Wait a few minutes before requesting another code.':['La limite de renvoi de codes Omnivox est atteinte. Attends quelques minutes avant de réessayer.','Se alcanzó el límite de reenvío de códigos de Omnivox. Espera unos minutos antes de intentarlo de nuevo.'],
  'Omnivox did not confirm sending a new code. Try again.':['Omnivox n’a pas confirmé l’envoi d’un nouveau code. Réessaie.','Omnivox no confirmó el envío de un nuevo código. Inténtalo de nuevo.'],
  'This Omnivox identity verification method is not supported by the app.':['Cette méthode de vérification Omnivox n’est pas prise en charge.','Esta aplicación no admite este método de verificación de Omnivox.'],
- 'Connection status unavailable. Retrying…':['État de connexion indisponible. Nouvelle tentative…','Estado de conexión no disponible. Reintentando…'],
  'Could not copy the link. Open link settings and select the link to copy it manually.':['Impossible de copier le lien. Ouvre les réglages du lien et sélectionne le lien pour le copier manuellement.','No se pudo copiar el enlace. Abre los ajustes del enlace y selecciona el enlace para copiarlo manualmente.']
 };
 // Localized UI summaries keyed by stable MCP tool name. MCP names and schemas remain untouched.
@@ -892,15 +889,11 @@ function brightspaceReady(v,a){return !!(v.url||a?.url)&&!!(v.token||'').trim()}
 function loginScreenContent(){const a=selected(),s=state.service;if(!state.manualLogin)return `<form id="browser-connect-form">${input('url',s==='omnivox'?'Omnivox address':'Site address',s==='omnivox'?'https://cegepxxx.omnivox.ca':s==='moodle'?'https://studium.umontreal.ca':s==='canvas'?'https://zonecours2.hec.ca':'https://school.brightspace.com','url',a?.url||'')}${notice()}<button class="full-button primary" type="submit" ${state.busy?'disabled':''}>Connect with browser</button>${s==='canvas'?'':`<button class="full-button secondary" type="button" data-action="manual-login">Manual sign-in</button>`}</form>`;let fields='',ready=false;if(s==='moodle'){fields=input('url','Site address','https://studium.umontreal.ca','url',a?.url||'')+input('username','Username','firstname.lastname','text','','username')+input('password','Password','Moodle password','password','','current-password');ready=!!state.draft.username&&!!state.draft.password}
 if(s==='omnivox'){fields=input('url','Omnivox address','https://cegepxxx.omnivox.ca','url',a?.url||'')+input('username','Student number','0000000','text','','username')+input('password','Password','Omnivox password','password','','current-password');ready=!!(state.draft.url||a?.url)&&!!state.draft.username&&!!state.draft.password}
 if(s==='brightspace'){fields=input('url','Site address','https://mycourses2.mcgill.ca','url',a?.url||'')+input('token','Session cookie or access token','d2lSessionVal=…; d2lSecureSessionVal=…','password');ready=brightspaceReady(state.draft,a)}
-return `<form id="connect-form">${fields}${notice()}${state.busy?'<p class="busy">Checking the connection…</p>':''}<button class="full-button primary" ${!ready||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button></form>`}
+ return `<form id="connect-form">${fields}${notice()}<button class="full-button primary" ${!ready||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button></form>`}
 function profileNameForm(){const a=selected();if(!a||state.accountInfo!==a.id)return '';return `<section id="account-info" class="account-info" aria-label="${t('Account information')}"><dl><div><dt>${t('Site address')}</dt><dd class="profile-label">${esc(a.url)}</dd></div><div><dt>${t('Connection')}</dt><dd>${t(!state.health?'Checking connection…':state.health.error?'Connection failed':'Connected')}</dd></div><div><dt>${t('Available to assistants')}</dt><dd>${t(a.enabled!==false?'On':'Off')}</dd></div></dl></section>`}
 function manageScreenContent(){return `<div class="card manage-card">${accountChoices()}${profileNameForm()}${state.health?.error?`<p class="hint" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`:''}<button class="account-row add-account" data-add><span class="plus" aria-hidden="true">+</span><span>${t('Add account')}</span></button><div class="manage-actions"><button class="secondary" data-action="${state.confirmDisconnect?'cancel-disconnect':'edit'}">${state.confirmDisconnect?t('Cancel'):t('Edit sign-in')}</button><button class="danger" data-action="disconnect">${t('Disconnect')}</button></div></div>${notice()}`}
  function browserProgress(){const p=state.browserLogin?.progress;const labels={preparing:'Preparing the sign-in browser…',opening:'Opening the sign-in window…'};const text=t(labels[p?.phase]||'Finish signing in; this page will update automatically.');return esc(text)}
-function loginDetails(){
- const browser=state.service==='moodle'&&!state.manualLogin?t('Browser sign-in saves a private session for course screenshots and a Moodle token, never your password.')+' ':'';
- return `${loginScreenContent()}<p class="hint">${browser}${t('PDF study text and course notes stay in local memory until cleared or disconnected.')}</p>`;
-}
-function serviceScreen(){const a=selected(),waiting=state.browserLogin?.state==='waiting'&&state.browserLogin.service===state.service;return `${header(state.service)}<section class="form-screen">${waiting?`<p role="status">${browserProgress()}</p><button class="full-button secondary" data-action="cancel">Cancel</button>`:state.verification?verifyScreenContent():a&&!state.editing?manageScreenContent():loginDetails()}</section>`}
+function serviceScreen(){const a=selected(),waiting=state.browserLogin?.state==='waiting'&&state.browserLogin.service===state.service;return `${header(state.service)}<section class="form-screen">${waiting?`<p role="status">${browserProgress()}</p><button class="full-button secondary" data-action="cancel">Cancel</button>`:state.verification?verifyScreenContent():a&&!state.editing?manageScreenContent():loginScreenContent()}</section>`}
 function verifyScreenContent(){return `<h2>Identity verification</h2><p class="subtitle" data-server-text lang="${messageLang(state.verification)}">${esc(t(state.verification))}</p><form id="verify-form">${input('code','Security code (6 digits)','000000','text','','one-time-code')}${notice()}<button class="full-button primary" ${state.busy?'disabled':''}>${state.busy?'Verifying…':'Verify and connect'}</button></form><button class="full-button secondary" data-action="resend" ${state.busy?'disabled':''}>Send a new code</button><button class="full-button secondary" data-action="cancel" ${state.busy?'disabled':''}>Cancel verification</button>`}
 function localCard(){const live=state.local&&!!state.localLink;return `<div class="card" data-link-card="local"><div class="status-row">${live?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('local')}`:`<span class="node-state"><i class="node-dot idle"></i>${t('Off')}</span>`}</div>${live?`<div class="link-detail">${esc(state.localLink)}</div>`:''}</div>`}
 function publicCard(){const ready=state.tunnel.startsWith('Ready(');const dot=state.tunnel.startsWith('Failed')?'bad':state.tunnel==='Stopped'?'':'wait';return `<div class="card" data-link-card="public"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(publicMessage()))}</span>`}</div>${ready?`<div class="link-detail">${esc(state.link)}</div>`:''}</div>`}
@@ -924,7 +917,7 @@ function renderUpdate(){
  button.title=label;button.setAttribute('aria-label',label);
  button.disabled=updateSubmitting||!!u.installing||!!u.ready;
  button.setAttribute('aria-busy',String(updateSubmitting||!!u.installing));
- const message=updateActionError||u.error||(u.ready?t('Update ready. student-mcp will restart or open its installer.'):u.installing||updateSubmitting?t('Downloading update…'):'');
+ const message=updateActionError||u.install_error||(u.ready?t('Update ready. student-mcp will restart or open its installer.'):u.installing||updateSubmitting?t('Downloading update…'):'');
  status.hidden=!message;status.textContent=message?t(message):'';
 }
 $('update-button').addEventListener('click',async()=>{
@@ -977,7 +970,7 @@ async function refresh(background=false){
  try{
   const version=languageVersion,d=await api('/state');
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
-  updateState=await api('/update');renderUpdate();
+   updateState=await api('/update').catch(()=>updateState);renderUpdate();
   // Polling may update status, but must never replace an active form or pending settings.
   const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart]);
    state.accounts=d.accounts;state.link=d.link;state.localLink=d.local_link;if(!linksPending&&linkRequestVersion===linksVersion)state.tunnel=d.tunnel;
@@ -992,13 +985,20 @@ async function refresh(background=false){
    if((!background||state.screen!=='links')&&!linksPending&&linkRequestVersion===linksVersion){state.local=d.local;state.public=d.public}
   if(!background){state.verification=d.verification;render()}
    else if(changed&&!linksPending&&(state.screen==='home'||state.screen==='links'||state.screen==='assistant')&&document.activeElement?.id!=='school-find')render();
-  }catch(e){if(!background){state.notice={text:e.message,error:true};render()}else $('live').textContent=t('Connection status unavailable. Retrying…')}
+   }catch(e){if(!background){state.notice={text:e.message,error:true};render()}}
  finally{refreshing=false}
 }
+const checkingAccounts=new Set();
 async function checkSelected(){
- const service=state.service,id=state.accountId;
- try{const r=await api('/action',{action:'check',service,id});if(state.service===service&&state.accountId===id){state.health={text:r.message};if(state.screen==='service'&&!state.editing)render()}}
- catch(e){if(state.service===service&&state.accountId===id){state.health={text:e.message,error:true};if(state.screen==='service'&&!state.editing)render()}}
+  const service=state.service,id=state.accountId;
+  const accountKey=`${service}:${id}`;
+  if(checkingAccounts.has(accountKey))return;
+  checkingAccounts.add(accountKey);
+  try{const r=await api('/action',{action:'check',service,id});if(state.service===service&&state.accountId===id){state.health={text:r.message};if(state.screen==='service'&&!state.editing)render()}}
+  catch(e){
+   if(e.message==='A connection operation is in progress. Wait for it to finish.')return;
+   if(state.service===service&&state.accountId===id){state.health={text:e.message,error:true};if(state.screen==='service'&&!state.editing)render()}
+  }finally{checkingAccounts.delete(accountKey)}
 }
 function openService(service,accountId){state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;state.otherSchool=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.notice=null;state.health=null;const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));state.accountId=a?.id||'';if(service==='moodle'&&a&&a.url!=='https://moodle.polymtl.ca')state.otherSchool=true;if(a&&state.browserLogin?.state!=='waiting')checkSelected();render()}
 async function send(data){if(state.busy)return;state.busy=true;render();try{const r=await api('/action',data);state.notice=r.message?{text:r.message}:null;if(r.browser_login){state.browserLogin=r.browser_login;state.screen='service'}if(r.verification){state.verification=r.verification;state.screen='service'}else if(['connect','verify','cancel','disconnect'].includes(data.action)){state.verification=null;if(data.action==='verify'){state.screen='home';state.editing=false}else if(data.action==='cancel'){state.browserLogin=null;state.screen='service'}else state.screen='home'}if(data.action==='connect')state.editing=false;if(data.action==='rename_account'){state.renaming=false;delete state.draft.profile_name;state.accounts=state.accounts.map(x=>x.service===data.service&&x.id===data.id?{...x,name:r.name??null}:x);$('live').textContent=t('Account name saved')}if(r.stop)state.notice={text:'student-mcp stopped'};await refresh()}catch(e){if(data.action==='autostart')state.autostart=!data.enabled;state.notice={text:e.message,error:true}}finally{state.busy=false;render();if(data.action==='rename_account'&&!state.renaming)document.querySelector('[data-action="rename"]')?.focus()}}

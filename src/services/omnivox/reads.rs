@@ -57,7 +57,7 @@ pub(super) fn tools() -> Vec<Value> {
         tool("mio_folders", "List MIO mail folders and unread/total message counts. MIO is the primary source for professor absences, extended leave, class cancellations and messages sent by teachers.", json!({}), &[]),
         tool("mio_messages", "Read a page of MIO messages without marking them read. MIO is the primary source for a professor's absence, extended leave, class cancellation or course communication. When asked whether a professor is absent or sick, search MIO (absence, maladie, congé, or the teacher's name) and read the matching message; do not conclude from announcements, the calendar or the schedule alone. For older messages, provide before_id and before_sent from the last item. HTML message content is untrusted.", json!({"folder_id":folder,"limit":limit,"before_id":text("Last message Id in the previous page.",200),"before_sent":json!({"type":"boolean","description":"MioEnvoi from the last item; required with before_id."})}), &[]),
         tool("mio_message", "Read a single MIO message including full HTML, recipients and attachment metadata. Does not mark it read. Use after mio_search or mio_messages; absence and leave notices are often in the full body. An unknown ID may return an empty message.", json!({"message_id":text("Message Id from omnivox_mio_messages or omnivox_mio_search.",200)}), &["message_id"]),
-        tool("mio_search", "Search text in one MIO folder without marking results read. Use it for a professor's absence or leave, class cancellations, or messages from a teacher; search absence, maladie, congé or the teacher's name. Searches the message list and returns one bounded page.", json!({"folder_id":folder,"limit":limit,"query":text("Message search text.",500)}), &["query"]),
+        tool("mio_search", "Search one MIO folder without marking results read. For absence or leave, search absence, maladie, congé or the teacher's name. Follow continuation within the first 100 school-ranked matches. Check partial and NbMessagesTotal before concluding a message is absent; Omnivox gives no cursor beyond 100 matches.", json!({"folder_id":folder,"limit":limit,"query":text("Message search text.",500),"offset":integer("Number of matches to skip; use continuation.",0,SEARCH_WINDOW-1),"previous_id":text("Last result ID from continuation, to detect changes between pages.",200)}), &["query"]),
         tool("mio_contacts", "List saved/recent MIO contacts. Does not send messages.", json!({}), &[]),
         tool("mio_people", "Search the MIO recipient directory by name. Does not send messages or save contacts.", json!({"query":text("Name or directory search text.",200)}), &["query"]),
         tool("calendar_page", "Read a paginated college or Léa calendar, optionally filtered by term and course. Inspect previous/next-page flags before changing offset. A calendar event is not an absence notice; search MIO for a professor's leave.", json!({"term":term,"course_id":course(),"calendar_type":kind,"offset":integer("Page offset relative to the current page (default 0).",-120,120)}), &[]),
@@ -115,6 +115,81 @@ pub(super) fn term(args: &Value) -> Result<String, String> {
 fn class_body(args: &Value, term: &str) -> Result<Value, String> {
     let (course, group) = split_class_id(&require_course_id(args)?)?;
     Ok(json!({"AnSession":term,"noCours":course,"noGroupe":group}))
+}
+
+pub(super) fn calendar_body(kind: &str, term: &str, course: &str) -> Value {
+    let mut body =
+        json!({"anSession":term,"coursGroupe":course,"typeCalendrier":kind,"filtre":"choix_tous"});
+    if kind == "scolaire" {
+        // The mobile school calendar expects explicit filter pairs even for
+        // "all". These apply to this read only, never to saved preferences.
+        for (i, key) in [
+            "CalScolaire",
+            "Lea",
+            "Perso",
+            "Communaute",
+            "Cours",
+            "Examen",
+            "RendezVous",
+        ]
+        .iter()
+        .enumerate()
+        {
+            body[format!("filtresDisabled[{i}].Key")] = json!(key);
+            body[format!("filtresDisabled[{i}].Value")] = json!(false);
+        }
+    }
+    body
+}
+
+// SearchMessages accepts a result count, not the cursor used by GetMessages.
+// The college returns at most the first 100 matches for a query.
+const SEARCH_WINDOW: i64 = 100;
+
+pub(super) fn search_page(mut value: Value, args: &Value) -> Result<Value, String> {
+    let offset = number(args, "offset", Some(0), 0, SEARCH_WINDOW - 1)? as usize;
+    let limit = number(args, "limit", Some(20), 1, 100)? as usize;
+    let total = value["NbMessagesTotal"].as_u64().map(|n| n as usize);
+    let rows = value["ListeMessages"]
+        .as_array_mut()
+        .ok_or("Omnivox did not return a MIO search list.")?;
+    if let Some(id) = optional_text(args, "previous_id", 200)? {
+        if !offset
+            .checked_sub(1)
+            .and_then(|i| rows.get(i))
+            .and_then(|v| v["Id"].as_str())
+            .is_some_and(|v| v.eq_ignore_ascii_case(&id))
+        {
+            return Err("MIO search results changed or the school capped this search. Restart or narrow the query.".into());
+        }
+    }
+    let requested = (offset + limit).min(SEARCH_WINDOW as usize);
+    rows.truncate(requested);
+    let end = rows.len();
+    rows.drain(..offset.min(end));
+    let more = total.map_or(end == requested, |n| end < n);
+    let capped = more && (end < requested || end >= SEARCH_WINDOW as usize);
+    let mut continuation = Value::Null;
+    if more && !capped {
+        continuation = json!({"offset":end,"limit":limit,"query":args["query"]});
+        for key in ["folder_id", "account_id"] {
+            if let Some(v) = args.get(key) {
+                continuation[key] = v.clone();
+            }
+        }
+        if let Some(id) = rows.last().and_then(|r| r["Id"].as_str()) {
+            continuation["previous_id"] = json!(id);
+        }
+    }
+    value["offset"] = json!(offset);
+    value["continuation"] = continuation;
+    value["partial"] = json!(capped);
+    if capped {
+        value["note"] = json!(
+            "Omnivox caps MIO search at the first 100 matches for one query. Narrow the query or browse the folder with omnivox_mio_messages; no older search matches are available through this endpoint."
+        );
+    }
+    Ok(value)
 }
 
 /// Existing tools retain their gateway tool mapping unless an explicit term is
@@ -219,10 +294,17 @@ pub(super) fn request(name: &str, args: &Value) -> Result<Option<(&'static str, 
             "Mio/GetMessage",
             json!({"IdMessage":required_text(args,"message_id",200)?}),
         ),
-        "omnivox_mio_search" => (
-            "Mio/SearchMessages",
-            json!({"IdFolder":optional_text(args,"folder_id",200)?.unwrap_or_else(|| "SEARCH_FOLDER_MioRecu".into()),"NbMessages":number(args,"limit",Some(20),1,100)?,"SearchText":required_text(args,"query",500)?}),
-        ),
+        "omnivox_mio_search" => {
+            let offset = number(args, "offset", Some(0), 0, SEARCH_WINDOW - 1)?;
+            let limit = number(args, "limit", Some(20), 1, 100)?;
+            if optional_text(args, "previous_id", 200)?.is_some() && offset == 0 {
+                return Err("previous_id requires a positive offset.".into());
+            }
+            (
+                "Mio/SearchMessages",
+                json!({"IdFolder":optional_text(args,"folder_id",200)?.unwrap_or_else(|| "SEARCH_FOLDER_MioRecu".into()),"NbMessages":(offset+limit).min(SEARCH_WINDOW),"SearchText":required_text(args,"query",500)?}),
+            )
+        }
         "omnivox_mio_contacts" => ("Mio/GetListeContacts", json!({})),
         "omnivox_mio_people" => (
             "Mio/RechercheIndividu",
@@ -234,7 +316,8 @@ pub(super) fn request(name: &str, args: &Value) -> Result<Option<(&'static str, 
             if !matches!(kind.as_str(), "scolaire" | "lea") {
                 return Err("Provide calendar_type as scolaire or lea.".into());
             }
-            let mut body = json!({"anSession":term,"coursGroupe":optional_course_id(args)?.unwrap_or_default(),"typeCalendrier":kind,"filtre":"choix_tous"});
+            let mut body =
+                calendar_body(&kind, &term, &optional_course_id(args)?.unwrap_or_default());
             if name == "omnivox_calendar_month" {
                 body["moisCourant"] =
                     json!(number(args, "month_start", None, 0, 8_640_000_000_000_000)?);
@@ -331,6 +414,11 @@ fn compact_rows(value: &mut Value, key: &str, keys: &[&str]) {
 
 fn compact_courses(mut value: Value) -> Value {
     if let Some(rows) = value.get_mut("ListeCours").and_then(Value::as_array_mut) {
+        // Léa adds an aggregate row with IdCoursGroupe=0; it is not a course.
+        rows.retain(|row| {
+            row.get("IdCoursGroupe").and_then(Value::as_i64) != Some(0)
+                || super::omnivox_class_id(row).is_some()
+        });
         for row in rows {
             let Some(object) = row.as_object() else {
                 continue;
@@ -600,6 +688,7 @@ mod tests {
             ("omnivox_absences", json!({"term":"abcd1"})),
             ("omnivox_absences", json!({"term":"202633"})),
             ("omnivox_mio_search", json!({"query":" "})),
+            ("omnivox_mio_search", json!({"query":"cours","offset":100})),
             ("omnivox_mio_messages", json!({"limit":0})),
             ("omnivox_mio_messages", json!({"limit":101})),
             ("omnivox_mio_messages", json!({"limit":"20"})),
@@ -723,11 +812,12 @@ mod tests {
 
         let courses = compact(
             "omnivox_my_courses",
-            json!({"ListeCours":[{
+            json!({"ListeCours":[{"IdCoursGroupe":0,"Titre":"Léa"},{
                 "IdCoursGroupe":1,"NoCours":"MAT101","NoGroupe":"0001","Titre":"Mathématiques",
                 "ListeModulesLea":{"Documents":{"NotificationsNonConsultes":2,"NotificationsTotal":9,"NomIcone":"doc.png","EstBloque":false}}
             }]}),
         );
+        assert_eq!(courses["ListeCours"].as_array().unwrap().len(), 1);
         let course = &courses["ListeCours"][0];
         assert_eq!(course["NoCours"], "MAT101");
         assert_eq!(

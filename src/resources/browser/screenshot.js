@@ -47,6 +47,10 @@
   if (document.readyState !== 'complete' || !document.body) return {href};
   const status = performance.getEntriesByType('navigation')[0]?.responseStatus;
   if (status >= 400) return {href, error: 'http'};
+  // Omnivox renders a visible loading overlay while an SPA view fetches data.
+  // Do not freeze that intermediate spinner (for example Notes finales).
+  const loading = [...document.querySelectorAll('.ovx-loader-overlay,.ovx-loader-box')].some(visible);
+  if (loading) return {href, loading: true};
   const main = mainContent();
   const before = window.__studentScreenshotBefore;
   // Omnivox can change the hash before the new view is inserted.

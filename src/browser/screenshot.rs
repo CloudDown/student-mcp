@@ -167,6 +167,13 @@ impl Browser {
         } else {
             None
         };
+        let initial_url = if route.is_some() {
+            self.evaluate("location.href".into())
+                .ok()
+                .and_then(|value| value.as_str().map(str::to_owned))
+        } else {
+            None
+        };
         let mobile_navigation = match route {
             Some(route) => {
                 self.evaluate(Self::screenshot_page_script(json!({"route":route})))?
@@ -185,7 +192,7 @@ impl Browser {
         let loader = navigation["loaderId"].as_str();
         let script =
             Self::screenshot_page_script(json!({"selector":selector,"fullPage":full_page}));
-        let timeout = Instant::now() + Duration::from_secs(10);
+        let timeout = Instant::now() + Duration::from_secs(15);
         let mut missing_crop = false;
         let (mut current, rect) = loop {
             if Instant::now() >= timeout {
@@ -213,7 +220,20 @@ impl Browser {
                     .ok_or("The browser did not return a page address.")?;
                 let current = url::Url::parse(href).map_err(|_| "Invalid browser address.")?;
                 Self::check_screenshot_page(&current, &url)?;
-                if (!moodle && page.is_none()) || Self::screenshot_page_matches(&current, &url) {
+                let canonical_mobile_route = mobile_navigation
+                    && initial_url.as_deref() != Some(current.as_str())
+                    && current.path() == url.path()
+                    && current
+                        .fragment()
+                        .is_some_and(|fragment| fragment.starts_with('!'));
+                if (!moodle && page.is_none())
+                    || Self::screenshot_page_matches(&current, &url)
+                    || canonical_mobile_route
+                {
+                    if probe["loading"] == true {
+                        std::thread::sleep(Duration::from_millis(100));
+                        continue;
+                    }
                     match probe["error"].as_str() {
                         Some("selector") => return Err("Provide a valid CSS selector.".into()),
                         Some("http") => {
