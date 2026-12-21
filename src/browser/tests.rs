@@ -164,6 +164,60 @@ fn chromium_moodle_sso_captures_redirect_and_confirmation_link() {
 /// credentials, internet login, MFA or live mutations are involved.
 #[test]
 #[ignore = "requires installed Chrome/Chromium or Firefox (STUDENT_MCP_BROWSER); local fixture only"]
+fn chromium_moodle_sso_missing_mobile_endpoint_requires_manual() {
+    use tiny_http::{Response, Server};
+    crate::config::tests::with_temp_config(|| {
+        for status in [404u16, 410] {
+            let server = Server::http("127.0.0.1:0").unwrap();
+            let origin = format!("http://{}", server.server_addr());
+            let stop = Arc::new(AtomicBool::new(false));
+            let finished = stop.clone();
+            let worker = std::thread::spawn(move || {
+                while !finished.load(Ordering::SeqCst) {
+                    let Some(request) = server.recv_timeout(Duration::from_millis(50)).unwrap()
+                    else {
+                        continue;
+                    };
+                    let _ = request.respond(Response::from_string("").with_status_code(status));
+                }
+            });
+            let result = std::panic::catch_unwind(|| {
+                let token = format!("{PREFIX}{}", crate::config::random_hex(16));
+                let dir = profile_path(&token).unwrap();
+                private_dir(&dir).unwrap();
+                save(
+                    &dir.join("session.json"),
+                    &Profile {
+                        service: Service::Moodle,
+                        origin: origin.clone(),
+                        home: "about:blank".into(),
+                        mobile: json!({}),
+                        identity: None,
+                        storage: Default::default(),
+                    },
+                )
+                .unwrap();
+                let mut browser = Browser::launch(&token, Service::Moodle, &origin, false).unwrap();
+                let error = browser
+                    .wait_ready(&AtomicBool::new(false), Duration::from_secs(10))
+                    .unwrap_err();
+                assert_eq!(error, moodle::MANUAL_REQUIRED);
+                drop(browser);
+                remove(&token).unwrap();
+            });
+            stop.store(true, Ordering::SeqCst);
+            worker.join().unwrap();
+            if let Err(panic) = result {
+                std::panic::resume_unwind(panic);
+            }
+        }
+    });
+}
+
+/// Uses a real local Chromium or Firefox against a local school fixture. No school
+/// credentials, internet login, MFA or live mutations are involved.
+#[test]
+#[ignore = "requires installed Chrome/Chromium or Firefox (STUDENT_MCP_BROWSER); local fixture only"]
 fn chromium_session_survives_restart_rotation_and_deletion() {
     use std::sync::atomic::AtomicUsize;
     use tiny_http::{Header, Response, Server};

@@ -112,7 +112,10 @@ sign-in** opens the manual methods described below. See
 **Moodle.** Connect with browser for SSO, MFA and course screenshots. This
 keeps a private browser session alongside the mobile token. Manual sign-in
 uses `/login/token.php` with `moodle_mobile_app` and saves only the token;
-schools requiring SSO may refuse it. Neither method saves your password.
+schools requiring SSO may refuse it. Neither method saves your password. If
+the school disables the Moodle mobile service (`launch.php` answers 404 or
+410), browser sign-in switches directly to the manual form with the school
+address filled in instead of opening a browser window.
 
 **Omnivox (Léa / Mio).** Enter the Omnivox address
 (`https://cegepxxx.omnivox.ca`), your student number and password. The app

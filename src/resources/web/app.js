@@ -22,6 +22,7 @@ const translations={
  'Settings apply automatically in OpenCode.':['Les réglages s’appliquent automatiquement dans OpenCode.','Los ajustes se aplican automáticamente en OpenCode.'],
  'Connect with browser':['Se connecter avec le navigateur','Conectar con el navegador'],
  'Moodle browser sign-in did not finish. Check that your school allows the Moodle mobile app, or choose Manual sign-in to try your password.':['La connexion Moodle n’a pas abouti. Vérifie que ton établissement autorise l’application mobile Moodle, ou choisis la connexion manuelle avec ton mot de passe.','El inicio de sesión de Moodle no finalizó. Comprueba que tu institución permite la aplicación móvil de Moodle o elige el inicio de sesión manual con tu contraseña.'],
+ 'This Moodle does not offer browser sign-in. Sign in with your username and password instead.':['Ce Moodle n’autorise pas la connexion par navigateur. Connecte-toi avec ton identifiant et ton mot de passe.','Este Moodle no permite el inicio de sesión con el navegador. Inicia sesión con tu usuario y contraseña.'],
  'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
  'Rename account':['Renommer le compte','Cambiar el nombre de la cuenta'],
  'Account name':['Nom du compte','Nombre de la cuenta'],
@@ -1018,6 +1019,7 @@ async function refresh(background=false){
   state.browserLogin=d.browser_login||null;
   if(browserChanged&&state.browserLogin?.service===state.service){
     if(state.browserLogin.state==='connected'){state.accountId=state.browserLogin.id;state.editing=false;state.draft={};state.notice=null;state.health={text:'Connected'}}
+   if(state.browserLogin.state==='manual'){if(state.browserLogin.origin)state.draft.url=state.browserLogin.origin;state.manualLogin=true;state.editing=true;state.notice={text:state.browserLogin.error,error:true}}
    if(state.browserLogin.state==='failed'){if(state.browserLogin.origin)state.draft.url=state.browserLogin.origin;state.notice={text:state.browserLogin.error,error:true};state.editing=true}
    if(state.screen==='service')render();
   }

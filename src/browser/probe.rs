@@ -25,7 +25,9 @@ impl Browser {
                     self.checkpoint()?;
                     return Ok(());
                 }
-                Err(error) if error == ACCOUNT_CHANGED => return Err(error),
+                Err(error) if error == ACCOUNT_CHANGED || error == moodle::MANUAL_REQUIRED => {
+                    return Err(error)
+                }
                 Err(_) => {}
             }
             std::thread::sleep(Duration::from_millis(750));
@@ -40,11 +42,21 @@ impl Browser {
 
     pub(super) fn probe(&mut self) -> Result<(), String> {
         if self.moodle_sso.is_some() {
+            if self
+                .moodle_sso
+                .as_ref()
+                .is_some_and(|sso| sso.manual_required())
+            {
+                return Err(moodle::MANUAL_REQUIRED.into());
+            }
             // Also support Moodle's confirmation page, which renders a link
             // instead of an HTTP redirect. Read only the configured school page.
             let site = serde_json::to_string(&self.profile.origin).unwrap();
             let link = self.evaluate(format!("location.href.startsWith({site} + '/admin/tool/mobile/launch.php') ? document.querySelector('a[href^=\"moodlemobile://token=\"]')?.getAttribute('href') : null"))?;
             let sso = self.moodle_sso.as_mut().unwrap();
+            if sso.manual_required() {
+                return Err(moodle::MANUAL_REQUIRED.into());
+            }
             if sso.token.is_none() {
                 if let Some(link) = link.as_str() {
                     sso.accept(link)?;

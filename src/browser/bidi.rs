@@ -397,7 +397,8 @@ impl Browser {
                     .unwrap_or_default();
                 let cdp_event = json!({
                     "requestId": params["request"]["request"],
-                    "responseHeaders": headers
+                    "responseHeaders": headers,
+                    "responseStatusCode": params["response"]["status"]
                 });
                 self.handle_moodle_redirect(&cdp_event)?;
             }

@@ -9,7 +9,12 @@ use std::{
     time::Duration,
 };
 
-type LoginOutcome = Result<(String, String), String>;
+enum LoginResult {
+    Connected { token: String, url: String },
+    ManualRequired,
+}
+
+type LoginOutcome = Result<LoginResult, String>;
 
 pub struct Login {
     service: Service,
@@ -87,6 +92,11 @@ impl Login {
         let worker = std::thread::spawn(move || {
             let outcome = (|| {
                 progress::check_cancelled(&stop)?;
+                // Un Moodle sans service mobile répond 404/410 sur launch.php :
+                // ne pas ouvrir de fenêtre et basculer vers la connexion manuelle.
+                if service == Service::Moodle && moodle::Sso::new(&worker_origin).unavailable() {
+                    return Ok(LoginResult::ManualRequired);
+                }
                 worker_progress.lock().unwrap().phase = "opening";
                 let mut browser = Browser::launch_cancellable(
                     &worker_token,
@@ -96,7 +106,12 @@ impl Login {
                     &stop,
                 )?;
                 worker_progress.lock().unwrap().phase = "signin";
-                browser.wait_ready(&stop, Duration::from_secs(300))?;
+                if let Err(error) = browser.wait_ready(&stop, Duration::from_secs(300)) {
+                    if error == moodle::MANUAL_REQUIRED {
+                        return Ok(LoginResult::ManualRequired);
+                    }
+                    return Err(error);
+                }
                 if let Some(sso) = browser.moodle_sso.as_mut() {
                     let token = sso.token.take().ok_or(moodle::UNAVAILABLE)?;
                     let client = crate::moodle::MoodleClient::new(&crate::config::MoodleConfig {
@@ -109,9 +124,15 @@ impl Login {
                     browser.checkpoint()?;
                     progress::check_cancelled(&stop)?;
                     drop(browser);
-                    return Ok((token, worker_origin));
+                    return Ok(LoginResult::Connected {
+                        token,
+                        url: worker_origin,
+                    });
                 }
-                Ok((worker_token, browser.profile.origin.clone()))
+                Ok(LoginResult::Connected {
+                    token: worker_token,
+                    url: browser.profile.origin.clone(),
+                })
             })();
             let _ = tx.send(outcome);
         });
@@ -139,57 +160,15 @@ impl Login {
             Err(mpsc::TryRecvError::Empty) => return,
             Err(_) => Err("Sign-in worker stopped.".into()),
         };
-        let result = result.and_then(|(token, url)| {
-            let mut settings =
-                crate::config::Settings::load().for_account(self.service.id(), &self.id);
-            let previous = settings.moodle_profile().map(str::to_owned);
-            let old_memory = crate::knowledge::Memory::scoped(&settings, self.service);
-            match self.service {
-                Service::Moodle => {
-                    settings.moodle = Some(crate::config::MoodleSettings {
-                        url: Some(url),
-                        token: Some(token),
-                    });
-                    settings.set_moodle_profile(Some(self.token.clone()));
-                }
-                Service::Brightspace => {
-                    settings.brightspace = Some(crate::config::BrightspaceSettings {
-                        url: Some(url),
-                        token: Some(token),
-                    });
-                }
-                Service::Omnivox => {
-                    settings.omnivox = Some(crate::config::OmnivoxSettings {
-                        url: Some(url),
-                        token: Some(token),
-                        ..Default::default()
-                    })
-                }
-                Service::Canvas => {
-                    settings.canvas = Some(crate::config::CanvasSettings {
-                        url: Some(url),
-                        token: Some(token),
-                    });
-                }
+        let result = match result {
+            Ok(LoginResult::ManualRequired) => {
+                self.state = "manual".into();
+                self.error = Some(moodle::MANUAL_REQUIRED.into());
+                return;
             }
-            settings
-                .save_service(self.service.id())
-                .map_err(|_| "Cannot save connected account.".to_string())?;
-            // A reused Canvas/Omnivox browser handle is not proof that the same
-            // student signed in. Never hand the previous person's notes over.
-            let current = crate::knowledge::Memory::scoped(&settings, self.service);
-            if matches!(self.service, Service::Canvas | Service::Omnivox) || old_memory != current {
-                if let Some(memory) = old_memory {
-                    let _ = memory.clear();
-                }
-            }
-            if self.service == Service::Moodle {
-                if let Some(old) = previous.filter(|old| old != &self.token) {
-                    let _ = remove(&old);
-                }
-            }
-            Ok(())
-        });
+            Ok(LoginResult::Connected { token, url }) => self.publish(token, url),
+            Err(error) => Err(error),
+        };
         match result {
             Ok(()) => self.state = "connected".into(),
             Err(error) => {
@@ -197,6 +176,57 @@ impl Login {
                 self.error = Some(error);
             }
         }
+    }
+
+    fn publish(&self, token: String, url: String) -> Result<(), String> {
+        let mut settings = crate::config::Settings::load().for_account(self.service.id(), &self.id);
+        let previous = settings.moodle_profile().map(str::to_owned);
+        let old_memory = crate::knowledge::Memory::scoped(&settings, self.service);
+        match self.service {
+            Service::Moodle => {
+                settings.moodle = Some(crate::config::MoodleSettings {
+                    url: Some(url),
+                    token: Some(token),
+                });
+                settings.set_moodle_profile(Some(self.token.clone()));
+            }
+            Service::Brightspace => {
+                settings.brightspace = Some(crate::config::BrightspaceSettings {
+                    url: Some(url),
+                    token: Some(token),
+                });
+            }
+            Service::Omnivox => {
+                settings.omnivox = Some(crate::config::OmnivoxSettings {
+                    url: Some(url),
+                    token: Some(token),
+                    ..Default::default()
+                })
+            }
+            Service::Canvas => {
+                settings.canvas = Some(crate::config::CanvasSettings {
+                    url: Some(url),
+                    token: Some(token),
+                });
+            }
+        }
+        settings
+            .save_service(self.service.id())
+            .map_err(|_| "Cannot save connected account.".to_string())?;
+        // A reused Canvas/Omnivox browser handle is not proof that the same
+        // student signed in. Never hand the previous person's notes over.
+        let current = crate::knowledge::Memory::scoped(&settings, self.service);
+        if matches!(self.service, Service::Canvas | Service::Omnivox) || old_memory != current {
+            if let Some(memory) = old_memory {
+                let _ = memory.clear();
+            }
+        }
+        if self.service == Service::Moodle {
+            if let Some(old) = previous.filter(|old| old != &self.token) {
+                let _ = remove(&old);
+            }
+        }
+        Ok(())
     }
 
     pub fn status(&self) -> Value {
@@ -269,10 +299,10 @@ mod tests {
             drop(login);
             assert!(cancelled.load(Ordering::SeqCst));
             assert!(tx
-                .send(Ok((
-                    format!("{PREFIX}{}", "a".repeat(32)),
-                    "https://school.example".into()
-                )))
+                .send(Ok(LoginResult::Connected {
+                    token: format!("{PREFIX}{}", "a".repeat(32)),
+                    url: "https://school.example".into()
+                }))
                 .is_err());
             assert!(crate::config::Settings::load()
                 .account_list("brightspace")
@@ -306,8 +336,11 @@ mod tests {
                 origin: "https://school.example".into(),
             };
             let token = format!("{PREFIX}{}", "a".repeat(32));
-            tx.send(Ok((token.clone(), "https://school.example".into())))
-                .unwrap();
+            tx.send(Ok(LoginResult::Connected {
+                token: token.clone(),
+                url: "https://school.example".into(),
+            }))
+            .unwrap();
             login.poll();
             assert_eq!(login.state, "connected");
             assert!(!login.status().to_string().contains(&token));
@@ -325,14 +358,47 @@ mod tests {
             let (tx, result) = mpsc::channel();
             login.result = result;
             login.state = "waiting".into();
-            tx.send(Ok((token, "https://school.example".into())))
-                .unwrap();
+            tx.send(Ok(LoginResult::Connected {
+                token,
+                url: "https://school.example".into(),
+            }))
+            .unwrap();
             login.poll();
             assert_eq!(login.state, "failed");
             assert_eq!(
                 fs::read_to_string(crate::config::config_path()).unwrap(),
                 "broken config"
             );
+        });
+    }
+
+    #[test]
+    fn missing_moodle_mobile_endpoint_falls_back_to_manual_without_saving() {
+        crate::config::tests::with_temp_config(|| {
+            let (tx, result) = mpsc::channel();
+            let mut login = Login {
+                progress: Arc::new(Mutex::new(progress::Progress::default())),
+                worker: None,
+                service: Service::Moodle,
+                id: "new".into(),
+                state: "waiting".into(),
+                error: None,
+                cancelled: Arc::new(AtomicBool::new(false)),
+                result,
+                token: format!("{PREFIX}{}", "c".repeat(32)),
+                created: true,
+                origin: "https://moodle.univ-lille.fr".into(),
+            };
+            tx.send(Ok(LoginResult::ManualRequired)).unwrap();
+            login.poll();
+            assert_eq!(login.state, "manual");
+            assert_eq!(login.error.as_deref(), Some(moodle::MANUAL_REQUIRED));
+            let status = login.status();
+            assert_eq!(status["state"], "manual");
+            assert_eq!(status["origin"], "https://moodle.univ-lille.fr");
+            assert!(crate::config::Settings::load()
+                .account_list("moodle")
+                .is_empty());
         });
     }
 }

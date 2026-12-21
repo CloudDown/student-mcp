@@ -244,6 +244,15 @@ try {
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
+  await page.getByLabel('Site address',{exact:true}).fill('https://moodle.univ-lille.fr');
+  await startSignIn();
+  state.browser_login={service:'moodle',id:'',state:'manual',error:'This Moodle does not offer browser sign-in. Sign in with your username and password instead.',origin:'https://moodle.univ-lille.fr',progress:{phase:'signin'}};
+  await page.evaluate(()=>refresh());
+  await page.getByLabel('Password',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.univ-lille.fr');
+  await page.getByText('This Moodle does not offer browser sign-in. Sign in with your username and password instead.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('https://moodle.polymtl.ca');
   await startSignIn();
   assert.equal(actions.at(-1).action,'browser_connect');

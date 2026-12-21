@@ -5,6 +5,10 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **Moodle manual fallback.** When a school's `/admin/tool/mobile/launch.php`
+  answers 404 or 410, browser sign-in switches directly to the manual password
+  form with the school address filled in, without opening a browser window.
+
 - **Remember course methods and cite studied PDFs.** The private per-account
   study index now lets the assistant search previously opened course documents
   and save a method, notation, example or criterion only against a delivered
