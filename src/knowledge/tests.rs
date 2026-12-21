@@ -174,3 +174,58 @@ fn memory_never_crosses_account_credentials_or_versions_and_can_be_erased() {
         );
     })
 }
+
+#[test]
+fn canvas_sources_keep_their_course_and_reuse_legacy_entries() {
+    crate::config::tests::with_temp_config(|| {
+        let memory = Memory::new(
+            Service::Canvas,
+            "canvas",
+            "https://school.example/canvas",
+            SECRET,
+        )
+        .unwrap();
+        let args = json!({"fileid":"42","courseid":"10"});
+        let mut source = memory.source(Service::Canvas, BASE, SECRET, &args).unwrap();
+        source.bind(&[7; 32], "notes.pdf").unwrap();
+        let studied = source
+            .study(1, Some(&["Méthode du cours".into()]), 1, 1, SECRET)
+            .unwrap();
+        assert_eq!(studied["courseId"], "10");
+        let hit = memory.search("methode cours", Some("10"), 0).unwrap();
+        assert_eq!(hit["results"][0]["courseId"], "10");
+        assert_eq!(
+            memory.search("methode cours", Some("20"), 0).unwrap()["results"],
+            json!([])
+        );
+        let other_args = json!({"fileid":"42","courseid":"20"});
+        let other = memory
+            .source(Service::Canvas, BASE, SECRET, &other_args)
+            .unwrap();
+        assert_ne!(source.revision, other.revision);
+        memory
+            .open()
+            .unwrap()
+            .execute(
+                "INSERT INTO docs(selector,course,filename,id) VALUES (?1,'','legacy.pdf','legacy')",
+                [r#"{"file_id":"43"}"#],
+            )
+            .unwrap();
+        let legacy_args = json!({"fileid":"43","courseid":"30"});
+        let mut legacy = memory
+            .source(Service::Canvas, BASE, SECRET, &legacy_args)
+            .unwrap();
+        assert_eq!(legacy.revision, "legacy");
+        legacy.bind(&[9; 32], "legacy.pdf").unwrap();
+        let db = memory.open().unwrap();
+        let (selector, course): (String, String) = db
+            .query_row(
+                "SELECT selector,course FROM docs WHERE id='legacy'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(selector, r#"{"file_id":"43"}"#);
+        assert_eq!(course, "30");
+    });
+}

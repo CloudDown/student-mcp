@@ -5,6 +5,11 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **Canvas deadlines and course memory.** `canvas_deadlines` now follows every
+  page of Canvas's upcoming-events feed and applies `courseids` to calendar
+  events too. `canvas_file` attaches studied documents to the course given by
+  `courseid`/`course_id` in local study memory while reusing older entries.
+
 - **Moodle manual fallback.** When a school's `/admin/tool/mobile/launch.php`
   answers 404 or 410, browser sign-in switches directly to the manual password
   form with the school address filled in, without opening a browser window.

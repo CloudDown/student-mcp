@@ -415,41 +415,71 @@ impl CanvasClient {
                 }
             }
         }
-        match self.calendar(&Page::default()) {
-            Ok(cal) => {
-                for event in as_list(&cal["events"]) {
-                    let due = unix_from_value(
-                        event
-                            .pointer("/assignment/due_at")
-                            .or_else(|| event.get("start")),
-                    );
-                    let Some(time) = due else { continue };
-                    if time < now || time > until {
-                        continue;
-                    }
-                    let assignment_id = event.pointer("/assignment/id");
-                    let key = if let Some(id) = assignment_id {
-                        format!("assignment:{id}")
-                    } else {
-                        format!(
-                            "calendar:{}",
-                            event.get("id").map(|v| v.to_string()).unwrap_or_default()
-                        )
-                    };
-                    if !seen.insert(key) {
-                        continue;
-                    }
-                    items.push(json!({
-                        "kind": if assignment_id.is_some() { "assignment" } else { "calendar" },
-                        "id": assignment_id.cloned().or_else(|| event.get("id").cloned()),
-                        "name": event.get("title"),
-                        "courseid": canvas_context_course(event.get("context_code")),
-                        "time": time,
-                        "due": event.pointer("/assignment/due_at").or_else(|| event.get("start")),
-                    }));
-                }
+        let mut calendar_page = Page::default();
+        let mut seen_calendar_pages = std::collections::HashSet::new();
+        loop {
+            if !seen_calendar_pages.insert(calendar_page.page.clone())
+                || seen_calendar_pages.len() > 10
+            {
+                errors.push(json!({
+                    "source": "calendar",
+                    "error": "Canvas upcoming-events pagination did not finish."
+                }));
+                break;
             }
-            Err(error) => errors.push(json!({"source": "calendar", "error": error})),
+            let cal = match self.calendar(&calendar_page) {
+                Ok(cal) => cal,
+                Err(error) => {
+                    errors.push(json!({"source": "calendar", "error": error}));
+                    break;
+                }
+            };
+            for event in as_list(&cal["events"]) {
+                let due = unix_from_value(
+                    event
+                        .pointer("/assignment/due_at")
+                        .or_else(|| event.get("start")),
+                );
+                let Some(time) = due else { continue };
+                if time < now || time > until {
+                    continue;
+                }
+                let courseid = canvas_context_course(event.get("context_code"));
+                if let Some(filter) = courseids.as_ref() {
+                    if !courseid.as_i64().is_some_and(|id| filter.contains(&id)) {
+                        continue;
+                    }
+                }
+                let assignment_id = event.pointer("/assignment/id");
+                let key = if let Some(id) = assignment_id {
+                    format!("assignment:{id}")
+                } else {
+                    format!(
+                        "calendar:{}",
+                        event.get("id").map(|v| v.to_string()).unwrap_or_default()
+                    )
+                };
+                if !seen.insert(key) {
+                    continue;
+                }
+                let course = courseid
+                    .as_i64()
+                    .and_then(|id| names.get(&id).cloned())
+                    .unwrap_or(Value::Null);
+                items.push(json!({
+                    "kind": if assignment_id.is_some() { "assignment" } else { "calendar" },
+                    "id": assignment_id.cloned().or_else(|| event.get("id").cloned()),
+                    "name": event.get("title"),
+                    "courseid": courseid,
+                    "course": course,
+                    "time": time,
+                    "due": event.pointer("/assignment/due_at").or_else(|| event.get("start")),
+                }));
+            }
+            match cal["next_page"].as_str() {
+                Some(next) => calendar_page.page = next.into(),
+                None => break,
+            }
         }
         if items.is_empty() && failed > 0 && failed == course_ids.len() {
             return Err(format!("All deadline sources failed: {}", json!(errors)));

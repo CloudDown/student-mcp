@@ -94,9 +94,12 @@ impl Memory {
         let mut course = course_id(&args["courseid"])
             .or_else(|| course_id(&args["course_id"]))
             .unwrap_or_default();
-        let selector = match service {
+        let mut selector = match service {
             Service::Moodle => moodle_selector(base, args["fileurl"].as_str()?)?,
-            Service::Canvas => json!({"file_id":crate::arguments::json_positive_i64(&args["fileid"])?.to_string()}),
+            Service::Canvas => json!({
+                "course_id": course,
+                "file_id": crate::arguments::json_positive_i64(&args["fileid"])?.to_string()
+            }),
             Service::Brightspace => json!({"course_id":course,"topic_id":crate::arguments::json_positive_i64(&args["topicid"])?.to_string()}),
             Service::Omnivox => {
                 let kind = args["kind"].as_str().unwrap_or("document");
@@ -111,12 +114,13 @@ impl Memory {
                 }
                 selector
             }
-        }.to_string();
+        }
+        .to_string();
         if selector.len() > 4096 || selector.contains(secret) || course.contains(secret) {
             return None;
         }
         let db = self.open().ok()?;
-        let record = db
+        let mut record = db
             .query_row(
                 "SELECT id,course FROM docs WHERE selector=?1",
                 [&selector],
@@ -124,6 +128,27 @@ impl Memory {
             )
             .optional()
             .ok()?;
+        // Older Canvas memories were keyed by file_id alone. Keep reusing the
+        // existing document instead of orphaning its notes after course binding.
+        if record.is_none() && matches!(service, Service::Canvas) {
+            let legacy = json!({
+                "file_id": crate::arguments::json_positive_i64(&args["fileid"])?.to_string()
+            })
+            .to_string();
+            if legacy != selector {
+                record = db
+                    .query_row(
+                        "SELECT id,course FROM docs WHERE selector=?1",
+                        [&legacy],
+                        |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                    )
+                    .optional()
+                    .ok()?;
+                if record.is_some() {
+                    selector = legacy;
+                }
+            }
+        }
         let pending = record.is_none();
         let revision = if let Some((id, known)) = record {
             if !known.is_empty() {

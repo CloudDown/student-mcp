@@ -557,3 +557,88 @@ fn deadlines_merge_assignments_and_quizzes_and_skip_duplicates() {
     assert!(!names.iter().any(|name| name == "Old"));
     worker.join().unwrap();
 }
+
+#[test]
+fn deadlines_filter_calendar_events_by_course_and_follow_pages() {
+    let due = iso_in(5);
+    let (settings, worker) = fixture(vec![
+        (
+            "/api/v1/courses?enrollment_state=active&page=1&per_page=50",
+            200,
+            json!([
+                {"id":1,"name":"Algo","course_code":"INF100"},
+                {"id":2,"name":"Physique","course_code":"PHY200"}
+            ]),
+            None,
+        ),
+        (
+            "/api/v1/courses/2/assignments?order_by=due_at&include[]=submission&page=1&per_page=50",
+            200,
+            json!([{"id":10,"name":"TP2","due_at":due,"is_quiz_assignment":false}]),
+            None,
+        ),
+        (
+            "/api/v1/courses/2/quizzes?page=1&per_page=50",
+            200,
+            json!([{"id":20,"title":"Quiz 2","due_at":due}]),
+            None,
+        ),
+        (
+            "/api/v1/users/self/upcoming_events?page=1&per_page=50",
+            200,
+            json!([
+                {
+                    "id":101,
+                    "title":"TP2",
+                    "type":"assignment",
+                    "assignment":{"id":10,"due_at":due},
+                    "context_code":"course_2",
+                    "start_at":due
+                },
+                {"id":102,"title":"Autre cours","type":"event","context_code":"course_1","start_at":due},
+                {"id":103,"title":"Sans cours","type":"event","start_at":due},
+                {"id":104,"title":"Événement 2","type":"event","context_code":"course_2","start_at":due}
+            ]),
+            Some("</api/v1/users/self/upcoming_events?page=2&per_page=50>; rel=\"next\""),
+        ),
+        (
+            "/api/v1/users/self/upcoming_events?page=2&per_page=50",
+            200,
+            json!([{
+                "id":105,
+                "title":"TP2 calendrier",
+                "type":"assignment",
+                "assignment":{"id":11,"due_at":due},
+                "context_code":"course_2",
+                "start_at":due
+            }]),
+            None,
+        ),
+    ]);
+    let result = call(
+        &settings,
+        "canvas_deadlines",
+        json!({"days": 30, "courseids": [2]}),
+    );
+    assert_eq!(result["partial"], false, "{result}");
+    assert_eq!(result["count"], 4, "{result}");
+    let items = result["deadlines"].as_array().unwrap();
+    assert!(
+        items
+            .iter()
+            .all(|item| item["courseid"] == 2 && item["course"] == "PHY200"),
+        "{result}"
+    );
+    let names: Vec<_> = items
+        .iter()
+        .map(|item| item["name"].as_str().unwrap().to_string())
+        .collect();
+    assert!(names.contains(&"TP2".into()));
+    assert!(names.contains(&"Quiz 2".into()));
+    assert!(names.contains(&"Événement 2".into()));
+    assert!(names.contains(&"TP2 calendrier".into()));
+    assert!(!names
+        .iter()
+        .any(|name| name == "Autre cours" || name == "Sans cours"));
+    worker.join().unwrap();
+}

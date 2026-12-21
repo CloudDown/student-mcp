@@ -197,8 +197,10 @@ Document links last 24 hours by default while the app is running (`link_ttl_hour
 tools: a sorted window (default 60 days), `partial`/`errors` when a course
 source fails, and no mixing of course IDs across accounts. Omnivox fetches each
 course's assignment list because the summary has titles only; college-calendar
-holidays stay on `omnivox_calendar`. Canvas merges assignments, Classic Quizzes
-and upcoming-events, and de-duplicates assignment calendar rows.
+holidays stay on `omnivox_calendar`. Canvas merges assignments, Classic Quizzes and every
+page of the upcoming-events feed, filters calendar rows to `courseids` when
+given, and de-duplicates assignment calendar rows. Files studied with
+`courseid`/`course_id` are attached to that course in local study memory.
 
 `moodle_deadlines` reports `partial` and per-source `errors` on failure, or
 `warnings` counts if Moodle omits restricted activities. With a course filter,
