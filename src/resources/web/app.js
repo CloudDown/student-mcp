@@ -543,7 +543,7 @@ async function api(path,data){
  return value;
 }
 const names={moodle:'Moodle',omnivox:'Omnivox',brightspace:'Brightspace',canvas:'Canvas'};
-// 280 établissements vérifiés par HTTP (200 + titre du portail) le 2026-11-09.
+// 278 établissements vérifiés par HTTP (200 + titre du portail) le 2026-12-20.
 // Un portail principal par établissement ; ajouter une ligne suffit.
 const schools=[
  {n:'Acadia University',s:'moodle',u:'https://moodle.acadiau.ca',a:'acadia university acadiau'},
@@ -587,7 +587,7 @@ const schools=[
  {n:'Cégep de Saint-Hyacinthe',s:'omnivox',u:'https://cegepsth.omnivox.ca',a:'cegepsth cegep saint hyacinthe saint-hyacinthe'},
  {n:'Cégep de Saint-Jérôme',s:'omnivox',u:'https://cstj.omnivox.ca',a:'cstj cegep saint jerome saint-jerome'},
  {n:'Cégep de Saint-Laurent',s:'omnivox',u:'https://cegep-st-laurent.omnivox.ca',a:'cegepsl cegep saint laurent cegep-st-laurent saint-laurent'},
- {n:'Cégep de Sainte-Foy',s:'omnivox',u:'https://cegep-ste-foy.omnivox.ca',a:'csfoy cegep sainte foy cegep-ste-foy sainte-foy'},
+ {n:'Cégep de Sainte-Foy',s:'omnivox',u:'https://csfoy.omnivox.ca',a:'csfoy cegep sainte foy cegep-ste-foy sainte-foy'},
  {n:'Cégep de Sept-Îles',s:'omnivox',u:'https://cegep-sept-iles.omnivox.ca',a:'cegep-sept-iles cegep sept iles sept-iles'},
  {n:'Cégep de Shawinigan',s:'omnivox',u:'https://cshawi.omnivox.ca',a:'cshawi cegep shawinigan'},
  {n:'Cégep de Sherbrooke',s:'omnivox',u:'https://cegepsherbrooke.omnivox.ca',a:'cegepsherbrooke cegep sherbrooke'},
@@ -595,7 +595,7 @@ const schools=[
  {n:'Cégep de Thetford',s:'omnivox',u:'https://cegepth.omnivox.ca',a:'cegepth cegep thetford'},
  {n:'Cégep de Trois-Rivières',s:'omnivox',u:'https://cegeptr.omnivox.ca',a:'cegeptr cegep trois rivieres trois-rivieres'},
  {n:'Cégep de Valleyfield',s:'omnivox',u:'https://colval.omnivox.ca',a:'colval cegep valleyfield'},
- {n:'Cégep de Victoriaville',s:'omnivox',u:'https://cgpvicto.omnivox.ca',a:'cgpvicto cegep victoriaville'},
+ {n:'Cégep de Victoriaville',s:'omnivox',u:'https://cegepvicto.omnivox.ca',a:'cgpvicto cegepvicto cegep victoriaville'},
  {n:'Cégep du Vieux Montréal',s:'omnivox',u:'https://cvm.omnivox.ca',a:'vieux montreal cvm cegep'},
  {n:'Cégep Édouard-Montpetit',s:'omnivox',u:'https://cegepmontpetit.omnivox.ca',a:'edouard-montpetit longueuil cegep edouard montpetit cegepmontpetit'},
  {n:'Cégep Garneau',s:'omnivox',u:'https://cegepgarneau.omnivox.ca',a:'francois-xavier-garneau cegep garneau cegepgarneau'},
@@ -605,7 +605,7 @@ const schools=[
  {n:'Cégep Saint-Jean-sur-Richelieu',s:'omnivox',u:'https://cstjean.omnivox.ca',a:'cegep saint jean sur richelieu cstjean saint-jean'},
  {n:'Champlain College Lennoxville',s:'omnivox',u:'https://champlaincollege-lennoxville.omnivox.ca',a:'champlain lennoxville college champlaincollege-lennoxville'},
  {n:'Champlain College Saint-Lambert',s:'omnivox',u:'https://champlaincollege-st-lambert.omnivox.ca',a:'champlain saint-lambert college saint lambert champlaincollege-st-lambert'},
- {n:'Champlain College Saint-Lawrence',s:'omnivox',u:'https://slc.omnivox.ca',a:'champlain saint-lawrence college saint lawrence slc'},
+ {n:'Champlain College Saint-Lawrence',s:'omnivox',u:'https://champlaincollege-st-lawrence.omnivox.ca',a:'champlain saint-lawrence college saint lawrence slc champlaincollege-st-lawrence'},
  {n:'Clemson University',s:'canvas',u:'https://clemson.instructure.com',a:'clemson university'},
  {n:'Collège Ahuntsic',s:'omnivox',u:'https://collegeahuntsic.omnivox.ca',a:'ahuntsic college collegeahuntsic'},
  {n:'Collège André-Grasset',s:'omnivox',u:'https://grasset.omnivox.ca',a:'grasset college andre'},
