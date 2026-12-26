@@ -152,7 +152,12 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert manage.index(b'accountChoices()') < manage.index(b'data-add')
         assert b'class="manage-actions"' not in manage
         choices = js.split(b'function accountChoices(){', 1)[1].split(b'\n}', 1)[0]
-        assert b'accountActions(a)' in choices
+        assert choices.index(b'accountIdentity(a,active)') < choices.index(b'accountActions(a)') < choices.index(b'account-enabled')
+        assert b'accountHint()' in choices
+        assert b'data-action="account-info"' not in js and b'data-action="check"' not in js
+        assert b'function accountSchool(' in js and b'schoolHosts' in js and b'function accountLabel(' in js
+        actions = js.split(b'function accountActions(a){', 1)[1].split(b'\n}', 1)[0]
+        assert b'data-action="${confirm?' in actions and b"'edit'" in actions and b"data-action=\"disconnect\"" in actions
         assert b'accountChoices()' in manage and b'account-list' not in manage
         assert b'service-enabled-row' not in manage
         assert b'class="status-row"' not in manage

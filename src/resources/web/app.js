@@ -55,13 +55,11 @@ const translations={
  'No tools available.':['Aucun outil disponible.','No hay herramientas disponibles.'],
  'Tour with Milo':['Visite avec Milo','Visita con Milo'], 'Guided tour':['Visite guidée','Visita guiada'], 'Next':['Suivant','Siguiente'], 'Done':['Terminé','Listo'],
  'What’s new':['Quoi de neuf','Novedades'], 'View what’s new':['Voir les nouveautés','Ver las novedades'], 'Upcoming':['À venir','Próximamente'], 'Loading…':['Chargement…','Cargando…'], 'Could not load the latest changes.':['Impossible de charger les nouveautés.','No se pudieron cargar las novedades.'],
- 'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Check connection':['Vérifier la connexion','Comprobar conexión'], 'Account information':['Informations du compte','Información de la cuenta'], 'Connection':['Connexion','Conexión'], 'On':['Activé','Activado'], 'Welcome!':['Bienvenue !','¡Bienvenido!'], 'Pick your school':['Choisis ton établissement','Elige tu institución'],
+ 'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Welcome!':['Bienvenue !','¡Bienvenido!'], 'Pick your school':['Choisis ton établissement','Elige tu institución'],
  'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
  'Your account':['Ton compte','Tu cuenta'],
  'Assistant access':['Accès des assistants','Acceso de los asistentes'],
- 'Check':['Vérifier','Comprobar'],
- 'Not checked':['Non vérifiée','Sin comprobar'],
- 'Connection not checked. Try again in a moment.':['Connexion non vérifiée. Réessaie dans un instant.','Conexión sin comprobar. Vuelve a intentarlo en un momento.'],
+ 'Connection not checked. Open the service again in a moment.':['Connexion non vérifiée. Rouvre le service dans un instant.','Conexión sin comprobar. Vuelve a abrir el servicio en un momento.'],
  'Actions for':['Actions pour','Acciones para'],
  'Confirm disconnection':['Confirmer la déconnexion','Confirmar desconexión'],
  'Choose your assistant':['Choisis ton assistant','Elige tu asistente'],
@@ -892,7 +890,9 @@ const schools=[
  {n:'Yale University',s:'canvas',u:'https://yale.instructure.com',a:'yale university'}
 ];
 function schoolKey(text){return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
-for(const school of schools)school.k=schoolKey(school.n+' '+school.a);
+for(const school of schools){school.k=schoolKey(school.n+' '+school.a)}
+const schoolHosts=new Map();
+for(const school of schools){try{const host=new URL(school.u).hostname.toLowerCase().replace(/\.$/,'');const key=school.s+':'+host;if(!schoolHosts.has(key))schoolHosts.set(key,school.n)}catch{}}
 function schoolMatches(value){const q=schoolKey(value).trim();if(q.length<2)return[];const scored=[];for(const school of schools){const name=schoolKey(school.n),words=school.k.split(' ');let score=name.startsWith(q)?0:words.includes(q)?1:name.split(' ').some(word=>word.startsWith(q))?2:words.some(word=>word.startsWith(q))?3:school.k.includes(q)?4:9;if(score<9)scored.push([score,school])}scored.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'fr'));return scored.slice(0,6).map(hit=>hit[1])}
 function selectSchool(school){
  const account=state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));
@@ -1063,12 +1063,12 @@ function header(service,status,account){
   edit:['curieux','key','Edit sign-in'],
   waiting:['reflechi'],verify:['curieux'],
   checking:['reflechi','refresh','Checking connection…'],
-  unchecked:['reflechi','info','Connection not checked. Try again in a moment.'],
+  unchecked:['reflechi','info','Connection not checked. Open the service again in a moment.'],
   connected:['clin-doeil','check','Connected! Your assistant can use this account.'],
   paused:['reflechi','pause','This account is paused. Turn it on to give your assistant access.'],
   failed:['reflechi','alert','Connection failed'],
  }[status];
- const target=status==='edit'?`${language==='fr'?' ':''}: <bdi class="profile-label">${esc(account.name||accountHost(account))}</bdi>`:'';
+ const target=status==='edit'?`${language==='fr'?' ':''}: <bdi class="profile-label">${esc(accountLabel(account))}</bdi>`:'';
  const lead=message?`<p class="service-lead is-${status}" id="service-status" role="status">${symbol?icon(symbol):''}<span>${t(message).replace('{service}',names[service])}${target}</span></p>`:'';
  return `<header class="service-head" data-service="${service}">
   ${pageNav('home','Back to services',true)}
@@ -1080,6 +1080,9 @@ function header(service,status,account){
  </header>`;
 }
 function accountHost(account){try{return new URL(account.url).host}catch{return account.url||names[state.service]}}
+function accountSchool(account){let host='';try{host=new URL(account.url).hostname.toLowerCase().replace(/\.$/,'')}catch{}return host&&schoolHosts.get(account.service+':'+host)||''}
+function accountPlace(account){return accountSchool(account)||accountHost(account)}
+function accountLabel(account){return account.name||accountPlace(account)}
 function connectionStatus(){
  if(checkingAccounts.has(`${state.service}:${state.accountId}`))return 'checking';
  if(!state.health)return 'unchecked';
@@ -1087,14 +1090,14 @@ function connectionStatus(){
 }
 function accountStatus(account){return account.enabled===false?'paused':connectionStatus()}
 function accountIdentity(a,active){
- const host=accountHost(a),label=a.name||host;
+ const place=accountPlace(a),label=accountLabel(a);
  const avatar=`<span class="account-avatar" aria-hidden="true">${a.name?esc(Array.from(a.name)[0]):icon('user')}</span>`;
  if(active&&state.renaming)return `<form id="profile-name-form" class="account-row-select">${avatar}<input id="f-profile_name" class="inline-account-name profile-label" name="profile_name" aria-label="${t('Account name')}" maxlength="80" value="${esc(state.draft.profile_name??a.name??'')}" ${state.busy?'disabled':''} autocomplete="off"></form>`;
- const hostText=esc(host).replace(/\./g,'.<wbr>');
+ const placeText=accountSchool(a)?esc(place):esc(place).replace(/\./g,'.<wbr>');
  return `<button type="button" class="account-row-select" data-account="${esc(a.id)}" aria-current="${active}" aria-label="${esc(label+(active?t(', selected'):''))}" ${active?`title="${t('Rename account')}" aria-describedby="service-status"`:''}>
   ${avatar}<span class="account-row-main">
-   <span class="account-name"><span class="account-row-title">${a.name?esc(label):hostText}</span>${active?icon('pencil'):''}</span>
-   ${a.name&&a.name!==host?`<span class="account-host profile-label">${hostText}</span>`:''}
+   <span class="account-name"><span class="account-row-title">${a.name?esc(a.name):placeText}</span>${active?icon('pencil'):''}</span>
+   ${a.name&&schoolKey(a.name)!==schoolKey(place)?`<span class="account-host profile-label">${placeText}</span>`:''}
   </span>
  </button>`;
 }
@@ -1102,17 +1105,13 @@ function accountChoices(){
  const accounts=state.accounts.filter(a=>a.service===state.service);if(!accounts.length)return '';
  return `<div class="account-choices" role="list" aria-label="${t('Accounts')}">${accounts.map((a,index)=>{
   const active=a.id===state.accountId,on=a.enabled!==false;
-  const actions=active?`<div class="profile-actions">
-   <button data-action="account-info" aria-label="${t('Account information')}" title="${t('Account information')}" aria-expanded="${state.accountInfo===a.id}" ${state.accountInfo===a.id?'aria-controls="account-info"':''}>${icon('info')}Info</button>
-   <button data-action="check" aria-label="${t('Check connection')}" title="${t('Check connection')}" aria-busy="${connectionStatus()==='checking'}">${icon('refresh')}${t('Check')}</button>
-  </div>`:'';
   return `<div class="account-row ${active?'active is-'+accountStatus(a):''}" role="listitem">
-   ${accountIdentity(a,active)}${actions}
+   ${accountIdentity(a,active)}${active?accountActions(a):''}
    <label class="account-enabled">
     <span>${icon('robot')}${t('Assistant access')}</span>
-    <input id="account-access-${index}" class="switch" type="checkbox" name="service_enabled" data-account-id="${esc(a.id)}" aria-label="${t('Assistant access')}: ${esc(a.name||accountHost(a))}" ${on?'checked':''} ${state.busy?'disabled':''}>
+    <input id="account-access-${index}" class="switch" type="checkbox" name="service_enabled" data-account-id="${esc(a.id)}" aria-label="${t('Assistant access')}: ${esc(accountLabel(a))}" ${on?'checked':''} ${state.busy?'disabled':''}>
    </label>
-   ${active?accountDetails(a)+accountActions(a):''}
+   ${active?accountHint():''}
   </div>`;
  }).join('')}</div>`;
 }
@@ -1129,20 +1128,13 @@ function loginScreenContent(){
 if(s==='omnivox'){fields=input('url','Omnivox address','https://cegepxxx.omnivox.ca','url',a?.url||'')+input('username','Student number','0000000','text','','username')+input('password','Password','Omnivox password','password','','current-password');ready=!!(state.draft.url||a?.url)&&!!state.draft.username&&!!state.draft.password}
 if(s==='brightspace'){fields=input('url','Site address','https://mycourses2.mcgill.ca','url',a?.url||'')+input('token','Session cookie or access token','d2lSessionVal=…; d2lSecureSessionVal=…','password');ready=brightspaceReady(state.draft,a)}
  return `<form id="connect-form">${fields}${notice()}<button class="full-button primary" ${!ready||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button></form>`}
-function accountDetails(a){
- const health=connectionStatus();
- const labels={checking:'Checking connection…',unchecked:'Not checked',failed:'Connection failed',connected:'Connected'};
- const info=state.accountInfo===a.id?`<section id="account-info" class="account-info" aria-label="${t('Account information')}"><dl>
-  <div><dt>${t('Site address')}</dt><dd class="profile-label">${esc(a.url)}</dd></div>
-  <div><dt>${t('Connection')}</dt><dd>${t(labels[health])}</dd></div>
-  <div><dt>${t('Available to assistants')}</dt><dd>${t(a.enabled!==false?'On':'Off')}</dd></div>
- </dl></section>`:'';
- const error=health==='failed'?`<p class="hint" role="alert" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`:'';
- return info+error;
+function accountHint(){
+ if(connectionStatus()!=='failed')return '';
+ return `<p class="hint" role="alert" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`;
 }
 function accountActions(a){
  const confirm=state.confirmDisconnect;
- return `<div class="manage-actions" role="group" aria-label="${t('Actions for')} ${esc(a.name||accountHost(a))}">
+ return `<div class="manage-actions" role="group" aria-label="${t('Actions for')} ${esc(accountLabel(a))}">
   <button class="secondary" data-action="${confirm?'cancel-disconnect':'edit'}">${confirm?t('Cancel'):icon('key')+t('Edit sign-in')}</button>
   <button class="danger${confirm?' is-confirming':''}" data-action="disconnect">${icon('logout')}${t(confirm?'Confirm disconnection':'Disconnect')}</button>
  </div>`;
@@ -1319,13 +1311,9 @@ function tutoTips(context){
   break;
  case 'manage':
   step('.account-row.active .account-row-select','sourire',t('Your account'),
-   say('Select an account to manage it. Select its name again to give it a nickname, like “Campus”.',
-    'Sélectionne un compte pour le gérer. Clique de nouveau sur son nom pour lui donner un surnom, par exemple « Campus ».',
-    'Selecciona una cuenta para gestionarla. Pulsa de nuevo su nombre para darle un apodo, como «Campus».'));
-  step('.account-row.active [data-action="check"]','curieux',t('Check connection'),
-   say('Missing courses? Check whether your school still accepts this session. Open the info button next to it to see the status.',
-    'Des cours manquent ? Vérifie si ton école accepte encore cette session. Le bouton d’information à côté affiche son état.',
-    '¿Faltan cursos? Comprueba si tu institución aún acepta la sesión. El botón de información muestra su estado.'));
+   say('Select an account to manage it. Select its name again to give it a nickname, like “Campus”. Edit sign-in and Disconnect apply to the selected account.',
+    'Sélectionne un compte pour le gérer. Clique de nouveau sur son nom pour lui donner un surnom, par exemple « Campus ». Modifier les identifiants et Déconnecter s’appliquent au compte sélectionné.',
+    'Selecciona una cuenta para gestionarla. Pulsa de nuevo su nombre para darle un apodo, como «Campus». Cambiar credenciales y Desconectar se aplican a la cuenta seleccionada.'));
   step('.account-row.active .switch','reflechi',t('Available to assistants'),
    selected()?.enabled===false?say('This account is paused. Turn this switch back on to let your assistant use it again.',
     'Ce compte est en pause. Réactive cet interrupteur pour que ton assistant puisse le consulter de nouveau.',
@@ -1663,7 +1651,7 @@ async function checkSelected(){
 }
 function openService(service,accountId){
  state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;
- state.accountInfo=null;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};
+ state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};
  state.notice=null;state.health=null;
  const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));
  state.accountId=a?.id||'';
@@ -1773,11 +1761,11 @@ document.addEventListener('click',async e=>{
   if(guided)openTuto($('settings-button'));
   return;
  }
-  const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.accountInfo=null;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';checkSelected();render();return}
+  const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';checkSelected();render();return}
  const adding=e.target.closest('[data-add]');
  if(adding||e.target.closest('[data-action="edit"]')){
   if(adding){state.accountId='';state.health=null;state.otherSchool=false}
-  state.confirmDisconnect=false;state.accountInfo=null;state.notice=null;
+  state.confirmDisconnect=false;state.notice=null;
   state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={};state.visible={};state.help={};
   render();$('f-url')?.focus();return;
  }
@@ -1789,9 +1777,7 @@ document.addEventListener('click',async e=>{
  if(action&&action!=='disconnect')state.confirmDisconnect=false;
  if(action==='manual-login'){state.manualLogin=true;render();$('f-url')?.focus()}
  else if(action==='cancel-disconnect'){state.confirmDisconnect=false;render();document.querySelector('[data-action="disconnect"]')?.focus()}
-   else if(action==='account-info'){state.accountInfo=state.accountInfo===state.accountId?null:state.accountId;render()}
   else if(action==='cancel-rename'){state.renaming=false;delete state.draft.profile_name;state.notice=null;render();document.querySelector('[data-action="rename"]')?.focus()}
-   else if(action==='check'){if(selected()){checkSelected();render()}}
  else if(action==='disconnect'){const a=selected();if(!a)return;if(!state.confirmDisconnect){state.confirmDisconnect=true;render();$('live').textContent=t('Click again to disconnect this account.');clearTimeout(confirmTimer);confirmTimer=setTimeout(()=>{state.confirmDisconnect=false;if(state.screen==='service'&&!state.editing)render()},4000);return}clearTimeout(confirmTimer);state.confirmDisconnect=false;send({action,service:state.service,id:a.id})}
  else if(action==='resend'||action==='cancel'){send({action})}
  else if(action==='apply-links'){const local=document.querySelector('[name=local]').checked,publicOn=document.querySelector('[name=public]').checked;send({action:'links',local:local||publicOn,public:publicOn})}

@@ -294,25 +294,28 @@ try {
   state.browser_login={...state.browser_login,state:'connected'};
   await page.evaluate(()=>refresh());
   await spotlight('.account-row.active .account-row-select');
-  await next.click();await next.click();
+  assert.equal(await page.locator('#tuto-title').innerText(),'Your account');
+  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 3','Info and Check are no longer tour steps');
+  await next.click();
+  assert.equal(await page.locator('#tuto-title').innerText(),'Available to assistants');
+  assert.equal(await page.locator('#tuto-count').innerText(),'2 / 3');
   await spotlight('.account-row.active .switch');
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).waitFor();
   assert.match(await serviceFace.getAttribute('src'),/milo-clin-doeil/);
   assert.equal(await page.locator('.account-row.active.is-connected').count(),1);
+  assert.equal(await page.locator('[data-action="account-info"],[data-action="check"]').count(),0,'Info and Check are gone');
+  assert.equal(await page.getByRole('button',{name:'Account information',exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Check connection',exact:true}).count(),0);
   checkError='A connection operation is in progress. Wait for it to finish.';
   await page.evaluate(()=>checkSelected());
   assert.equal(await page.locator('.manage-card .hint').count(),0,'A busy connection check does not show an error');
   // During a recheck the switch stays on, while the verified state goes away.
-  await page.emulateMedia({reducedMotion:'reduce'});
   let finishCheck;
   checkGate=new Promise(resolve=>{finishCheck=resolve});
   checkError='The school session expired. Sign in again.';
-  const checkButton=page.getByRole('button',{name:'Check connection',exact:true});
-  await checkButton.click();
+  await page.evaluate(()=>{checkSelected();render()});
   await page.locator('.service-lead.is-checking').waitFor();
-  assert.equal(await checkButton.getAttribute('aria-busy'),'true');
-  assert.equal(await checkButton.locator('svg').evaluate(el=>getComputedStyle(el).animationName),'none');
   assert.equal(await page.locator('.account-row.is-checking .switch').isChecked(),true);
   assert.equal(await page.locator('.account-row.is-connected').count(),0);
   assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
@@ -320,14 +323,14 @@ try {
   await page.getByText(checkError,{exact:true}).waitFor();
   assert.equal(await page.locator('.account-row.active.is-failed [role="alert"]').count(),1);
   assert.equal(await page.locator('.service-lead.is-failed').innerText(),'Connection failed');
-  assert.equal(await checkButton.getAttribute('aria-busy'),'false');
-  await page.emulateMedia({reducedMotion:'no-preference'});
   checkError=null;
   await page.evaluate(()=>checkSelected());
   await page.locator('.manage-card .hint').waitFor({state:'hidden'});
   state.accounts[0].url='https://school.moodledemo.net';
   await page.evaluate(()=>refresh());
   await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.locator('.account-row-title').innerText(),'school.moodledemo.net');
+  assert.equal(await page.locator('.account-host').count(),0,'An unknown site keeps its domain as the main label');
   assert.ok(await page.locator('.account-row-title').evaluate(el=>{
     // Each domain label must stay on one line; breaks between labels are allowed.
     return [...el.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE).every(node=>{
@@ -340,7 +343,7 @@ try {
   await page.evaluate(()=>refresh());
   await page.setViewportSize({width:1280,height:900});
   checkGate=new Promise(resolve=>{finishCheck=resolve});
-  await checkButton.click();
+  await page.evaluate(()=>{checkSelected();render()});
   await page.locator('.service-lead.is-checking').waitFor();
   await page.locator('.account-row.active [data-account]').click();
   const profileName=page.getByLabel('Account name',{exact:true});
@@ -362,9 +365,11 @@ try {
   assert.equal(await page.locator('.account-row.active .manage-actions button').count(),2);
   assert.equal(await page.locator('.manage-card > .account-choices + [data-add]').count(),1);
   const cardBounds=await page.locator('.manage-card').boundingBox();
-   for(const action of ['account-info','check']){
-    const bounds=await page.locator(`[data-action="${action}"]`).boundingBox();
+  const rowBounds=await page.locator('.account-row.active').boundingBox();
+  for(const action of ['edit','disconnect']){
+    const bounds=await page.locator(`.account-row.active [data-action="${action}"]`).boundingBox();
     assert.ok(bounds.x>=cardBounds.x&&bounds.x+bounds.width<=cardBounds.x+cardBounds.width,`${action} is clipped`);
+    assert.ok(bounds.x>=rowBounds.x&&bounds.y>=rowBounds.y&&bounds.y+bounds.height<=rowBounds.y+rowBounds.height,`${action} stays inside the account tile`);
   }
   assert.deepEqual(actions.at(-1),{action:'rename_account',service:'brightspace',id:'fixture',name:'Léa'});
   assert.equal(await profileName.count(),0);
@@ -386,10 +391,13 @@ try {
   await page.getByRole('button',{name:'Alex',exact:true}).click({delay:80});
   await page.locator('.service-lead.is-unchecked').waitFor();
   assert.deepEqual(state.accounts.map(a=>a.name),['Campus <test>','Alex'],'Changing accounts saves the previous name once, on the right account');
-  assert.equal(await checkButton.getAttribute('aria-busy'),'false','An unavailable check must not spin forever');
+  assert.equal(await page.getByRole('button',{name:'Check connection',exact:true}).count(),0,'There is no manual Check button to retry');
   checkError=null;
-  await checkButton.click();
+  await page.locator('.account-row:not(.active) [data-account]').click();
   await page.locator('.account-row.active.is-connected').waitFor();
+  await page.getByRole('button',{name:'Alex',exact:true}).click();
+  await page.locator('.account-row.active.is-connected').waitFor();
+  assert.equal(actions.at(-1).action,'check','Selecting an account runs its connection check automatically');
   assert.equal(await page.locator('.account-row.active').getByRole('group',{name:'Actions for Alex'}).count(),1);
   assert.equal(await page.locator('.account-row:not(.active) .manage-actions').count(),0);
   assert.equal(await page.locator('[aria-current="true"][data-account]').getAttribute('data-account'),'second');
@@ -405,10 +413,10 @@ try {
   assert.deepEqual(actions.at(-1),{action:'service_enabled',service:'brightspace',id:'second',enabled:false});
   assert.equal(await access.isChecked(),false);
   assert.equal(await page.locator('.account-row:not(.active) .switch').isChecked(),true);
-  const accountInfo=page.getByRole('button',{name:'Account information',exact:true});
-  await accountInfo.click();
-  assert.equal(await accountInfo.getAttribute('aria-expanded'),'true');
-  assert.deepEqual(await page.locator('.account-row.active #account-info dd').allTextContents(),['https://school.brightspace.com','Connected','Off']);
+  const lightRowBackground=await page.locator('.account-row.active').evaluate(el=>getComputedStyle(el).backgroundColor);
+  await page.evaluate(()=>{document.documentElement.dataset.theme='dark'});
+  assert.notEqual(await page.locator('.account-row.active').evaluate(el=>getComputedStyle(el).backgroundColor),lightRowBackground,'Service tile follows dark mode');
+  await page.evaluate(()=>{document.documentElement.dataset.theme='light'});
   for(const [width,height] of [[320,568],[390,844],[768,1024],[1280,720],[1440,900]]){
     await page.setViewportSize({width,height});
     const problems=await page.evaluate(()=>{
@@ -417,21 +425,32 @@ try {
       const settings=document.getElementById('settings-button').getBoundingClientRect();
       const tools=document.querySelector('[data-tools]').getBoundingClientRect();
       if(tools.right>settings.left&&tools.top<settings.bottom)failures.push('settings overlap');
-      for(const el of document.querySelectorAll('.service-banner,.form-screen,.account-row,.account-info,#screen button,.account-enabled')){
+      for(const el of document.querySelectorAll('.service-banner,.form-screen,.account-row,.manage-actions,#screen button,.account-enabled')){
         if(el.scrollWidth>el.clientWidth+1)failures.push('overflow: '+el.className);
         if(el.matches('button,.account-enabled')&&(el.offsetWidth<44||el.offsetHeight<44))failures.push('small target: '+el.className);
       }
-      return failures;
+      const row=document.querySelector('.account-row.active');
+      const identity=row.querySelector('.account-row-select').getBoundingClientRect();
+      const actions=row.querySelector('.manage-actions').getBoundingClientRect();
+      const access=row.querySelector('.account-enabled').getBoundingClientRect();
+      return {failures,identity:{right:identity.right,bottom:identity.bottom},actions:{left:actions.left,top:actions.top,bottom:actions.bottom},access:{top:access.top}};
     });
-    assert.deepEqual(problems,[],`Service controls at ${width} × ${height}`);
+    assert.deepEqual(problems.failures,[],`Service controls at ${width} × ${height}`);
+    assert.ok(problems.actions.bottom<=problems.access.top+1,'Account actions stay above the assistant switch');
+    if(width<=390){
+      assert.ok(problems.actions.top>=problems.identity.bottom-1,`Account actions sit below the identity at ${width}px`);
+    }else if(width>=768){
+      assert.ok(problems.actions.left>=problems.identity.right-1,`Account actions sit beside the identity at ${width}px`);
+    }
   }
   await page.setViewportSize({width:1280,height:900});
-  await accountInfo.click();
   await access.press('Space');
   await page.locator('.account-row.active.is-connected .switch:enabled').waitFor();
   await page.getByRole('button',{name:'Disconnect',exact:true}).click();
   await page.getByRole('button',{name:'Confirm disconnection',exact:true}).waitFor();
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  const disconnect=page.getByRole('button',{name:'Disconnect',exact:true});
+  assert.ok(await disconnect.evaluate(el=>document.activeElement===el),'Cancelling confirmation returns focus to Disconnect');
   assert.equal(actions.some(action=>action.action==='disconnect'),false,'Cancellation keeps both accounts');
   await page.locator('.account-row.active [data-account]').click();
   assert.equal(await profileName.inputValue(),'Alex');
@@ -439,12 +458,8 @@ try {
   await profileName.press('Tab');
   await page.waitForFunction(()=>!document.getElementById('profile-name-form'));
   assert.equal(state.accounts[1].name,null);
-  assert.ok(await accountInfo.evaluate(el=>document.activeElement===el),'Saving on Tab keeps the next control focused');
-  await page.getByRole('button',{name:'Account information',exact:true}).click();
-  await page.locator('#account-info').waitFor();
-  assert.ok((await page.locator('#account-info').innerText()).includes('https://school.brightspace.com'));
-  await page.getByRole('button',{name:'Account information',exact:true}).click();
-  assert.equal(await page.locator('#account-info').count(),0);
+  const editButton=page.getByRole('button',{name:'Edit sign-in',exact:true});
+  assert.ok(await editButton.evaluate(el=>document.activeElement===el),'Saving on Tab keeps the next control focused');
   state.accounts.splice(1);
   await page.evaluate(async()=>{state.accountId='fixture';await refresh()});
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).click();
@@ -501,7 +516,29 @@ try {
   state.accounts=[{id:'moodle',service:'moodle',url:'https://moodle.polymtl.ca',enabled:true}];
   await page.evaluate(()=>refresh());
   await page.getByRole('button',{name:'Moodle manage connection',exact:true}).click();
+  await page.locator('.service-lead.is-connected').waitFor();
+  assert.equal(await page.locator('.account-row-title').innerText(),'Polytechnique Montréal');
+  assert.equal(await page.locator('.account-host').count(),0,'A known school replaces the domain without repeating it');
+  assert.equal(await page.locator('[data-action="account-info"],[data-action="check"]').count(),0);
+  assert.equal(await page.locator('.account-row.active .manage-actions button').count(),2);
   assert.equal(await page.getByRole('checkbox',{name:'Allow changes'}).count(),0);
+  const moodleName=page.getByLabel('Account name',{exact:true});
+  await page.locator('.account-row.active [data-account]').click();
+  await moodleName.fill('Polytechnique Montréal');
+  await moodleName.press('Enter');
+  await page.waitForFunction(()=>!state.busy&&state.accounts[0].name==='Polytechnique Montréal');
+  assert.equal(await page.locator('.account-row-title').innerText(),'Polytechnique Montréal');
+  assert.equal(await page.locator('.account-host').count(),0,'A nickname identical to the school is not repeated');
+  await page.locator('.account-row.active [data-account]').click();
+  await moodleName.fill('maxime');
+  await moodleName.press('Enter');
+  await page.waitForFunction(()=>!state.busy&&state.accounts[0].name==='maxime');
+  assert.equal(await page.locator('.account-row-title').innerText(),'maxime');
+  assert.equal(await page.locator('.account-host').innerText(),'Polytechnique Montréal','The school stays on the second line with a nickname');
+  await page.locator('.account-row.active [data-account]').click();
+  await moodleName.fill('');
+  await moodleName.press('Enter');
+  await page.waitForFunction(()=>!state.busy&&state.accounts[0].name===null);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   // A second school on the same service must start a new account, not edit the first.
   await page.getByRole('combobox',{name:'Search your school'}).fill('studium');
@@ -574,7 +611,8 @@ try {
   assert.match(await page.locator('.service-lead').innerText(),/account is paused/);
   assert.equal(await page.locator('.service-lead.is-connected').count(),0);
   await tourFromHelp();
-  await next.click();await next.click();
+  await next.click();
+  assert.equal(await page.locator('#tuto-count').innerText(),'2 / 3','Paused account skips the removed Check step');
   assert.match(await page.locator('#tuto-text').innerText(),/This account is paused/);
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
