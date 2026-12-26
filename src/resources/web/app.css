@@ -909,6 +909,8 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  .home-coach::before,.home-coach::after{display:none}
 }
 
+/* Center the assistant setup when the window is taller than its content. */
+.app.assistant-view>.screen{justify-content:center}
 /* Assistant setup fits the window: compact heading row, shorter margins and whole page height. */
 .assistant-heading{display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem}
 .assistant-heading .page-nav{width:auto;min-height:44px;margin:0;flex:none}

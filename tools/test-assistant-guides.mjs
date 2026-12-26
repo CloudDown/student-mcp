@@ -56,6 +56,7 @@ try{
   const snapshot=async name=>{if(shots){await page.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode().catch(()=>{})})));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.screenshot({path:join(shots,name+'.png'),fullPage:true})}};
  const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Page overflows horizontally');
  const noPageScroll=async label=>{const overflow=await page.evaluate(()=>Math.max(0,document.documentElement.scrollHeight-innerHeight));assert.ok(overflow<=1,`${label} must fit without page scroll (${overflow}px overflow)`)};
+ const verticallyCentered=async label=>{const gaps=await page.evaluate(()=>{const screen=document.querySelector('.screen').getBoundingClientRect(),section=document.querySelector('.screen>section').getBoundingClientRect();return {above:section.top-screen.top,below:screen.bottom-section.bottom}});assert.ok(Math.abs(gaps.above-gaps.below)<=1,`${label} must stay vertically centered when it fits (${gaps.above}px above, ${gaps.below}px below)`)};
  const openGeneral=()=>page.locator('[data-assistant-choose]').click();
  const home=()=>page.getByRole('button',{name:'Retour aux services',exact:true}).click();
  await page.goto('http://student.test/#fixture-only');
@@ -125,13 +126,14 @@ try{
     assert.equal(await page.locator('.video-steps span').innerText(),'1 / 3');
     assert.equal(await page.locator('.guide-shot source').getAttribute('src'),'/assets/guide-chatgpt-menu.mp4');
    assert.equal(requests.filter(path=>path.startsWith('/assistant/')).length,0,'ChatGPT must not detect or configure a local assistant');
-  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:1000});await noOverflow();await noPageScroll(`web guide at ${width}×1000`);for(const button of await page.locator('.assistant-switcher button').all()){const box=await button.boundingBox();assert.ok(box.width>=44&&box.height>=44)}await snapshot('general-default-'+width)}
+  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:1000});await noOverflow();await noPageScroll(`web guide at ${width}×1000`);await verticallyCentered(`web guide at ${width}×1000`);for(const button of await page.locator('.assistant-switcher button').all()){const box=await button.boundingBox();assert.ok(box.width>=44&&box.height>=44)}await snapshot('general-default-'+width)}
   const knownSizes=[[1920,1080],[1600,900],[1440,900],[1440,800],[1366,768],[1280,720],[1024,768],[1024,600],[800,600],[768,1024],[768,800],[390,844],[375,667],[320,568]];
   for(const [width,height] of knownSizes){
    await page.setViewportSize({width,height});
    for(const step of [0,1,2]){
     await page.evaluate(step=>{assistantJourney.step=step;render()},step);
     await noPageScroll(`web guide at ${width}×${height}, step ${step+1}`);
+    await verticallyCentered(`web guide at ${width}×${height}, step ${step+1}`);
    }
   }
  // A finished recording advances to the next part and wraps from the third back to the first.
@@ -251,8 +253,8 @@ try{
   assert.deepEqual(actions,[{action:'assistant_setup',assistant:'claude'}]);
  await snapshot('claude-local-configured');
    await page.locator('[data-local-assistant="claude"]').click();
-  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:1000});await noOverflow();await noPageScroll(`local apps at ${width}×1000`);await snapshot('local-apps-'+width)}
-  for(const [width,height] of knownSizes){await page.setViewportSize({width,height});await noPageScroll(`local apps at ${width}×${height}`)}
+  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:1000});await noOverflow();await noPageScroll(`local apps at ${width}×1000`);await verticallyCentered(`local apps at ${width}×1000`);await snapshot('local-apps-'+width)}
+  for(const [width,height] of knownSizes){await page.setViewportSize({width,height});await noPageScroll(`local apps at ${width}×${height}`);await verticallyCentered(`local apps at ${width}×${height}`)}
   await page.setViewportSize({width:320,height:568});
   await page.locator('.other-apps summary').click();
   await noPageScroll('local apps expanded on a 320×568 screen');
