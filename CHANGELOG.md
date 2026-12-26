@@ -3,7 +3,14 @@
 Notable changes, newest first. Downloads for each release are on the
 [releases page](https://github.com/CloudDown/student-mcp/releases).
 
-## Unreleased
+## 0.8.9 — 2026-12-26
+
+- **Milo guide and school account setup.** The website now has refreshed
+  branding and a guided tour. School sign-in groups status and actions with each
+  account, shows school names, and keeps assistant setup usable on short screens.
+
+- **Legacy Linux installer icon.** The fallback icon now matches the refreshed
+  branding, so older downloaded binaries still create the correct desktop launcher.
 
 - **Canvas deadlines and course memory.** `canvas_deadlines` now follows every
   page of Canvas's upcoming-events feed and applies `courseids` to calendar

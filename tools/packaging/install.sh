@@ -124,9 +124,9 @@ else
     icon_dir="$data_home/icons/hicolor/256x256/apps"
     mkdir -p "$applications" "$icon_dir"
     if ! "$install_dir/student-mcp" --app-icon > "$tmp/app-icon.png" 2>/dev/null; then
-      icon_base='https://raw.githubusercontent.com/CloudDown/student-mcp/3b24a2035f5730fe0aced08a70ee989138797985/src/resources/assets'
+      icon_base='https://raw.githubusercontent.com/CloudDown/student-mcp/bd3457d09131040ae50f31aa9a9234d1840d59d8/src/resources/assets'
       curl --fail --location --silent --show-error --retry 2 --proto '=https' --proto-redir '=https' "$icon_base/app-icon.png" -o "$tmp/app-icon.png"
-      expected_icon='a0e17c386817469405d848dac74d33a92cb47e088911ad1f2f819cd68dc35b62'
+      expected_icon='055eae23e3f66ba6ab5be0dce19b98f13df71e2760d9d32b7b02781c0456e939'
       if command -v sha256sum >/dev/null 2>&1; then
         actual_icon="$(sha256sum "$tmp/app-icon.png")"
       else
