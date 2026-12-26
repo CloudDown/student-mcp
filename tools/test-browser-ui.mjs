@@ -19,12 +19,13 @@ try {
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
   const update={available:false,current:'0.9.0',error:'No network connection'};
-  let rejectRename=false,checkError=null;
+  let rejectRename=false,rejectAccess=false,checkError=null,checkGate;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
     if(path==='/app.css')return route.fulfill({contentType:'text/css',body:css});
     if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
+    if(/^\/assets\/(moodle|brightspace|omnivox|canvas)\.png$/.test(path))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path.replace('.png','-icon.png'),import.meta.url))});
     if(['/assets/livres.webp','/assets/crayon.webp'].includes(path))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path==='/assets/local-hermes.png'||path==='/assets/local-freebuff.png')return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path.startsWith('/assets/tuto/'))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path.replace(/^\/assets\/tuto\//,'/assets/tuto/').replace(/\.webp$/,'-256.webp'),import.meta.url))});
@@ -45,7 +46,16 @@ try {
       if(action.action==='autostart')state.autostart=action.enabled;
       if(action.action==='assistant_setup')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:true,reload:'restart'}});
       if(action.action==='assistant_remove')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:false,reload:'restart'}});
-      if(action.action==='check'&&checkError)return route.fulfill({status:400,json:{error:checkError}});
+      if(action.action==='check'){
+        if(checkGate)await checkGate;
+        if(checkError)return route.fulfill({status:400,json:{error:checkError}});
+      }
+      if(action.action==='service_enabled'){
+        if(rejectAccess)return route.fulfill({status:400,json:{error:'Could not save access'}});
+        const account=state.accounts.find(a=>a.id===action.id&&a.service===action.service);
+        account.enabled=action.enabled;
+        return route.fulfill({json:{enabled:account.enabled}});
+      }
       if(action.action==='browser_connect'){
         state.browser_login={service:action.service,id:'fixture',state:'waiting',error:null,progress:{phase:'preparing'}};
         return route.fulfill({json:{browser_login:state.browser_login}});
@@ -236,6 +246,9 @@ try {
   assert.match(await page.getByRole('option').first().innerText(),/Polytechnique Montréal/);
   await page.getByRole('option').first().click();
   await page.getByLabel('Site address',{exact:true}).waitFor();
+  const serviceFace=page.locator('.service-banner .lead-face');
+  assert.match(await serviceFace.getAttribute('src'),/milo-curieux/);
+  assert.equal(await page.locator('.service-identity h1').innerText(),'Moodle');
   assert.equal(await page.locator('.form-screen .hint').count(),0,'The sign-in form has no informational warning');
   assert.equal(await page.locator('.other-method-label').innerText(),'Other method','Manual sign-in stays grouped apart from the main browser path');
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.polymtl.ca');
@@ -265,6 +278,7 @@ try {
   await page.getByRole('button',{name:'Brightspace connect',exact:true}).click();
   await page.getByLabel('Site address',{exact:true}).fill('school.brightspace.com');
   await startSignIn();
+  assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
   state.browser_login.progress={phase:'opening'};
   await page.evaluate(()=>refresh());
   await page.getByText('Opening the sign-in window…',{exact:true}).waitFor();
@@ -284,12 +298,30 @@ try {
   await spotlight('.account-row.active .switch');
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).waitFor();
+  assert.match(await serviceFace.getAttribute('src'),/milo-clin-doeil/);
+  assert.equal(await page.locator('.account-row.active.is-connected').count(),1);
   checkError='A connection operation is in progress. Wait for it to finish.';
   await page.evaluate(()=>checkSelected());
   assert.equal(await page.locator('.manage-card .hint').count(),0,'A busy connection check does not show an error');
+  // During a recheck the switch stays on, while the verified state goes away.
+  await page.emulateMedia({reducedMotion:'reduce'});
+  let finishCheck;
+  checkGate=new Promise(resolve=>{finishCheck=resolve});
   checkError='The school session expired. Sign in again.';
-  await page.getByRole('button',{name:'Check connection',exact:true}).click();
+  const checkButton=page.getByRole('button',{name:'Check connection',exact:true});
+  await checkButton.click();
+  await page.locator('.service-lead.is-checking').waitFor();
+  assert.equal(await checkButton.getAttribute('aria-busy'),'true');
+  assert.equal(await checkButton.locator('svg').evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await page.locator('.account-row.is-checking .switch').isChecked(),true);
+  assert.equal(await page.locator('.account-row.is-connected').count(),0);
+  assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
+  finishCheck();checkGate=null;
   await page.getByText(checkError,{exact:true}).waitFor();
+  assert.equal(await page.locator('.account-row.active.is-failed [role="alert"]').count(),1);
+  assert.equal(await page.locator('.service-lead.is-failed').innerText(),'Connection failed');
+  assert.equal(await checkButton.getAttribute('aria-busy'),'false');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   checkError=null;
   await page.evaluate(()=>checkSelected());
   await page.locator('.manage-card .hint').waitFor({state:'hidden'});
@@ -307,17 +339,27 @@ try {
   state.accounts[0].url='https://school.brightspace.com';
   await page.evaluate(()=>refresh());
   await page.setViewportSize({width:1280,height:900});
-   await page.locator('.account-row.active [data-account]').click();
+  checkGate=new Promise(resolve=>{finishCheck=resolve});
+  await checkButton.click();
+  await page.locator('.service-lead.is-checking').waitFor();
+  await page.locator('.account-row.active [data-account]').click();
   const profileName=page.getByLabel('Account name',{exact:true});
   assert.equal(await profileName.getAttribute('maxlength'),'80');
   await profileName.fill('Léa');
+  await profileName.press('ArrowLeft');
+  finishCheck();checkGate=null;
+  await page.locator('.service-lead.is-connected').waitFor();
+  assert.ok(await profileName.evaluate(el=>document.activeElement===el&&el.value==='Léa'&&el.selectionStart===2));
+  assert.equal(actions.at(-1).action,'check','A completed check must not submit an in-progress rename');
   rejectRename=true;
-   await profileName.press('Enter');
+  await profileName.press('Enter');
   await page.getByRole('alert').filter({hasText:'Rename failed'}).waitFor();
   assert.equal(await profileName.inputValue(),'Léa');
   rejectRename=false;
    await profileName.press('Enter');
   await page.locator('.account-row-title').filter({hasText:'Léa'}).waitFor();
+  assert.equal(await page.locator('.account-host').innerText(),'school.brightspace.com');
+  assert.equal(await page.locator('#manage-target').count(),0);
   const cardBounds=await page.locator('.manage-card').boundingBox();
    for(const action of ['account-info','check']){
     const bounds=await page.locator(`[data-action="${action}"]`).boundingBox();
@@ -335,15 +377,67 @@ try {
   await page.locator('.account-row-title').filter({hasText:'Connected <img src=x onerror=alert(1)>'}).waitFor();
   assert.equal(await page.locator('.account-row-title img').count(),0);
   // A second profile on the same platform is chosen by its label, not just its host.
-  state.accounts.push({id:'second',service:'brightspace',url:'https://school.brightspace.com',name:'Alex'});
+  state.accounts.push({id:'second',service:'brightspace',url:'https://school.brightspace.com',name:'Alex',enabled:true});
   await page.evaluate(()=>refresh());
-  await page.getByRole('button',{name:'Alex',exact:true}).click();
+  await page.locator('.account-row.active [data-account]').click();
+  await profileName.fill('Campus <test>');
+  checkError='A connection operation is in progress. Wait for it to finish.';
+  await page.getByRole('button',{name:'Alex',exact:true}).click({delay:80});
+  await page.locator('.service-lead.is-unchecked').waitFor();
+  assert.deepEqual(state.accounts.map(a=>a.name),['Campus <test>','Alex'],'Changing accounts saves the previous name once, on the right account');
+  assert.equal(await checkButton.getAttribute('aria-busy'),'false','An unavailable check must not spin forever');
+  checkError=null;
+  await checkButton.click();
+  await page.locator('.account-row.active.is-connected').waitFor();
+  assert.equal(await page.locator('#manage-target').innerText(),'Actions for Alex');
+  assert.equal(await page.locator('[aria-current="true"][data-account]').getAttribute('data-account'),'second');
+  const access=page.getByRole('checkbox',{name:'Assistant access: Alex',exact:true});
+  rejectAccess=true;
+  await access.press('Space');
+  await page.getByRole('alert').filter({hasText:'Could not save access'}).waitFor();
+  assert.equal(await access.isChecked(),true,'A failed save keeps the confirmed permission');
+  assert.ok(await access.evaluate(el=>document.activeElement===el),'Switch keeps keyboard focus');
+  rejectAccess=false;
+  await access.press('Space');
+  await page.locator('.account-row.active.is-paused .switch:enabled').waitFor();
+  assert.deepEqual(actions.at(-1),{action:'service_enabled',service:'brightspace',id:'second',enabled:false});
+  assert.equal(await access.isChecked(),false);
+  assert.equal(await page.locator('.account-row:not(.active) .switch').isChecked(),true);
+  const accountInfo=page.getByRole('button',{name:'Account information',exact:true});
+  await accountInfo.click();
+  assert.equal(await accountInfo.getAttribute('aria-expanded'),'true');
+  assert.deepEqual(await page.locator('.account-row.active #account-info dd').allTextContents(),['https://school.brightspace.com','Connected','Off']);
+  for(const [width,height] of [[320,568],[390,844],[768,1024],[1280,720],[1440,900]]){
+    await page.setViewportSize({width,height});
+    const problems=await page.evaluate(()=>{
+      const failures=[];
+      if(document.documentElement.scrollWidth>innerWidth+1)failures.push('page overflow');
+      const settings=document.getElementById('settings-button').getBoundingClientRect();
+      const tools=document.querySelector('[data-tools]').getBoundingClientRect();
+      if(tools.right>settings.left&&tools.top<settings.bottom)failures.push('settings overlap');
+      for(const el of document.querySelectorAll('.service-banner,.form-screen,.account-row,.account-info,#screen button,.account-enabled')){
+        if(el.scrollWidth>el.clientWidth+1)failures.push('overflow: '+el.className);
+        if(el.matches('button,.account-enabled')&&(el.offsetWidth<44||el.offsetHeight<44))failures.push('small target: '+el.className);
+      }
+      return failures;
+    });
+    assert.deepEqual(problems,[],`Service controls at ${width} × ${height}`);
+  }
+  await page.setViewportSize({width:1280,height:900});
+  await accountInfo.click();
+  await access.press('Space');
+  await page.locator('.account-row.active.is-connected .switch:enabled').waitFor();
+  await page.getByRole('button',{name:'Disconnect',exact:true}).click();
+  await page.getByRole('button',{name:'Confirm disconnection',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(actions.some(action=>action.action==='disconnect'),false,'Cancellation keeps both accounts');
   await page.locator('.account-row.active [data-account]').click();
   assert.equal(await profileName.inputValue(),'Alex');
   await profileName.fill('');
   await profileName.press('Tab');
   await page.waitForFunction(()=>!document.getElementById('profile-name-form'));
   assert.equal(state.accounts[1].name,null);
+  assert.ok(await accountInfo.evaluate(el=>document.activeElement===el),'Saving on Tab keeps the next control focused');
   await page.getByRole('button',{name:'Account information',exact:true}).click();
   await page.locator('#account-info').waitFor();
   assert.ok((await page.locator('#account-info').innerText()).includes('https://school.brightspace.com'));
@@ -352,6 +446,7 @@ try {
   state.accounts.splice(1);
   await page.evaluate(async()=>{state.accountId='fixture';await refresh()});
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).click();
+  assert.equal(await page.locator('.service-lead.is-edit bdi').textContent(),'Campus <test>');
   await page.getByRole('button',{name:'Manual sign-in',exact:true}).click();
   await page.getByLabel('Session cookie or access token',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
@@ -496,5 +591,5 @@ try {
   assert.match(await page.locator('.link-value').innerText(),/^Off/);
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2');
   assert.deepEqual(errors,[]);
-  console.log('Browser UI passed: preparation, opening, sign-in, completion, manual fallback, cancellation and assistant setup.');
+  console.log('Browser UI passed: sign-in, account selection and access, connection checks, keyboard, tour and assistant setup.');
 } finally {await browser.close()}

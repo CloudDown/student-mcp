@@ -57,6 +57,7 @@ await page.route('http://student.test/**',async route=>{
 });
 async function shot(name){
   await page.evaluate(()=>document.fonts.ready);
+  await page.locator('.service-head img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   if(errors.length)throw new Error(errors.join('\n'));
   await page.screenshot({path:new URL(name,out).pathname,animations:'disabled'});
 }
@@ -81,6 +82,7 @@ state.accounts=[{id:'moodle',service:'moodle',url:'https://studium.umontreal.ca'
 await page.evaluate(()=>refresh());
 await page.getByRole('button',{name:'Moodle manage connection',exact:true}).click();
 await page.locator('.account-row-title').filter({hasText:'Léa'}).waitFor();
+await page.locator('.service-lead.is-connected').waitFor();
 await shot('profile.png');
 await page.getByRole('button',{name:'Back to services',exact:true}).click();
 await page.locator('[data-assistant-choose]').click();

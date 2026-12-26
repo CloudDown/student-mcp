@@ -176,9 +176,11 @@ and `errors` for sources that could not be fully checked. Sessions expire
 and must be replaced via **Edit sign-in**. The connector uses LP API 1.49 and LE
 API 1.82.
 
-Saved accounts have check, reconnect and disconnect actions. The switch beside
-each name enables that account for assistants without deleting the login; a
-disabled account is omitted from `student_status` and from `account_id` enums.
+Select an account to see its site and connection status. **Info** shows the
+details and **Check** tests the session again. Select the name again to rename it.
+**Edit sign-in** and **Disconnect** apply to the selected account. Each account
+has its own **Assistant access** switch: turning it off pauses access and keeps
+the login. A disabled account is omitted from `student_status` and `account_id` enums.
 Its platform tools may stay in `tools/list` so toggling an account does not
 change the client catalogue, but calls return an explicit disabled-service
 error. Several accounts may share one platform and one MCP link. When more than

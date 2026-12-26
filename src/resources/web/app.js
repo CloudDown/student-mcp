@@ -58,8 +58,12 @@ const translations={
  'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Check connection':['Vérifier la connexion','Comprobar conexión'], 'Account information':['Informations du compte','Información de la cuenta'], 'Connection':['Connexion','Conexión'], 'On':['Activé','Activado'], 'Welcome!':['Bienvenue !','¡Bienvenido!'], 'Pick your school':['Choisis ton établissement','Elige tu institución'],
  'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
  'Your account':['Ton compte','Tu cuenta'],
- 'Available to assistants':['Disponible pour les assistants','Disponible para los asistentes'],
- 'Disconnect':['Déconnecter','Desconectar'],
+ 'Assistant access':['Accès des assistants','Acceso de los asistentes'],
+ 'Check':['Vérifier','Comprobar'],
+ 'Not checked':['Non vérifiée','Sin comprobar'],
+ 'Connection not checked. Try again in a moment.':['Connexion non vérifiée. Réessaie dans un instant.','Conexión sin comprobar. Vuelve a intentarlo en un momento.'],
+ 'Actions for':['Actions pour','Acciones para'],
+ 'Confirm disconnection':['Confirmer la déconnexion','Confirmar desconexión'],
  'Choose your assistant':['Choisis ton assistant','Elige tu asistente'],
  'Remove setup':['Retirer la configuration','Quitar la configuración'],
  'What are tools?':['À quoi servent les outils ?','¿Para qué sirven las herramientas?'],
@@ -133,6 +137,10 @@ const translations={
  'Omnivox is not connected anymore.':['Omnivox n’est plus connecté.','Omnivox ya no está conectado.'],
  'Brightspace is not connected anymore.':['Brightspace n’est plus connecté.','Brightspace ya no está conectado.'],
  'Moodle is not connected anymore.':['Moodle n’est plus connecté.','Moodle ya no está conectado.'],
+ 'Canvas is not connected anymore.':['Canvas n’est plus connecté.','Canvas ya no está conectado.'],
+ 'The Omnivox verification session expired. Sign in again.':['La session de vérification Omnivox a expiré. Reconnecte-toi.','La sesión de verificación de Omnivox ha caducado. Vuelve a iniciar sesión.'],
+ 'Connect this service before changing its enabled state.':['Connecte ce service avant de modifier l’accès.','Conecta este servicio antes de cambiar el acceso.'],
+ 'A connection operation is in progress. Wait for it to finish.':['Une connexion est en cours. Attends qu’elle se termine.','Hay una conexión en curso. Espera a que termine.'],
  'Enter the 6-digit security code sent to your Omnivox Mobile app.':['Saisis le code de sécurité à 6 chiffres envoyé à l’application Omnivox Mobile.','Introduce el código de seguridad de 6 dígitos enviado a la aplicación Omnivox Mobile.'],
  'Enter the 6-digit code from your authenticator or security token.':['Saisis le code à 6 chiffres de ton application d’authentification ou de ton jeton de sécurité.','Introduce el código de 6 dígitos de tu aplicación de autenticación o token de seguridad.'],
  'Enter the 6-digit security code provided by your school.':['Saisis le code de sécurité à 6 chiffres fourni par ton établissement.','Introduce el código de seguridad de 6 dígitos proporcionado por tu institución.'],
@@ -262,7 +270,7 @@ Object.assign(translations,{
  'Off · Only needed for web assistants':['Désactivé · Utile pour les assistants web','Desactivado · Solo para asistentes web'],
  'This account is paused. Turn it on to give your assistant access.':['Ce compte est en pause. Réactive-le pour donner accès à ton assistant.','Esta cuenta está en pausa. Reactívala para dar acceso a tu asistente.'],
  'Hide guide':['Masquer le guide','Ocultar la guía'],
- 'Connected! {service} is ready for your assistant.':['C’est branché ! {service} est prêt pour ton assistant.','¡Conectado! {service} está listo para tu asistente.'],
+ 'Connected! Your assistant can use this account.':['C’est branché ! Ton assistant a accès à ce compte.','¡Conectado! Tu asistente puede usar esta cuenta.'],
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'A private browser window opens so you can sign in on your school’s site.':['Une fenêtre de navigateur privée s’ouvre pour te connecter sur le site de ton école.','Se abre una ventana privada del navegador para que inicies sesión en el sitio de tu institución.'],
  'Other method':['Autre méthode','Otro método'],
@@ -906,6 +914,13 @@ function icon(name){
   back:'<path d="m12 5-7 7 7 7M5 12h14"/>',
   info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v6M12 7.5v.25"/>',
   refresh:'<path d="M19 8a8 8 0 1 0 1 7M19 3v5h-5"/>',
+  pause:'<path d="M9 6v12M15 6v12"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16v.2"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 6 0 0 1 15 0"/>',
+  pencil:'<path d="M4 16 16.3 3.7a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L8 20l-5 1zM14 6l4 4"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>',
+  key:'<circle cx="15.5" cy="8.5" r="5.5"/><path d="m11.6 12.4-8.1 8.1M6 18l2 2M8.5 15.5l2 2"/>',
+  logout:'<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/>',
   robot:'<path d="M12 7V4M1 12v4m22-4v4"/><circle cx="12" cy="3" r="1.25"/><rect x="3" y="7" width="18" height="14" rx="5"/><path d="M8 12v1.5m2 3q2 1.8 4 0"/><path class="robot-eye" d="M16 12v1.5"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   down:'<path d="M12 5v14m-5.5-5.5L12 19l5.5-5.5"/>',
@@ -1042,17 +1057,63 @@ function drawMindMap(){
 const mindMapObserver='ResizeObserver' in window?new ResizeObserver(scheduleMindMap):null;
 window.addEventListener('resize',scheduleMindMap,{passive:true});
 function pageNav(backScreen,backLabel,tools=false){return `<div class="page-nav"><button class="back" data-screen="${backScreen}" aria-label="${t(backLabel)}" title="${t(backLabel)}">${icon('back')}</button>${tools?`<button class="back tools-entry" data-tools aria-label="${t('View tools')}" title="${t('View tools')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v3H4zM11 6.5h9M4 11h3v3H4zM11 12.5h9M4 17h3v3H4zM11 18.5h9"/></svg><span>${t('View tools')}</span></button>`:''}</div>`}
-function header(service,lead=''){return `<header class="service-head" data-service="${service}">${pageNav('home','Back to services',true)}<div class="logo-frame"><img src="/assets/${service}.png" alt=""></div><h1>${names[service]}</h1>${lead}</header>`}
+function header(service,status,account){
+ const [face,symbol,message]={
+  signin:['curieux',null,'Connect your {service} account so your assistant can find your courses.'],
+  edit:['curieux','key','Edit sign-in'],
+  waiting:['reflechi'],verify:['curieux'],
+  checking:['reflechi','refresh','Checking connection…'],
+  unchecked:['reflechi','info','Connection not checked. Try again in a moment.'],
+  connected:['clin-doeil','check','Connected! Your assistant can use this account.'],
+  paused:['reflechi','pause','This account is paused. Turn it on to give your assistant access.'],
+  failed:['reflechi','alert','Connection failed'],
+ }[status];
+ const target=status==='edit'?`${language==='fr'?' ':''}: <bdi class="profile-label">${esc(account.name||accountHost(account))}</bdi>`:'';
+ const lead=message?`<p class="service-lead is-${status}" id="service-status" role="status">${symbol?icon(symbol):''}<span>${t(message).replace('{service}',names[service])}${target}</span></p>`:'';
+ return `<header class="service-head" data-service="${service}">
+  ${pageNav('home','Back to services',true)}
+  <div class="service-banner">
+   <div class="service-identity"><span class="logo-frame"><img src="/assets/${service}.png" alt=""></span><h1>${names[service]}</h1></div>
+   <img class="lead-face" src="${tutoFaces[face]}" alt="" width="112" height="112">
+   ${lead}
+  </div>
+ </header>`;
+}
 function accountHost(account){try{return new URL(account.url).host}catch{return account.url||names[state.service]}}
+function connectionStatus(){
+ if(checkingAccounts.has(`${state.service}:${state.accountId}`))return 'checking';
+ if(!state.health)return 'unchecked';
+ return state.health.error?'failed':'connected';
+}
+function accountStatus(account){return account.enabled===false?'paused':connectionStatus()}
+function accountIdentity(a,active){
+ const host=accountHost(a),label=a.name||host;
+ const avatar=`<span class="account-avatar" aria-hidden="true">${a.name?esc(Array.from(a.name)[0]):icon('user')}</span>`;
+ if(active&&state.renaming)return `<form id="profile-name-form" class="account-row-select">${avatar}<input id="f-profile_name" class="inline-account-name profile-label" name="profile_name" aria-label="${t('Account name')}" maxlength="80" value="${esc(state.draft.profile_name??a.name??'')}" ${state.busy?'disabled':''} autocomplete="off"></form>`;
+ const hostText=esc(host).replace(/\./g,'.<wbr>');
+ return `<button type="button" class="account-row-select" data-account="${esc(a.id)}" aria-current="${active}" aria-label="${esc(label+(active?t(', selected'):''))}" ${active?`title="${t('Rename account')}" aria-describedby="service-status"`:''}>
+  ${avatar}<span class="account-row-main">
+   <span class="account-name"><span class="account-row-title">${a.name?esc(label):hostText}</span>${active?icon('pencil'):''}</span>
+   ${a.name&&a.name!==host?`<span class="account-host profile-label">${hostText}</span>`:''}
+  </span>
+ </button>`;
+}
 function accountChoices(){
  const accounts=state.accounts.filter(a=>a.service===state.service);if(!accounts.length)return '';
- const healthLabel=t(!state.health?'Checking connection…':state.health.error?'Connection failed':'Connected'),dotClass=!state.health?'pending':state.health.error?'offline':'';
- return `<div class="account-choices" role="list" aria-label="${t('Accounts')}">${accounts.map(a=>{
-  const active=a.id===state.accountId,label=a.name||accountHost(a),on=a.enabled!==false;
-  const dot=active?`<i class="status-dot ${dotClass}" title="${healthLabel}" aria-hidden="true"></i>`:`<i class="status-dot idle" aria-hidden="true"></i>`;
-   const name=active&&state.renaming?`<form id="profile-name-form" class="account-row-select inline-name-form">${dot}<input id="f-profile_name" class="inline-account-name profile-label" name="profile_name" aria-label="${t('Account name')}" maxlength="80" value="${esc(state.draft.profile_name??a.name??'')}" ${state.busy?'disabled':''} autocomplete="off"></form>`:`<button type="button" class="account-row-select" data-account="${esc(a.id)}" aria-current="${active?'true':'false'}" aria-label="${esc(label+(active?t(', selected')+' — '+healthLabel:''))}" ${active?`title="${t('Rename account')}"`:''}>${dot}<span class="account-row-title">${a.name?esc(label):esc(label).replace(/\./g,'.<wbr>')}</span></button>`;
-   const actions=active?`<div class="profile-actions"><button class="icon-button" data-action="account-info" aria-label="${t('Account information')}" title="${t('Account information')}" aria-expanded="${state.accountInfo===a.id}" aria-controls="account-info">${icon('info')}</button><button class="icon-button" data-action="check" aria-label="${t('Check connection')}" title="${t('Check connection')}">${icon('refresh')}</button></div>`:'';
-  return `<div class="account-row ${active?'active':''}" role="listitem">${name}${actions}<label class="account-enabled"><span class="sr-only">${t('Available to assistants')}</span><input class="switch" type="checkbox" name="service_enabled" data-account-id="${esc(a.id)}" ${on?'checked':''} ${state.busy?'disabled':''}></label></div>`;
+ return `<div class="account-choices" role="list" aria-label="${t('Accounts')}">${accounts.map((a,index)=>{
+  const active=a.id===state.accountId,on=a.enabled!==false;
+  const actions=active?`<div class="profile-actions">
+   <button data-action="account-info" aria-label="${t('Account information')}" title="${t('Account information')}" aria-expanded="${state.accountInfo===a.id}" ${state.accountInfo===a.id?'aria-controls="account-info"':''}>${icon('info')}Info</button>
+   <button data-action="check" aria-label="${t('Check connection')}" title="${t('Check connection')}" aria-busy="${connectionStatus()==='checking'}">${icon('refresh')}${t('Check')}</button>
+  </div>`:'';
+  return `<div class="account-row ${active?'active is-'+accountStatus(a):''}" role="listitem">
+   ${accountIdentity(a,active)}${actions}
+   <label class="account-enabled">
+    <span>${icon('robot')}${t('Assistant access')}</span>
+    <input id="account-access-${index}" class="switch" type="checkbox" name="service_enabled" data-account-id="${esc(a.id)}" aria-label="${t('Assistant access')}: ${esc(a.name||accountHost(a))}" ${on?'checked':''} ${state.busy?'disabled':''}>
+   </label>
+   ${active?accountDetails(a):''}
+  </div>`;
  }).join('')}</div>`;
 }
 function input(name,label,placeholder,type='text',value='',autofill='',help=''){value=state.draft[name]??value;const secret=type==='password';const open=!!state.help[name];
@@ -1068,19 +1129,38 @@ function loginScreenContent(){
 if(s==='omnivox'){fields=input('url','Omnivox address','https://cegepxxx.omnivox.ca','url',a?.url||'')+input('username','Student number','0000000','text','','username')+input('password','Password','Omnivox password','password','','current-password');ready=!!(state.draft.url||a?.url)&&!!state.draft.username&&!!state.draft.password}
 if(s==='brightspace'){fields=input('url','Site address','https://mycourses2.mcgill.ca','url',a?.url||'')+input('token','Session cookie or access token','d2lSessionVal=…; d2lSecureSessionVal=…','password');ready=brightspaceReady(state.draft,a)}
  return `<form id="connect-form">${fields}${notice()}<button class="full-button primary" ${!ready||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button></form>`}
-function profileNameForm(){const a=selected();if(!a||state.accountInfo!==a.id)return '';return `<section id="account-info" class="account-info" aria-label="${t('Account information')}"><dl><div><dt>${t('Site address')}</dt><dd class="profile-label">${esc(a.url)}</dd></div><div><dt>${t('Connection')}</dt><dd>${t(!state.health?'Checking connection…':state.health.error?'Connection failed':'Connected')}</dd></div><div><dt>${t('Available to assistants')}</dt><dd>${t(a.enabled!==false?'On':'Off')}</dd></div></dl></section>`}
-function manageScreenContent(){return `<div class="card manage-card">${accountChoices()}${profileNameForm()}${state.health?.error?`<p class="hint" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`:''}<button class="account-row add-account" data-add><span class="plus" aria-hidden="true">+</span><span>${t('Add account')}</span></button><div class="manage-actions"><button class="secondary" data-action="${state.confirmDisconnect?'cancel-disconnect':'edit'}">${state.confirmDisconnect?t('Cancel'):t('Edit sign-in')}</button><button class="danger" data-action="disconnect">${t('Disconnect')}</button></div></div>${notice()}`}
+function accountDetails(a){
+ const health=connectionStatus();
+ const labels={checking:'Checking connection…',unchecked:'Not checked',failed:'Connection failed',connected:'Connected'};
+ const info=state.accountInfo===a.id?`<section id="account-info" class="account-info" aria-label="${t('Account information')}"><dl>
+  <div><dt>${t('Site address')}</dt><dd class="profile-label">${esc(a.url)}</dd></div>
+  <div><dt>${t('Connection')}</dt><dd>${t(labels[health])}</dd></div>
+  <div><dt>${t('Available to assistants')}</dt><dd>${t(a.enabled!==false?'On':'Off')}</dd></div>
+ </dl></section>`:'';
+ const error=health==='failed'?`<p class="hint" role="alert" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`:'';
+ return info+error;
+}
+function manageScreenContent(){
+ const a=selected(),confirm=state.confirmDisconnect;
+ const multiple=state.accounts.some(other=>other.service===a.service&&other.id!==a.id);
+ return `<div class="manage-card">
+  ${accountChoices()}
+  <button class="add-account" data-add>${icon('plus')}${t('Add account')}</button>
+  <div class="manage-actions" ${multiple?'role="group" aria-labelledby="manage-target"':''}>
+   ${multiple?`<div id="manage-target">${t('Actions for')} <bdi class="profile-label">${esc(a.name||accountHost(a))}</bdi></div>`:''}
+   <button class="secondary" data-action="${confirm?'cancel-disconnect':'edit'}">${confirm?t('Cancel'):icon('key')+t('Edit sign-in')}</button>
+   <button class="danger${confirm?' is-confirming':''}" data-action="disconnect">${icon('logout')}${t(confirm?'Confirm disconnection':'Disconnect')}</button>
+  </div>
+ </div>${notice()}`;
+}
  function browserProgress(){const p=state.browserLogin?.progress;const labels={preparing:'Preparing the sign-in browser…',opening:'Opening the sign-in window…'};const text=t(labels[p?.phase]||'Finish signing in; this page will update automatically.');return esc(text)}
 function serviceScreen(){
  const a=selected(),waiting=state.browserLogin?.state==='waiting'&&state.browserLogin.service===state.service;
- let lead='';
- if(!waiting&&!state.verification){
-  if(!a||state.editing)lead=`<p class="service-lead">${t('Connect your {service} account so your assistant can find your courses.').replace('{service}',names[state.service])}</p>`;
-  else if(a.enabled===false)lead=`<p class="service-lead">${t('This account is paused. Turn it on to give your assistant access.')}</p>`;
-  else if(!state.health||state.health.error)lead=`<p class="service-lead">${t(state.health?'Connection failed':'Checking connection…')}</p>`;
-  else lead=`<p class="service-lead is-connected"><img class="lead-face" src="/assets/tuto/milo-clin-doeil.webp" alt="" width="30" height="30"><span>${t('Connected! {service} is ready for your assistant.').replace('{service}',names[state.service])}</span></p>`;
- }
- return `${header(state.service,lead)}<section class="form-screen">${waiting?`<p role="status">${browserProgress()}</p><button class="full-button secondary" data-action="cancel">Cancel</button>`:state.verification?verifyScreenContent():a&&!state.editing?manageScreenContent():loginScreenContent()}</section>`;
+ const show=(status,content)=>`${header(state.service,status,a)}<section class="form-screen">${content}</section>`;
+ if(waiting)return show('waiting',`<p class="signin-progress" role="status">${icon('refresh')}${browserProgress()}</p><button class="full-button secondary" data-action="cancel">Cancel</button>`);
+ if(state.verification)return show('verify',verifyScreenContent());
+ if(a&&!state.editing)return show(accountStatus(a),manageScreenContent());
+ return show(a?'edit':'signin',loginScreenContent());
 }
 function verifyScreenContent(){return `<h2>Identity verification</h2><p class="subtitle" data-server-text lang="${messageLang(state.verification)}">${esc(t(state.verification))}</p><form id="verify-form">${input('code','Security code (6 digits)','000000','text','','one-time-code')}${notice()}<button class="full-button primary" ${state.busy?'disabled':''}>${state.busy?'Verifying…':'Verify and connect'}</button></form><button class="full-button secondary" data-action="resend" ${state.busy?'disabled':''}>Send a new code</button><button class="full-button secondary" data-action="cancel" ${state.busy?'disabled':''}>Cancel verification</button>`}
 function localCard(){const live=state.local&&!!state.localLink;return `<div class="card" data-link-card="local"><div class="status-row">${live?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('local')}`:`<span class="node-state"><i class="node-dot idle"></i>${t('Off')}</span>`}</div>${live?`<div class="link-detail">${esc(state.localLink)}</div>`:''}</div>`}
@@ -1516,17 +1596,22 @@ function render(){
  renderUpdate();
  if(state.screen!=='home')tour.searching=false;
  const startup=$('app-startup'),startupSwitch=startup.querySelector('input');startup.hidden=false;$('app-startup-label').textContent=t('Launch at startup');startupSwitch.checked=state.autostart;startupSwitch.disabled=state.busy;
- const app=document.querySelector('.app');app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',state.screen==='home');app.classList.toggle('assistant-view',state.screen==='assistant');
+ const app=document.querySelector('.app');app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',state.screen==='home');app.classList.toggle('assistant-view',state.screen==='assistant');app.classList.toggle('service-view',state.screen==='service');
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
-  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
+ const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
+  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
  if(focus?.attr)focus.value=active.getAttribute(focus.attr);
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
   screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
   localize(screen);
  mindMapObserver?.disconnect();const mindMap=screen.querySelector('.mind-map');if(mindMap){mindMapObserver?.observe(mindMap);scheduleMindMap()}
  if(route!==renderedScreen){const heading=screen.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}window.scrollTo(0,0)}
- else if(focus){const target=focus.id?document.getElementById(focus.id):focus.attr?[...screen.querySelectorAll('['+focus.attr+']')].find(el=>el.getAttribute(focus.attr)===focus.value):null;target?.focus({preventScroll:true})}
+ else if(focus){
+  const target=focus.id?document.getElementById(focus.id):focus.attr?[...screen.querySelectorAll('['+focus.attr+']')].find(el=>el.getAttribute(focus.attr)===focus.value):null;
+  target?.focus({preventScroll:true});
+  if(nameSelection)target?.setSelectionRange(...nameSelection);
+ }
   bindGuideVideo(playback);
  renderedScreen=route;homeRefreshPending=false;
  if(tourDialog.open)renderTuto();
@@ -1560,19 +1645,81 @@ async function refresh(background=false){
 }
 const checkingAccounts=new Set();
 async function checkSelected(){
-  const service=state.service,id=state.accountId;
-  const accountKey=`${service}:${id}`;
-  if(checkingAccounts.has(accountKey))return;
-  checkingAccounts.add(accountKey);
-  try{const r=await api('/action',{action:'check',service,id});if(state.service===service&&state.accountId===id){state.health={text:r.message};if(state.screen==='service'&&!state.editing)render()}}
-  catch(e){
-   if(e.message==='A connection operation is in progress. Wait for it to finish.')return;
-   if(state.service===service&&state.accountId===id){state.health={text:e.message,error:true};if(state.screen==='service'&&!state.editing)render()}
-  }finally{checkingAccounts.delete(accountKey)}
+ const service=state.service,id=state.accountId;
+ const accountKey=`${service}:${id}`;
+ if(checkingAccounts.has(accountKey))return;
+ const current=()=>state.service===service&&state.accountId===id;
+ checkingAccounts.add(accountKey);
+ try{
+  const r=await api('/action',{action:'check',service,id});
+  if(current())state.health={text:r.message};
+ }catch(e){
+  if(e.message==='A connection operation is in progress. Wait for it to finish.')return;
+  if(current())state.health={text:e.message,error:true};
+ }finally{
+  checkingAccounts.delete(accountKey);
+  if(current()&&state.screen==='service'&&!state.editing)render();
+ }
 }
-function openService(service,accountId){state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;state.otherSchool=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.notice=null;state.health=null;const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));state.accountId=a?.id||'';if(service==='moodle'&&a&&a.url!=='https://moodle.polymtl.ca')state.otherSchool=true;if(a&&state.browserLogin?.state!=='waiting')checkSelected();render()}
-async function send(data){if(state.busy)return;state.busy=true;render();try{const r=await api('/action',data);state.notice=r.message?{text:r.message}:null;if(r.browser_login){state.browserLogin=r.browser_login;state.screen='service'}if(r.verification){state.verification=r.verification;state.screen='service'}else if(['connect','verify','cancel','disconnect'].includes(data.action)){state.verification=null;if(data.action==='verify'){state.screen='home';state.editing=false}else if(data.action==='cancel'){state.browserLogin=null;state.screen='service'}else state.screen='home'}if(data.action==='connect')state.editing=false;if(data.action==='rename_account'){state.renaming=false;delete state.draft.profile_name;state.accounts=state.accounts.map(x=>x.service===data.service&&x.id===data.id?{...x,name:r.name??null}:x);$('live').textContent=t('Account name saved')}if(r.stop)state.notice={text:'student-mcp stopped'};await refresh()}catch(e){if(data.action==='autostart')state.autostart=!data.enabled;state.notice={text:e.message,error:true}}finally{state.busy=false;render();if(data.action==='rename_account'&&!state.renaming)document.querySelector('[data-action="rename"]')?.focus()}}
+function openService(service,accountId){
+ state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;
+ state.accountInfo=null;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};
+ state.notice=null;state.health=null;
+ const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));
+ state.accountId=a?.id||'';
+ state.otherSchool=service==='moodle'&&!!a&&a.url!=='https://moodle.polymtl.ca';
+ if(a&&state.browserLogin?.state!=='waiting')checkSelected();
+ render();
+}
+async function send(data){
+ if(state.busy)return;
+ state.busy=true;render();
+ try{
+  const r=await api('/action',data);
+  state.notice=r.message?{text:r.message}:null;
+  if(r.browser_login){state.browserLogin=r.browser_login;state.screen='service'}
+  if(r.verification){state.verification=r.verification;state.screen='service'}
+  else if(['connect','verify','cancel','disconnect'].includes(data.action)){
+   state.verification=null;
+   if(data.action==='verify'){state.screen='home';state.editing=false}
+   else if(data.action==='cancel'){state.browserLogin=null;state.screen='service'}
+   else state.screen='home';
+  }
+  if(data.action==='connect')state.editing=false;
+  if(data.action==='rename_account'){
+   state.renaming=false;delete state.draft.profile_name;
+   state.accounts=state.accounts.map(x=>x.service===data.service&&x.id===data.id?{...x,name:r.name??null}:x);
+   $('live').textContent=t('Account name saved');
+  }
+  if(data.action==='service_enabled'&&typeof r.enabled==='boolean'){
+   const account=state.accounts.find(a=>a.service===data.service&&a.id===data.id);
+   if(account)account.enabled=r.enabled;
+  }
+  if(r.stop)state.notice={text:'student-mcp stopped'};
+  await refresh();
+ }catch(e){
+  if(data.action==='autostart')state.autostart=!data.enabled;
+  state.notice={text:e.message,error:true};
+ }finally{
+  state.busy=false;render();
+ }
+}
+function finishRename(){
+ const input=$('f-profile_name');
+ if(!input||state.busy)return;
+ const name=input.value;
+ if(name===(selected()?.name||'')){state.renaming=false;delete state.draft.profile_name;render();return}
+ return send({action:'rename_account',service:state.service,id:state.accountId,name});
+}
+// Saving replaces the controls. Keep the pressed button in place until its click.
+document.addEventListener('mousedown',e=>{
+ if(e.button===0&&state.renaming&&e.target.closest('.service-view button,.account-enabled'))e.preventDefault();
+});
 document.addEventListener('click',async e=>{
+ if(state.renaming&&e.target.closest('.service-view button')){
+  await finishRename();
+  if(state.renaming){$('f-profile_name')?.focus();return}
+ }
   const shot=e.target.closest('[data-lightbox]');
   if(shot){
    const lightbox=$('lightbox'),image=$('lightbox-image'),video=$('lightbox-video');
@@ -1627,30 +1774,65 @@ document.addEventListener('click',async e=>{
   return;
  }
   const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.accountInfo=null;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';checkSelected();render();return}
- if(e.target.closest('[data-add]')){state.accountId='';state.confirmDisconnect=false;state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={};state.visible={};state.help={};state.health=null;state.otherSchool=false;render();return}
+ const adding=e.target.closest('[data-add]');
+ if(adding||e.target.closest('[data-action="edit"]')){
+  if(adding){state.accountId='';state.health=null;state.otherSchool=false}
+  state.confirmDisconnect=false;state.accountInfo=null;state.notice=null;
+  state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={};state.visible={};state.help={};
+  render();$('f-url')?.focus();return;
+ }
  const eye=e.target.closest('[data-eye]');
   if(eye){const name=eye.dataset.eye;state.visible[name]=!state.visible[name];const field=$('f-'+name);field.type=state.visible[name]?'text':'password';eye.querySelector('.eye-slash').toggleAttribute('hidden',state.visible[name]);eye.setAttribute('aria-label',t((state.visible[name]?'Hide ':'Show ')+field.labels[0].textContent));return}
  const help=e.target.closest('[data-help]');
  if(help){const name=help.dataset.help;state.help[name]=!state.help[name];render();return}
  const action=e.target.closest('[data-action]')?.dataset.action;
  if(action&&action!=='disconnect')state.confirmDisconnect=false;
-  if(action==='manual-login'){state.manualLogin=true;render()}
- else if(action==='edit'){state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={};state.visible={};state.help={};render()}
- else if(action==='cancel-disconnect'){state.confirmDisconnect=false;render()}
+ if(action==='manual-login'){state.manualLogin=true;render();$('f-url')?.focus()}
+ else if(action==='cancel-disconnect'){state.confirmDisconnect=false;render();document.querySelector('[data-action="disconnect"]')?.focus()}
    else if(action==='account-info'){state.accountInfo=state.accountInfo===state.accountId?null:state.accountId;render()}
   else if(action==='cancel-rename'){state.renaming=false;delete state.draft.profile_name;state.notice=null;render();document.querySelector('[data-action="rename"]')?.focus()}
-  else if(action==='check'){if(selected())checkSelected()}
+   else if(action==='check'){if(selected()){checkSelected();render()}}
  else if(action==='disconnect'){const a=selected();if(!a)return;if(!state.confirmDisconnect){state.confirmDisconnect=true;render();$('live').textContent=t('Click again to disconnect this account.');clearTimeout(confirmTimer);confirmTimer=setTimeout(()=>{state.confirmDisconnect=false;if(state.screen==='service'&&!state.editing)render()},4000);return}clearTimeout(confirmTimer);state.confirmDisconnect=false;send({action,service:state.service,id:a.id})}
  else if(action==='resend'||action==='cancel'){send({action})}
  else if(action==='apply-links'){const local=document.querySelector('[name=local]').checked,publicOn=document.querySelector('[name=public]').checked;send({action:'links',local:local||publicOn,public:publicOn})}
  else if(action==='stop')send({action:'stop'});
 });
 function connectReady(form){const v=Object.fromEntries(new FormData(form)),a=selected();if(state.service==='moodle')return !!v.username&&!!v.password;if(state.service==='omnivox')return !!(v.url||a?.url)&&!!v.username&&!!v.password;if(state.service==='brightspace')return brightspaceReady(v,a);return !!(v.url||a?.url)&&(!!v.token||!!v.username&&!!v.password)}
-document.addEventListener('submit',e=>{if(e.target.id!=='profile-name-form')return;e.preventDefault();send({action:'rename_account',service:state.service,id:state.accountId,name:e.target.elements.profile_name.value}).then(()=>{if(state.screen==='service')document.querySelector(state.renaming?'#f-profile_name':'.account-row.active [data-account]')?.focus()})});
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='profile-name-form')return;
+ e.preventDefault();
+ await finishRename();
+ if(state.screen==='service')document.querySelector(state.renaming?'#f-profile_name':'.account-row.active [data-account]')?.focus();
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.assistantRemoveConfirm&&!state.assistantBusy){e.preventDefault();state.assistantRemoveConfirm=false;render();document.querySelector('[data-assistant-remove]')?.focus()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='f-profile_name'&&e.key==='Escape'){e.preventDefault();state.renaming=false;delete state.draft.profile_name;render();document.querySelector('.account-row.active [data-account]')?.focus()}});
-document.addEventListener('focusout',e=>{if(e.target.id!=='f-profile_name'||!state.renaming||state.busy||!e.target.isConnected)return;const name=e.target.value;if(name===(selected()?.name||'')){state.renaming=false;delete state.draft.profile_name;render();return}send({action:'rename_account',service:state.service,id:state.accountId,name})});
-  document.addEventListener('change',e=>{if(e.target.name==='local'||e.target.name==='public'){const local=e.target.name==='local'?e.target.checked:state.local,publicOn=e.target.name==='public'?e.target.checked:state.public,version=++linksVersion;state.local=local;state.public=publicOn;if(e.target.name==='public')state.tunnel=publicOn?'Starting':'Stopped';linksPending++;const card=document.querySelector('[data-link-card="'+e.target.name+'"]');if(card){card.outerHTML=e.target.name==='local'?localCard():publicCard();localize($('screen'))}else render();linksQueue=linksQueue.catch(()=>{}).then(()=>api('/action',{action:'links',local,public:publicOn})).then(async()=>{if(version===linksVersion){linksPending=0;await refresh()}},async err=>{if(version===linksVersion){linksPending=0;state.notice={text:err.message,error:true};await refresh();render()}})}else if(e.target.name==='autostart'){state.autostart=e.target.checked;send({action:'autostart',enabled:state.autostart})}else if(e.target.name==='service_enabled'){const id=e.target.dataset.accountId||selected()?.id;if(id){const account=state.accounts.find(a=>a.service===state.service&&a.id===id);if(account)account.enabled=e.target.checked;send({action:'service_enabled',service:state.service,id,enabled:e.target.checked})}}});
+document.addEventListener('focusout',e=>{
+ if(e.target.id!=='f-profile_name')return;
+ const {service,accountId}=state;
+ // Let Tab reach its next control. A status refresh restores focus on a new input.
+ requestAnimationFrame(()=>{
+  const input=$('f-profile_name');
+  if(!input||document.activeElement===input||state.service!==service||state.accountId!==accountId||state.busy)return;
+  finishRename();
+ });
+});
+document.addEventListener('change',async e=>{
+ const control=e.target;
+ if(control.name!=='service_enabled')return;
+ const service=state.service,id=control.dataset.accountId,enabled=control.checked,focused=control===document.activeElement;
+ if(!id)return;
+ if(state.renaming){
+  await finishRename();
+  if(state.renaming){$('f-profile_name')?.focus();return}
+ }
+ // Keep the last confirmed access state until the server accepts the switch.
+ await send({action:'service_enabled',service,id,enabled});
+ if(focused&&document.activeElement===document.body&&state.service===service){
+  const replacement=$(control.id);
+  if(replacement?.dataset.accountId===id)replacement.focus({preventScroll:true});
+ }
+});
+document.addEventListener('change',e=>{if(e.target.name==='local'||e.target.name==='public'){const local=e.target.name==='local'?e.target.checked:state.local,publicOn=e.target.name==='public'?e.target.checked:state.public,version=++linksVersion;state.local=local;state.public=publicOn;if(e.target.name==='public')state.tunnel=publicOn?'Starting':'Stopped';linksPending++;const card=document.querySelector('[data-link-card="'+e.target.name+'"]');if(card){card.outerHTML=e.target.name==='local'?localCard():publicCard();localize($('screen'))}else render();linksQueue=linksQueue.catch(()=>{}).then(()=>api('/action',{action:'links',local,public:publicOn})).then(async()=>{if(version===linksVersion){linksPending=0;await refresh()}},async err=>{if(version===linksVersion){linksPending=0;state.notice={text:err.message,error:true};await refresh();render()}})}else if(e.target.name==='autostart'){state.autostart=e.target.checked;send({action:'autostart',enabled:state.autostart})}});
 document.addEventListener('input',e=>{if(e.target.name)state.draft[e.target.name]=e.target.value;if(e.target.name==='school'){state.schoolIndex=-1;renderFindList();return}if(e.target.form?.id==='connect-form')e.target.form.querySelector('button[type="submit"],button:not([type])').disabled=!connectReady(e.target.form)});
 document.addEventListener('keydown',e=>{
  const input=e.target.closest&&e.target.closest('#school-find');if(!input)return;
