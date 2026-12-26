@@ -56,6 +56,12 @@ For Claude web, wait for a public HTTPS link; a localhost link only works locall
 **Set up an assistant** under **Your link** opens the assistant guides; see
 [Local AI assistant](#3-local-ai-assistant).
 
+Choose **Guided tour** on the home screen or **⚙ Settings → Tour with Milo** on any
+screen. **Try it** lets you search for your school and continues the
+tour on its sign-in page. Use the left and right arrow keys to revisit or
+advance a step, and Escape to leave the tour. Exploring the highlighted
+controls does not submit forms or change settings.
+
 ### Close the tab, keep the app running
 
 Closing the tab leaves the connector running. A small tray icon (notification
@@ -63,9 +69,12 @@ area / status bar) stays visible while the app is up: click it or use
 **Open student-mcp** to reopen the page, and **Quit student-mcp** to stop the
 server and tunnel. You can also stop from the page with **Arrêter student-mcp**.
 Launch student-mcp again if the tray is gone and you need the page.
-At the top right of the window, turn on **Launch at startup** to start automatically when you
-sign in after boot, without opening a browser tab. The public link reconnects
-automatically when configured. Turn it off to remove the startup entry.
+At the bottom right of the window, the version badge opens the release notes.
+Click the gear at the top right to choose the language, appearance or Help, or
+to open the tour with Milo. Turn on **Launch at startup** there to start
+automatically when you sign in after boot, without opening a browser tab. The
+public link reconnects automatically when configured. Turn it off to remove
+the startup entry.
 
 ## 2. Connecting a service
 

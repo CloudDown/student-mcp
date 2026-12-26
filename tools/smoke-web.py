@@ -148,7 +148,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert b'name="advanced"' not in home and b'Allow changes' not in manage
         assert b"Mail transfer" not in js and b"/assets/outlook.png" not in js
         assert b'id="app-startup"' in page and b'name="autostart"' in page
-        assert b'sizeLanguageMenu' in js and b"window.addEventListener('resize',sizeLanguageMenu)" in js
+        assert b'id="settings-menu"' in page and b'id="settings-button"' in page and b'id="update-control"' in page
         assert manage.index(b'accountChoices()') < manage.index(b'data-add') < manage.index(b'class="manage-actions"')
         assert b'accountChoices()' in manage and b'account-list' not in manage
         assert b'service-enabled-row' not in manage
@@ -179,6 +179,12 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
                 assert request(f"/assets/{guide}.webp", auth=False)[0] == 404, guide
         for app in ("grok", "gemini"):
             assert request(f"/assets/guide-{app}-settings.webp", auth=False)[0] == 404
+        for illustration in ("livres", "crayon"):
+            status, body = request(f"/assets/{illustration}.webp", auth=False)
+            assert status == 200 and body[:4] == b"RIFF" and body[8:12] == b"WEBP"
+        for face in ("sourire", "clin-doeil", "curieux", "reflechi"):
+            status, body = request(f"/assets/tuto/milo-{face}.webp", auth=False)
+            assert status == 200 and body[:4] == b"RIFF" and body[8:12] == b"WEBP", face
         assert request("/assistant/chatgpt", auth=False)[0] == 401
         assistant_status, assistant_body = request("/assistant/chatgpt")
         assert assistant_status == 200 and json.loads(assistant_body)["local"] is False

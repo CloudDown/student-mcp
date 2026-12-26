@@ -31,52 +31,12 @@ if (/Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.platform === 'MacIntel'
     if (download) {
       action.href = download.href;
       action.firstElementChild.textContent = download.textContent;
+      document.querySelector('.install-link').hidden = false;
     } else {
       action.firstElementChild.textContent = 'Installer sous Linux';
       action.addEventListener('click', () => { preferred.checked = true; });
     }
   }
-}
-
-const topics = document.querySelector('.topics');
-const question = document.querySelector('.question');
-const answer = document.getElementById('example-answer');
-const result = answer.querySelector('strong');
-const detail = answer.querySelector('span');
-const excerpt = document.getElementById('excerpt');
-const file = document.querySelector('.example-file');
-const prop = document.querySelector('.graduate .prop');
-const examples = {
-  remise: [question.textContent, result.textContent, detail.textContent, prop.src],
-  consigne: ['Que mettre dans mon rapport\u00a0?', 'Un tableau et un paragraphe.', 'Présente tes résultats et explique les écarts observés.', 'assets/crayon.webp'],
-  document: ['Que faut-il mesurer au labo\u00a0?', 'La masse des échantillons.', 'Compare les valeurs avant et après immersion.', 'assets/fiole.webp'],
-};
-function showExample() {
-  const topic = topics.querySelector(':checked').value;
-  [question.textContent, result.textContent, detail.textContent, prop.src] = examples[topic];
-  for (const passage of excerpt.querySelectorAll('mark')) {
-    passage.classList.toggle('highlight', passage.dataset.topic === topic);
-  }
-}
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-topics.addEventListener('change', () => {
-  showExample();
-  if (!motion.matches || !question.animate) return;
-  question.animate([{ opacity: .3, transform: 'translateX(8px)' }, {}], { duration: 220, easing: 'ease-out' });
-  answer.animate([{ opacity: .2, transform: 'translateY(10px)' }, {}], { duration: 300, delay: 80, fill: 'backwards', easing: 'ease-out' });
-  document.querySelector('.graduate').animate([{}, { transform: 'rotate(-8deg) translateY(-6px)' }, {}], { duration: 470, easing: 'ease-in-out' });
-  prop.animate([{ opacity: 0, transform: 'translateY(12px) rotate(-20deg) scale(.7)' }, {}], { duration: 340, easing: 'ease-out' });
-});
-showExample();
-topics.hidden = false;
-if (excerpt.showModal) {
-  file.querySelector('small').textContent = 'Voir l’extrait du PDF';
-  file.setAttribute('aria-haspopup', 'dialog');
-  file.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    excerpt.showModal();
-  });
 }
 
 // Le raccourci, l’annuaire et les boutons radio mènent au même exemple.
@@ -281,25 +241,6 @@ document.querySelector('.mode-copy a[href="#questions"]').addEventListener('clic
 });
 
 if (navigator.clipboard?.writeText) {
-  for (const button of document.querySelectorAll('.copy-question')) {
-    const prompt = button.parentElement.querySelector('.prompt');
-    const label = button.textContent;
-    let reset;
-    button.hidden = false;
-    button.setAttribute('aria-live', 'polite');
-    button.closest('.scenario').addEventListener('input', () => { button.textContent = label; });
-    button.addEventListener('click', async () => {
-      clearTimeout(reset);
-      try {
-        await navigator.clipboard.writeText(prompt.textContent);
-        button.textContent = 'Question copiée';
-      } catch {
-        window.getSelection().selectAllChildren(prompt);
-        button.textContent = 'Question sélectionnée';
-      }
-      reset = setTimeout(() => { button.textContent = label; }, 2200);
-    });
-  }
   const copy = document.getElementById('copy');
   const status = document.getElementById('copy-status');
   copy.hidden = false;
@@ -314,7 +255,7 @@ if (navigator.clipboard?.writeText) {
 }
 
 // Une entrée par élément, sans masquer le contenu en attendant le script.
-if (motion.matches && 'IntersectionObserver' in window) {
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) {
   const entrances = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;

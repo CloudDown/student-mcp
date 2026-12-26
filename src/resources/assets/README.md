@@ -1,20 +1,28 @@
 # Icons
 
-`app-icon.svg` is the editable source of the student-mcp mark: a warm yellow
-graduation smiley with a slate-blue cap. Original art for this project.
-The transparent background, broad facial features and inset silhouette are
-designed for both light and dark surfaces, including small tray icons and tabs.
+`app-icon-source.webp` is the mascot source for the student-mcp icons: the
+3D Milo render used on the site, copied from
+`website/assets/masquotte/milo-sourire.webp` (also `diplome.webp`). Its
+transparent background and strong colors keep the mark clear on light and dark
+surfaces.
 
-- `app-icon.png`: 256 × 256, for the README and larger displays.
-- `app-icon-64.png`: 64 × 64, served as the web favicon.
+- `app-icon.png`: 256 × 256, for the README, installers, and larger displays.
+- `app-icon-64.png`: 64 × 64, for the local web UI and compact uses.
 - `app-icon-64.rgba`: the same 64 × 64 artwork as straight RGBA, for Linux/Windows trays.
-- `app-icon-template.svg`: monochrome macOS menu-bar source, with transparent
-  facial features so the system tint preserves the expression in either theme.
-- `app-icon-template-64.png` / `.rgba`: rendered macOS template and raw tray pixels.
+- `app-icon-template-64.png` / `.rgba`: monochrome macOS menu-bar template and
+  raw tray pixels; the dark eyes and smile are cut out of the alpha silhouette
+  so the system tint preserves Milo’s expression in either theme.
+- `app-icon.svg`, `app-icon-template.svg`: SVG wrappers that
+  reference the generated PNGs for preview and compatibility.
+- `website/assets/favicon-64.png` and `website/assets/apple-touch-icon.png`:
+  browser-tab and home-screen icons generated from the same source.
 
 Regenerate these assets with `python3 tools/render-icons.py` (requires
-`rsvg-convert` from librsvg and ImageMagick 7). PNG metadata is stripped and
-compression is lossless. No image renderer is needed at build time or runtime.
+ImageMagick 7). PNG metadata is stripped and compression is lossless. No image
+renderer is needed at build time or runtime.
+
+The home guide uses `livres.webp` and `crayon.webp` from `website/assets/`,
+resized with `magick INPUT -resize 220x220 -quality 91 OUTPUT` for offline use.
 
 `moodle-icon.png` is the square app symbol from
 [Simple Icons](https://simpleicons.org/) (CC0), downloaded on 2026-10-18:

@@ -3,71 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f5f7">
+  <meta name="theme-color" content="#fff0bc">
   <title>student-mcp — Parle à tes cours avec ton assistant IA</title>
   <meta name="description" content="Relie Moodle, Omnivox, Brightspace ou Canvas à ton assistant IA. Découvre student-mcp et installe l’application sur Windows, macOS ou Linux.">
-  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="site.css">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="site.css?v=20261226-2">
+  <link rel="stylesheet" id="palette" href="version-5/palette.css">
   <script defer src="assets/schools.js"></script>
-  <script defer src="site.js"></script>
+  <script defer src="site.js?v=20261226-2"></script>
 </head>
 <body id="haut">
   <a class="skip" href="#contenu">Aller au contenu</a>
   <header>
     <nav class="wrap nav" aria-label="Navigation principale">
-      <a class="brand" href="#haut"><img src="assets/app-icon.svg" alt="" width="48" height="48">student-mcp</a>
+      <a class="brand" href="#haut"><img src="assets/masquotte/milo-clin-doeil.webp" alt="" width="48" height="48">student-mcp</a>
       <div class="nav-links">
-        <a href="#ecoles">Ton école</a>
-        <a href="#parcours">Fonctionnement</a>
-        <a href="#assistants">Assistants</a>
-        <a href="#questions">FAQ</a>
+        <a class="bubble-link" href="#ecoles">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <path fill="var(--paper)" d="M6 11v8q8 6.5 16 0v-8"/>
+            <path fill="var(--apricot)" d="m1.5 10 12.5-6 12.5 6L14 16Z"/>
+            <path d="M2.5 11v8m-1 2 1-2 1 2"/>
+          </svg>
+          Ton école
+        </a>
+        <a class="bubble-link" href="#parcours">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <path fill="var(--paper)" d="M2 5q6-1.5 12 2 6-3.5 12-2v16q-6-1.5-12 2-6-3.5-12-2Z"/>
+            <path fill="var(--mint)" d="M14 7q6-3.5 12-2v16q-6-1.5-12 2Z"/>
+            <path d="M6 10q2 0 4 1m-4 3q2 0 4 1"/>
+          </svg>
+          Le guide
+        </a>
+        <a class="bubble-link" href="#assistants">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <path d="M14 8V4M2 14v4m24-4v4"/>
+            <circle cx="14" cy="3.5" r="1.5"/>
+            <rect fill="var(--sky)" x="4" y="8" width="20" height="16" rx="6"/>
+            <path d="M10 14v1.5m2 3.5q2 2 4 0"/>
+            <path class="eye" d="M18 14v1.5"/>
+          </svg>
+          Assistants
+        </a>
+        <a class="bubble-link" href="#questions">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <circle fill="var(--rose)" cx="14" cy="14" r="11"/>
+            <path d="M10.5 11a3.6 3.6 0 1 1 5 3.2Q14 15 14 16.5m0 3.5v.1"/>
+          </svg>
+          FAQ
+        </a>
       </div>
-      <a class="nav-action" href="#installer">Obtenir l’app</a>
     </nav>
+    <div class="hero-title wrap">
+      <img src="assets/livres.webp" width="424" height="336" alt="">
+      <h1 id="titre">Parle à<br> tes cours.</h1>
+      <img src="assets/crayon.webp" width="369" height="424" alt="">
+    </div>
   </header>
   <main id="contenu">
     <section class="hero wrap" aria-labelledby="titre">
+      <div class="hero-actions">
+        <a class="primary" id="hero-action" href="#installer">
+          <span>Télécharger l’app</span>
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        </a>
+        <a class="install-link" href="#installer" hidden>Autres versions et guide d’installation <span aria-hidden="true">›</span></a>
+      </div>
       <div class="stage">
         <div class="intro">
-          <h1 id="titre">Parle à<br> tes cours.</h1>
-          <p class="lead">Relie ton portail étudiant à ton assistant IA. Demande la date d’une remise et vérifie la réponse dans le PDF du prof.</p>
-          <div class="hero-actions">
-            <a class="primary" id="hero-action" href="#installer">
-              <span>Télécharger l’app</span>
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-            </a>
-            <a class="school-link" href="#ecoles">Trouver mon école <span aria-hidden="true">›</span></a>
-          </div>
+          <p class="lead"><strong>Relie ton portail étudiant à ton assistant IA.</strong> Demande-lui de résumer les consignes d’un travail ou de retrouver sa date de remise.</p>
+          <a class="school-link" href="#ecoles">Trouver mon école <span aria-hidden="true">›</span></a>
         </div>
-        <div class="demo" data-ui role="group" aria-label="Exemple de conversation avec un assistant IA, cours fictif">
+        <div class="demo" data-ui role="group" aria-label="Exemple de conversation sur un cours fictif de biologie">
           <div class="graduate" aria-hidden="true">
             <img src="assets/diplome.webp" width="620" height="611" fetchpriority="high" alt="">
             <img class="prop" src="assets/reveil.webp" alt="">
           </div>
-          <div class="exchange" aria-live="polite" aria-atomic="true">
-            <p class="question">Mon labo, c’est pour quand&nbsp;?</p>
-            <div class="answer">
-              <p id="example-answer"><strong>Vendredi avant 17&nbsp;h.</strong> <span>Dépose ton compte rendu de biologie sur Moodle.</span></p>
-              <a class="example-file" href="assets/laboratoire-2.pdf" type="application/pdf">
-                <span class="paper-preview"><img src="assets/fiche.webp" width="40" height="57" alt=""><img src="assets/moodle-icon.png" width="23" height="23" alt="Moodle"></span>
-                <span><strong>Laboratoire 2 — Osmose</strong><small>Biologie · Ouvrir le PDF</small></span>
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
-              </a>
-            </div>
+          <p class="question"><span class="sr-only">Étudiant&nbsp;: </span>Je dois rendre quoi pour le labo d’osmose, et c’est pour quand&nbsp;?</p>
+          <div class="answer">
+            <p><span class="sr-only">Milo&nbsp;: </span>Ton compte rendu est à déposer <strong>vendredi avant 17&nbsp;h sur Moodle</strong>.</p>
+            <p>Inclus un tableau de résultats et un court paragraphe pour expliquer les écarts observés.</p>
           </div>
-          <fieldset class="topics segmented" hidden>
-            <legend class="sr-only">Choisir une question sur le labo</legend>
-            <label><input type="radio" name="topic" value="remise" checked><span>
-              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3"/></svg>
-              Remise</span></label>
-            <label><input type="radio" name="topic" value="consigne"><span>
-              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 2 2 4-5m3 3h9M3 17l2 2 4-5m3 3h9"/></svg>
-              Consignes</span></label>
-            <label><input type="radio" name="topic" value="document"><span>
-              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M9 12h6m-6 4h4"/></svg>
-              Protocole</span></label>
-          </fieldset>
-          <p class="sample-note">Démo sur un cours fictif de biologie</p>
         </div>
       </div>
       <div class="bridge">
@@ -85,20 +101,6 @@
           <a href="#assistants" data-guide="grok"><img src="assets/grok-icon.png" alt="" width="32" height="32">Grok</a>
         </nav>
       </div>
-      <dialog id="excerpt" aria-labelledby="excerpt-title" closedby="any">
-        <form method="dialog">
-          <button aria-label="Fermer l’extrait" autofocus>×</button>
-        </form>
-        <img src="assets/fiche.webp" alt="" width="53" height="75">
-        <h2 id="excerpt-title">Laboratoire 2 — Osmose</h2>
-        <p class="sample-note">Biologie · Extrait de la fiche fictive, page 1</p>
-        <h3>Protocole</h3>
-        <p><mark data-topic="document">À partir des mesures fournies en classe, compare la masse de chaque échantillon avant et après immersion. Calcule la variation en pourcentage et compare les deux milieux.</mark></p>
-        <h3>Compte rendu à remettre</h3>
-        <p><mark data-topic="remise">Vendredi, avant 17&nbsp;h · Sur Moodle</mark><br>
-          <mark data-topic="consigne">Inclus un tableau de résultats et un paragraphe pour expliquer les écarts observés.</mark></p>
-        <a class="primary" href="assets/laboratoire-2.pdf" type="application/pdf">Ouvrir le PDF</a>
-      </dialog>
     </section>
 
     <section class="catalog" id="ecoles" aria-labelledby="ecoles-titre">
@@ -114,11 +116,11 @@
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
               <input id="school-search" type="search" placeholder="Cherche ton école ou son sigle" autocomplete="off" maxlength="120" aria-describedby="search-status" aria-controls="school-results">
             </div>
-            <p id="search-status" class="sample-note" role="status">Essaie «&nbsp;UdeM&nbsp;» ou «&nbsp;Maisonneuve&nbsp;». La recherche reste sur ton appareil.</p>
+            <p id="search-status" class="sample-note" role="status"></p>
             <ul id="school-results" aria-label="Établissements correspondants"></ul>
           </div>
         </div>
-        <fieldset class="portals" aria-describedby="example-note">
+        <fieldset class="portals">
           <legend class="sr-only">Choisir un exemple par plateforme</legend>
           <label id="portal-moodle"><input type="radio" name="portal" value="moodle" checked aria-controls="grades"><span><img src="assets/moodle-icon.png" width="36" height="36" alt="">Moodle</span></label>
           <label id="portal-omnivox"><input type="radio" name="portal" value="omnivox" aria-controls="change"><span><img src="assets/omnivox-icon.png" width="36" height="36" alt="">Omnivox</span></label>
@@ -128,7 +130,6 @@
             <div>
               <p class="prompt">Quelle note à l’examen pour finir à <span id="target-mark">75&nbsp;%</span>&nbsp;?</p>
               <p>Ton assistant peut faire le calcul à partir de tes notes et de la pondération publiée dans Moodle.</p>
-              <button class="copy-question" type="button" hidden>Copier la question</button>
             </div>
             <div class="reply" data-ui>
               <img src="assets/livres.webp" loading="lazy" alt="">
@@ -144,7 +145,6 @@
             <div>
               <p class="prompt">Ma prof a changé de local pour jeudi&nbsp;?</p>
               <p>Ton assistant peut comparer ton horaire au dernier message reçu dans MIO. Il peut aussi retrouver tes travaux dans Léa.</p>
-              <button class="copy-question" type="button" hidden>Copier la question</button>
             </div>
             <div class="reply">
               <img src="assets/reveil.webp" loading="lazy" alt="">
@@ -157,7 +157,6 @@
             <div>
               <p class="prompt">Que dois-je revoir dans mon texte&nbsp;?</p>
               <p>Retrouve les commentaires publiés avec tes notes sur Brightspace, une annonce ou la date d’un questionnaire.</p>
-              <button class="copy-question" type="button" hidden>Copier la question</button>
             </div>
             <div class="reply">
               <img src="assets/crayon.webp" loading="lazy" alt="">
@@ -170,7 +169,6 @@
             <div>
               <p class="prompt">Quel critère vaut le plus à l’oral&nbsp;?</p>
               <p>Ton assistant peut consulter la grille d’évaluation, les consignes et les commentaires sur ta remise. Canvas fonctionne en lecture seule.</p>
-              <button class="copy-question" type="button" hidden>Copier la question</button>
             </div>
             <div class="reply">
               <img src="assets/fiole.webp" loading="lazy" alt="">
@@ -184,7 +182,6 @@
             </div>
           </div>
         </fieldset>
-        <p class="sample-note" id="example-note">Exemples fictifs. Les informations accessibles dépendent de ton établissement.</p>
       </div>
     </section>
 
@@ -312,12 +309,11 @@
           <span id="copy-status" role="status"></span>
         </section>
       </div>
+      <a class="bubble-link back-top" href="#haut" aria-label="Retour en haut de page" title="Retour en haut de page">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+      </a>
       </div>
     </section>
   </main>
-  <footer class="wrap">
-    <a class="brand" href="#haut"><img src="assets/app-icon.svg" width="48" height="48" alt="">student-mcp</a>
-    <nav aria-label="Liens de bas de page"><a href="#ecoles">Ton école</a><a href="#questions">FAQ</a><a href="#haut">Haut de page ↑</a></nav>
-  </footer>
 </body>
 </html>

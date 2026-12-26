@@ -1,0 +1,30 @@
+/* Version du 24 décembre : jaune vif, turquoise et guides sur bleu nuit. */
+:root {
+  --blue: #154cc9;
+  --deep-blue: #103a9d;
+  --banner: #ffda43;
+  --demo: #40dfcd;
+  --tour: #bdf8ec;
+  --guides: var(--ink);
+  --faq: #ffc8df;
+  --apricot: var(--banner);
+  --mint: var(--demo);
+  --rose: var(--faq);
+  --sky: #a7d9ff;
+  --fuchsia: #ae075e;
+  --panel: #243e70;
+}
+
+.school-link, .catalog h2, .questions h2, .answers details[open] summary { color: var(--fuchsia); }
+.school-link:hover { color: var(--blue); }
+.question { background: var(--ink); }
+.assistants { color: var(--paper); --focus: var(--paper); }
+.assistants h2 { color: var(--banner); }
+.mode-picker, .guide-links a, .chapters button { background: var(--panel); color: var(--paper); }
+.mode-picker input:not(:checked):hover + span { background: rgb(255 255 255 / 20%); }
+.guide-links a:hover, .chapters button:hover { background: var(--subtle); }
+.mode-picker input:checked + span, .chapters button[aria-current] { background: var(--demo); color: var(--ink); }
+.mode-picker input:checked + span { --focus: var(--ink); }
+.guide-links a[aria-current] { background: var(--paper); color: var(--ink); }
+.mode-copy .sample-note, .mode-copy .sample-note a, .guide figcaption { color: var(--control); }
+.guide figcaption span { color: var(--paper); }

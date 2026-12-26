@@ -36,6 +36,11 @@ try{
   if(path.startsWith('/assets/')){
    const file=path.split('/').at(-1),name=file.replace(/\.png$/,'');
    if(assetNames[name])return route.fulfill({contentType:'image/png',body:readFileSync(new URL(`../src/resources/assets/${assetNames[name]}.png`,import.meta.url))});
+   if(['livres.webp','crayon.webp'].includes(file))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/'+file,import.meta.url))});
+   if(path.startsWith('/assets/tuto/')){
+    const face=file.replace('.webp','-256.webp');
+    return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/tuto/'+face,import.meta.url))});
+   }
     if(/^guide-(chatgpt|claude|grok|gemini)-(menu|form|chat)\.(mp4|png)$/.test(file))return route.fulfill({contentType:file.endsWith('.mp4')?'video/mp4':'image/png',body:readFileSync(new URL('../src/resources/assets/guides/'+file,import.meta.url))});
   }
    if(['/assistant/others','/assistant/grok','/assistant/chatgpt'].includes(path))throw Error('Web-only guides must not call a local setup endpoint');
@@ -54,6 +59,20 @@ try{
  const home=()=>page.getByRole('button',{name:'Retour aux services',exact:true}).click();
  await page.goto('http://student.test/#fixture-only');
  await page.locator('.assistant-entry').waitFor();
+ assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'3','A ready account and link end the guided path');
+ assert.match(await page.locator('.home-coach').innerText(),/Étape 3 sur 3/);
+ assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-clin-doeil/);
+ assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Actif','En pause','Connecter','Connecter']);
+ assert.equal(await page.locator('.tile .dot,.tile .status-dot').count(),0);
+ for(const theme of ['light','dark']){
+  if(theme==='dark'){await page.locator('#settings-button').click();await page.locator('#theme-toggle').click();await page.keyboard.press('Escape')}
+  await page.locator('.tile').evaluateAll(tiles=>Promise.all(tiles.flatMap(tile=>tile.getAnimations().map(anim=>anim.finished))));
+  const [active,paused,free]=await page.locator('.tile').evaluateAll(tiles=>tiles.map(tile=>getComputedStyle(tile).backgroundColor));
+  assert.equal(new Set([active,paused,free]).size,3);
+  const [r,g,b]=active.match(/\d+/g).map(Number);
+  assert.ok(g>r&&g>b,'An active service has a green fill in both themes');
+ }
+ await page.locator('#settings-button').click();await page.locator('#theme-toggle').click();await page.keyboard.press('Escape');
  assert.equal(await page.locator('.ai').count(),0,'Assistant choices must not be on the home screen');
  for(const size of [1440,768,390,320]){
   await page.setViewportSize({width:size,height:1000});
@@ -150,7 +169,8 @@ try{
      assert.ok(await page.evaluate(()=>{
       const back=document.querySelector('.page-nav .back').getBoundingClientRect();
       const badge=document.querySelector('#update-label').getBoundingClientRect();
-      return !badge.width || back.top>=badge.bottom+4 || back.left>=badge.right+4;
+      const overlaps=!(back.right<=badge.left||back.left>=badge.right||back.bottom<=badge.top||back.top>=badge.bottom);
+      return !badge.width || !overlaps;
      }),'Version badge must not overlap the back button');
     await noOverflow();
       assert.ok(await page.locator('.assistant-switcher').evaluate(track=>[...track.querySelectorAll('button')].every(button=>{const a=track.getBoundingClientRect(),b=button.getBoundingClientRect();return b.left>=a.left&&b.right<=a.right})),'Assistant buttons must fit inside their control');
@@ -228,9 +248,11 @@ try{
   await page.locator('[data-guide-next]').click();
   await page.evaluate(()=>refresh());
   assert.equal(await page.locator('.video-steps span').innerText(),'3 / 3','Polling must preserve the active step');
+ await page.locator('#settings-button').click();
  await page.locator('#language-button').click();
  await page.getByRole('button',{name:'Español'}).click();
     await page.waitForFunction(()=>document.querySelector('.setup-stage h2')?.textContent==='Haz tu primera pregunta');
+ await page.locator('#settings-button').click();
  await page.locator('#language-button').click();
  await page.getByRole('button',{name:'English'}).click();
     await page.waitForFunction(()=>document.querySelector('.setup-stage h2')?.textContent==='Ask your first question');
@@ -252,6 +274,29 @@ try{
   await page.locator('[data-lightbox-close]').click();
   assert.ok(await page.locator('.guide-shot-link').evaluate(el=>el===document.activeElement),'Closing the video restores focus');
  await snapshot('reduced-motion');
+ await page.getByRole('button',{name:'Back to services',exact:true}).click();
+ await page.setViewportSize({width:320,height:660});
+ await page.locator('.copy-home').click();
+ assert.equal(await page.locator('.coach-face img').evaluate(img=>getComputedStyle(img).animationName),'none');
+ const button=await page.locator('.assistant-entry').boundingBox(),version=await page.locator('#update-label').boundingBox();
+ assert.ok(button.y+button.height<=version.y,`The version badge clears the assistant button on short phones: ${JSON.stringify({button,version})}`);
+ await page.locator('#settings-button').click();
+ await page.locator('#language-button').click();
+ assert.equal(await page.locator('#language-back').isVisible(),true,'Mobile language submenu offers a way back');
+ const menuBox=await page.locator('#settings-menu').boundingBox();
+ assert.ok(menuBox.x>=0&&menuBox.x+menuBox.width<=320&&menuBox.y+menuBox.height<=660,'Mobile submenu stays within the viewport');
+ await page.getByRole('button',{name:'Español'}).click();
+ assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Activo','En pausa','Conectar','Conectar']);
+ await page.locator('#settings-button').click();
+ await page.getByRole('button',{name:'Visita con Milo'}).click();
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await page.locator('#tuto-title').innerText(),'Tu servicio activo');
+ assert.equal(await page.locator('#tuto-face').evaluate(img=>img.getAnimations().length),0);
+ await page.keyboard.press('ArrowRight');
+ assert.match(await page.locator('#tuto-text').innerText(),/asistente de confianza/);
+ assert.ok(!(await page.locator('#tuto-dialog').innerText()).includes(fixture.link));
+ await page.keyboard.press('Escape');
+ await noOverflow();
  assert.deepEqual(errors,[]);
     console.log('Assistant guides passed: separate web/local views, minimal web guides, lightbox, 320/390/768/1440px, FR/ES/EN, clipboard, polling, keyboard and opt-in automatic local setup.');
 }finally{await browser.close()}

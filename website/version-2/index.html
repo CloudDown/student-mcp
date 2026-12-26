@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff0bc">
+  <meta name="robots" content="noindex">
+  <title>V2 · student-mcp — Parle à tes cours avec ton assistant IA</title>
+  <meta name="description" content="Relie Moodle, Omnivox, Brightspace ou Canvas à ton assistant IA. Découvre student-mcp et installe l’application sur Windows, macOS ou Linux.">
+  <link rel="icon" href="../assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../site.css?v=20261226-2">
+  <link rel="stylesheet" id="palette" href="palette.css">
+  <script defer src="../assets/schools.js"></script>
+  <script defer src="../site.js?v=20261226-2"></script>
+</head>
+<body id="haut">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header>
+    <nav class="wrap nav" aria-label="Navigation principale">
+      <a class="brand" href="#haut"><img src="../assets/masquotte/milo-clin-doeil.webp" alt="" width="48" height="48">student-mcp</a>
+      <div class="nav-links">
+        <a class="bubble-link" href="#ecoles">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <path fill="var(--paper)" d="M6 11v8q8 6.5 16 0v-8"/>
+            <path fill="var(--apricot)" d="m1.5 10 12.5-6 12.5 6L14 16Z"/>
+            <path d="M2.5 11v8m-1 2 1-2 1 2"/>
+          </svg>
+          Ton école
+        </a>
+        <a class="bubble-link" href="#parcours">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <path fill="var(--paper)" d="M2 5q6-1.5 12 2 6-3.5 12-2v16q-6-1.5-12 2-6-3.5-12-2Z"/>
+            <path fill="var(--mint)" d="M14 7q6-3.5 12-2v16q-6-1.5-12 2Z"/>
+            <path d="M6 10q2 0 4 1m-4 3q2 0 4 1"/>
+          </svg>
+          Le guide
+        </a>
+        <a class="bubble-link" href="#assistants">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <path d="M14 8V4M2 14v4m24-4v4"/>
+            <circle cx="14" cy="3.5" r="1.5"/>
+            <rect fill="var(--sky)" x="4" y="8" width="20" height="16" rx="6"/>
+            <path d="M10 14v1.5m2 3.5q2 2 4 0"/>
+            <path class="eye" d="M18 14v1.5"/>
+          </svg>
+          Assistants
+        </a>
+        <a class="bubble-link" href="#questions">
+          <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
+            <circle fill="var(--rose)" cx="14" cy="14" r="11"/>
+            <path d="M10.5 11a3.6 3.6 0 1 1 5 3.2Q14 15 14 16.5m0 3.5v.1"/>
+          </svg>
+          FAQ
+        </a>
+      </div>
+    </nav>
+    <div class="hero-title wrap">
+      <img src="../assets/livres.webp" width="424" height="336" alt="">
+      <h1 id="titre">Parle à<br> tes cours.</h1>
+      <img src="../assets/crayon.webp" width="369" height="424" alt="">
+    </div>
+  </header>
+  <main id="contenu">
+    <section class="hero wrap" aria-labelledby="titre">
+      <div class="hero-actions">
+        <a class="primary" id="hero-action" href="#installer">
+          <span>Télécharger l’app</span>
+          <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        </a>
+        <a class="install-link" href="#installer" hidden>Autres versions et guide d’installation <span aria-hidden="true">›</span></a>
+      </div>
+      <div class="stage">
+        <div class="intro">
+          <p class="lead"><strong>Relie ton portail étudiant à ton assistant IA.</strong> Demande-lui de résumer les consignes d’un travail ou de retrouver sa date de remise.</p>
+          <a class="school-link" href="#ecoles">Trouver mon école <span aria-hidden="true">›</span></a>
+        </div>
+        <div class="demo" data-ui role="group" aria-label="Exemple de conversation sur un cours fictif de biologie">
+          <div class="graduate" aria-hidden="true">
+            <img src="../assets/diplome.webp" width="620" height="611" fetchpriority="high" alt="">
+            <img class="prop" src="../assets/reveil.webp" alt="">
+          </div>
+          <p class="question"><span class="sr-only">Étudiant&nbsp;: </span>Je dois rendre quoi pour le labo d’osmose, et c’est pour quand&nbsp;?</p>
+          <div class="answer">
+            <p><span class="sr-only">Milo&nbsp;: </span>Ton compte rendu est à déposer <strong>vendredi avant 17&nbsp;h sur Moodle</strong>.</p>
+            <p>Inclus un tableau de résultats et un court paragraphe pour expliquer les écarts observés.</p>
+          </div>
+        </div>
+      </div>
+      <div class="bridge">
+        <nav aria-label="Exemples par plateforme">
+          <a href="#portal-moodle"><img src="../assets/moodle-icon.png" alt="" width="30" height="30">Moodle</a>
+          <a href="#portal-omnivox"><img src="../assets/omnivox-icon.png" alt="" width="30" height="30">Omnivox</a>
+          <a href="#portal-brightspace"><img src="../assets/brightspace-icon.png" alt="" width="30" height="30">Brightspace</a>
+          <a href="#portal-canvas"><img src="../assets/canvas-icon.png" alt="" width="30" height="30">Canvas</a>
+        </nav>
+        <svg aria-hidden="true" width="50" height="32" viewBox="0 0 50 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M4 10h42l-7-7M46 22H4l7 7"/></svg>
+        <nav aria-label="Guides par assistant">
+          <a href="#assistants" data-guide="chatgpt"><img src="../assets/chatgpt-icon.png" alt="" width="32" height="32">ChatGPT</a>
+          <a href="#assistants" data-guide="claude"><img src="../assets/claude-icon.png" alt="" width="32" height="32">Claude</a>
+          <a href="#assistants" data-guide="gemini"><img src="../assets/gemini-icon.png" alt="" width="32" height="32">Gemini</a>
+          <a href="#assistants" data-guide="grok"><img src="../assets/grok-icon.png" alt="" width="32" height="32">Grok</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="catalog" id="ecoles" aria-labelledby="ecoles-titre">
+      <div class="wrap">
+        <div class="catalog-intro">
+          <div>
+            <h2 id="ecoles-titre">Et à ton école&nbsp;?</h2>
+            <p class="lead">Ton portail a peut-être un autre nom. À l’Université de Montréal, par exemple, StudiUM utilise Moodle.</p>
+          </div>
+          <div class="finder" id="finder" hidden>
+            <label class="sr-only" for="school-search">Trouve ton établissement</label>
+            <div class="search-field">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+              <input id="school-search" type="search" placeholder="Cherche ton école ou son sigle" autocomplete="off" maxlength="120" aria-describedby="search-status" aria-controls="school-results">
+            </div>
+            <p id="search-status" class="sample-note" role="status"></p>
+            <ul id="school-results" aria-label="Établissements correspondants"></ul>
+          </div>
+        </div>
+        <fieldset class="portals">
+          <legend class="sr-only">Choisir un exemple par plateforme</legend>
+          <label id="portal-moodle"><input type="radio" name="portal" value="moodle" checked aria-controls="grades"><span><img src="../assets/moodle-icon.png" width="36" height="36" alt="">Moodle</span></label>
+          <label id="portal-omnivox"><input type="radio" name="portal" value="omnivox" aria-controls="change"><span><img src="../assets/omnivox-icon.png" width="36" height="36" alt="">Omnivox</span></label>
+          <label id="portal-brightspace"><input type="radio" name="portal" value="brightspace" aria-controls="feedback"><span><img src="../assets/brightspace-icon.png" width="36" height="36" alt="">Brightspace</span></label>
+          <label id="portal-canvas"><input type="radio" name="portal" value="canvas" aria-controls="rubric"><span><img src="../assets/canvas-icon.png" width="36" height="36" alt="">Canvas</span></label>
+          <div class="scenario" id="grades">
+            <div>
+              <p class="prompt">Quelle note à l’examen pour finir à <span id="target-mark">75&nbsp;%</span>&nbsp;?</p>
+              <p>Ton assistant peut faire le calcul à partir de tes notes et de la pondération publiée dans Moodle.</p>
+            </div>
+            <div class="reply" data-ui>
+              <img src="../assets/livres.webp" loading="lazy" alt="">
+              <output id="grade-answer" for="target" aria-atomic="true"><strong>70&nbsp;%</strong> à l’examen final.</output>
+              <p>Tu as déjà 47 points sur 60. L’examen vaut les 40 points restants.</p>
+              <label class="target" hidden>Ta note cible
+                <input type="range" id="target" min="50" max="100" value="75">
+                <span aria-hidden="true">75&nbsp;%</span>
+              </label>
+            </div>
+          </div>
+          <div class="scenario" id="change">
+            <div>
+              <p class="prompt">Ma prof a changé de local pour jeudi&nbsp;?</p>
+              <p>Ton assistant peut comparer ton horaire au dernier message reçu dans MIO. Il peut aussi retrouver tes travaux dans Léa.</p>
+            </div>
+            <div class="reply">
+              <img src="../assets/reveil.webp" loading="lazy" alt="">
+              <p><strong>B‑204</strong> jeudi à 17&nbsp;h.</p>
+              <p>Ton horaire indique encore le B‑110, mais ta prof de philo confirme le changement dans MIO.</p>
+              <details><summary>Lire le MIO</summary><p>«&nbsp;Bonjour, le B‑110 sera occupé jeudi. On se retrouve au B‑204 à 17&nbsp;h comme prévu.&nbsp;»</p></details>
+            </div>
+          </div>
+          <div class="scenario" id="feedback">
+            <div>
+              <p class="prompt">Que dois-je revoir dans mon texte&nbsp;?</p>
+              <p>Retrouve les commentaires publiés avec tes notes sur Brightspace, une annonce ou la date d’un questionnaire.</p>
+            </div>
+            <div class="reply">
+              <img src="../assets/crayon.webp" loading="lazy" alt="">
+              <p><strong>Les citations</strong> de ta dissertation.</p>
+              <p>Ajoute le numéro de page après chaque extrait du roman.</p>
+              <details><summary>Lire le commentaire</summary><p>«&nbsp;Tes extraits sont bien choisis. Pense à préciser la page pour qu’on puisse les retrouver dans le roman.&nbsp;»</p></details>
+            </div>
+          </div>
+          <div class="scenario" id="rubric">
+            <div>
+              <p class="prompt">Quel critère vaut le plus à l’oral&nbsp;?</p>
+              <p>Ton assistant peut consulter la grille d’évaluation, les consignes et les commentaires sur ta remise. Canvas fonctionne en lecture seule.</p>
+            </div>
+            <div class="reply">
+              <img src="../assets/fiole.webp" loading="lazy" alt="">
+              <p><strong>12 sur 20</strong> pour l’analyse.</p>
+              <p>Consacre l’essentiel de ton exposé de biologie à expliquer tes résultats.</p>
+              <details><summary>Voir la grille d’évaluation</summary><dl>
+                <div><dt>Analyse des résultats</dt><dd>12 points</dd></div>
+                <div><dt>Présentation du protocole</dt><dd>5 points</dd></div>
+                <div><dt>Supports visuels</dt><dd>3 points</dd></div>
+              </dl></details>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="tour" id="parcours" aria-labelledby="parcours-titre">
+      <div class="wrap">
+        <div class="tour-intro">
+          <h2 id="parcours-titre">Comment ça marche&nbsp;?</h2>
+          <p class="lead">Installe student-mcp sur ton ordinateur. Les réglages s’ouvrent dans ton navigateur, et tu gardes ton assistant habituel.</p>
+        </div>
+        <fieldset class="steps">
+          <legend class="sr-only">Explorer les étapes de configuration</legend>
+          <div class="step">
+            <label><input type="radio" name="step" checked><span>Trouve ton école</span></label>
+            <p>Recherche ton établissement ou choisis ta plateforme pour entrer directement son adresse.</p>
+            <figure><img loading="lazy" src="../assets/accueil.webp" width="904" height="504" alt="Accueil de student-mcp : les quatre portails et la recherche d’établissement."></figure>
+          </div>
+          <div class="step">
+            <label><input type="radio" name="step"><span>Connecte-toi</span></label>
+            <p>Identifie-toi sur le site de ton école, avec ta vérification habituelle. Ton mot de passe scolaire reste hors du chat.</p>
+            <figure><img loading="lazy" src="../assets/connexion.webp" width="600" height="290" alt="Connexion à StudiUM avec le bouton Se connecter avec le navigateur."></figure>
+          </div>
+          <div class="step">
+            <label><input type="radio" name="step"><span>Choisis tes comptes</span></label>
+            <p>Nomme chaque compte et active ceux que ton assistant peut consulter. Tu peux couper l’accès à l’un sans déconnecter les autres.</p>
+            <figure><img loading="lazy" src="../assets/comptes.webp" width="600" height="290" alt="Accès au compte Moodle de Léa activé par un interrupteur."></figure>
+          </div>
+          <div class="step">
+            <label><input type="radio" name="step"><span>Ajoute ton assistant</span></label>
+            <p>Ouvre «&nbsp;Configurer un assistant&nbsp;» et suis le guide. Dans ton chat, demande ensuite&nbsp;: «&nbsp;Qu’est-ce que j’ai à remettre cette semaine&nbsp;?&nbsp;»</p>
+            <figure><img loading="lazy" src="../assets/assistant.webp" width="484" height="234" alt="Claude Desktop est configuré parmi les assistants détectés sur l’ordinateur."></figure>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="assistants" id="assistants" aria-labelledby="assistants-titre">
+      <div class="wrap mode-card">
+        <h2 id="assistants-titre">Garde ton assistant.</h2>
+        <fieldset class="mode-picker segmented">
+          <legend class="sr-only">Où utilises-tu ton assistant&nbsp;?</legend>
+          <label><input type="radio" name="mode" value="web" checked><span>Sur le web</span></label>
+          <label><input type="radio" name="mode" value="desktop"><span>Sur ton ordi</span></label>
+        </fieldset>
+        <article class="mode" id="mode-web">
+          <div class="mode-copy">
+            <h3>Un lien pour tous tes comptes.</h3>
+            <p>Colle le lien public de l’app dans les <strong>réglages du connecteur</strong> de ton assistant. Garde ce lien secret et ton ordinateur éveillé.</p>
+            <nav class="guide-links" aria-label="Choisir un guide vidéo">
+              <a href="../assets/guide-chatgpt.mp4" id="guide-chatgpt" aria-current="true" data-form="5.8" data-chat="20.9" data-setup="Nomme le serveur « student-mcp », colle ton lien dans « Server URL » et choisis « No authentication »."><img src="../assets/chatgpt-icon.png" alt="" width="24" height="24">ChatGPT</a>
+              <a href="../assets/guide-claude.mp4" id="guide-claude" data-form="10" data-chat="32.5" data-path="Dans Personnalisation, ouvre « Connecteurs », puis « + Ajouter » et « Ajouter un connecteur personnalisé »." data-setup="Nomme le connecteur « student-mcp », colle ton lien dans « URL du serveur MCP » et choisis « Continuer »."><img src="../assets/claude-icon.png" alt="" width="24" height="24">Claude</a>
+              <a href="../assets/guide-gemini.mp4" id="guide-gemini" data-form="3.7" data-chat="12.5" data-path="Dans « Connectors », choisis « + Custom ». La disponibilité dépend du compte, de la région et de la langue." data-setup="Colle ton lien dans « MCP server URL ». Choisis « Next », puis vérifie les accès demandés."><img src="../assets/gemini-icon.png" alt="" width="24" height="24">Gemini</a>
+              <a href="../assets/guide-grok.mp4" id="guide-grok" data-form="11.5" data-chat="20.2" data-path="Ouvre « + », « Connectors », puis « Manage connectors ». Dans « Custom », choisis « Add a custom connector »." data-setup="Nomme le serveur « student-mcp », colle ton lien dans « Server URL » et choisis « Add MCP »."><img src="../assets/grok-icon.png" alt="" width="24" height="24">Grok</a>
+            </nav>
+            <p class="sample-note">Ton compte doit permettre les connecteurs personnalisés. <a href="#questions">Qui a accès à mes cours&nbsp;?</a></p>
+          </div>
+          <figure class="guide">
+            <video controls playsinline preload="none" width="1920" height="1080" poster="../assets/guide-chatgpt.webp" src="../assets/guide-chatgpt.mp4" aria-labelledby="guide-name" aria-describedby="guide-path"></video>
+            <div class="chapters" role="group" aria-label="Chapitres du guide vidéo" hidden>
+              <button type="button" aria-current="step">Réglages</button>
+              <button type="button">Connexion</button>
+              <button type="button">Question</button>
+            </div>
+            <figcaption aria-live="polite" aria-atomic="true">
+              <strong id="guide-name">Guide vidéo de ChatGPT</strong><br>
+              <span id="guide-path">Dans Plugins, ouvre «&nbsp;Add&nbsp;», puis «&nbsp;Add custom MCP server&nbsp;».</span>
+            </figcaption>
+          </figure>
+        </article>
+        <article class="mode" id="mode-desktop">
+          <div class="mode-copy">
+            <h3>Aucun lien public à copier.</h3>
+            <p>Dans «&nbsp;Configurer un assistant&nbsp;», choisis <strong>«&nbsp;Sur cet ordinateur&nbsp;»</strong>. Sélectionne l’application détectée et confirme la configuration.</p>
+            <ul class="client-list" aria-label="Exemples d’assistants sur ordinateur"><li><img src="../assets/claude-icon.png" alt="" width="22" height="22">Claude Desktop</li><li><img src="../assets/local-cursor.png" alt="" width="22" height="22">Cursor</li><li><img src="../assets/local-opencode.png" alt="" width="22" height="22">OpenCode</li><li><img src="../assets/gemini-icon.png" alt="" width="22" height="22">Gemini CLI</li></ul>
+          </div>
+          <figure class="guide"><img src="../assets/assistants-locaux.webp" loading="lazy" width="1040" height="470" alt="Écran Sur cet ordinateur : Claude Desktop est configuré et quatre autres assistants sont détectés."><figcaption>La liste se construit à partir des apps détectées sur ton ordinateur.</figcaption></figure>
+        </article>
+      </div>
+    </section>
+
+    <section class="questions" id="questions" aria-labelledby="questions-titre">
+      <div class="wrap qa-grid">
+        <h2 id="questions-titre">Tes questions.</h2>
+        <div class="answers">
+          <details name="faq" open><summary>Qui peut accéder à mes cours&nbsp;?</summary><p>Ton mot de passe scolaire n’est pas enregistré. Ton assistant reçoit les informations qu’il demande aux comptes activés.</p><p>Sur le web, toute personne qui possède ton lien peut utiliser les outils activés. Le relais srv.us peut lire les échanges. Garde le lien dans les réglages du connecteur, jamais dans le chat.</p></details>
+          <details name="faq"><summary>Dois-je garder l’onglet ouvert&nbsp;?</summary><p>Tu peux fermer l’onglet de réglages. student-mcp reste dans la barre des menus ou la zone de notification. Pour les connexions web, garde ton ordinateur allumé, éveillé et en ligne. Tu peux activer «&nbsp;Lancer au démarrage&nbsp;» dans l’app.</p></details>
+          <details name="faq"><summary>Mon assistant peut-il lire un PDF&nbsp;?</summary><p>Tu peux lui demander le fichier original ou l’étude de pages précises. L’app peut transmettre le texte et l’image de chaque page demandée, figures comprises. Télécharger le document ne veut pas dire que l’assistant l’a lu en entier.</p></details>
+          <details name="faq"><summary>Peut-il modifier mon portail&nbsp;?</summary><p>Canvas est en lecture seule. D’autres plateformes permettent aussi des actions, comme envoyer un MIO sur Omnivox ou déposer un devoir sur Brightspace. La demande de confirmation dépend des réglages de ton assistant.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="install" id="installer" aria-labelledby="installer-titre">
+      <div class="wrap install-grid">
+      <div class="install-heading">
+        <img src="../assets/clin-doeil.webp" loading="lazy" width="480" height="449" alt="">
+        <h2 id="installer-titre">Télécharger<br> student-mcp</h2>
+        <p class="lead">Installe l’app, connecte ton école et pose ta première question.</p>
+        <button type="button" id="share-install" hidden>Partager le lien d’installation</button>
+        <p id="share-status" role="status"></p>
+      </div>
+      <div class="choices">
+        <fieldset class="os-picker segmented">
+          <legend class="sr-only">Système d’exploitation</legend>
+          <label><input type="radio" name="os" value="windows" checked><span>Windows</span></label>
+          <label><input type="radio" name="os" value="macos"><span>macOS</span></label>
+          <label><input type="radio" name="os" value="linux"><span>Linux</span></label>
+        </fieldset>
+        <section class="package" id="windows" aria-labelledby="win-title">
+          <h3 id="win-title">Installer sur Windows</h3>
+          <p>Ouvre le fichier <strong>.exe</strong> et laisse «&nbsp;Open student-mcp&nbsp;» coché pour lancer l’app.</p>
+          <a class="primary" href="https://github.com/CloudDown/student-mcp/releases/latest/download/student-mcp-setup.exe">Télécharger pour Windows</a>
+          <details class="install-help"><summary>Windows affiche un avertissement&nbsp;?</summary><p>L’installateur n’est pas signé. Windows peut afficher un avertissement à son ouverture. Ne désactive pas les protections du système.</p></details>
+        </section>
+        <section class="package" id="macos" aria-labelledby="mac-title">
+          <h3 id="mac-title">Installer sur Mac</h3>
+          <p>Ouvre le fichier <strong>.dmg</strong>, lance «&nbsp;Install student-mcp&nbsp;», puis choisis «&nbsp;Install and open&nbsp;».</p>
+          <a class="primary" href="https://github.com/CloudDown/student-mcp/releases/latest/download/student-mcp.dmg">Télécharger pour macOS</a>
+          <details class="install-help"><summary>macOS bloque l’ouverture&nbsp;?</summary><p>L’installateur n’est pas signé. Si le développeur n’est pas identifié, tu peux autoriser l’app dans Réglages Système → Confidentialité et sécurité après la première tentative. Si macOS la signale comme endommagée ou malveillante, arrête l’installation.</p></details>
+        </section>
+        <section class="package" id="linux" aria-labelledby="linux-title">
+          <h3 id="linux-title">Installer sous Linux</h3>
+          <p>Colle cette commande dans ton terminal. Le script sélectionne la version x64 ou ARM64 et vérifie le téléchargement.</p>
+          <pre><code id="command">curl -fsSL https://raw.githubusercontent.com/CloudDown/student-mcp/main/tools/packaging/install.sh | bash</code></pre>
+          <button id="copy" type="button" hidden>Copier la commande</button>
+          <span id="copy-status" role="status"></span>
+        </section>
+      </div>
+      <a class="bubble-link back-top" href="#haut" aria-label="Retour en haut de page" title="Retour en haut de page">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+      </a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

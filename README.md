@@ -1,6 +1,6 @@
 <h1 align="center">student-mcp</h1>
 <p align="center">
-  <img src="src/resources/assets/app-icon.png" width="72" alt="student-mcp tray icon">
+  <img src="src/resources/assets/app-icon.png" width="72" alt="student-mcp app icon">
 </p>
 <p align="center">Ask your AI about your courses, deadlines, grades and files — without typing your school password into the chat.</p>
 

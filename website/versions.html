@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Comparer les versions de student-mcp</title>
+  <link rel="icon" href="assets/favicon-64.png" type="image/png">
+  <style>
+    :root { height: 100%; font: 100%/1.3 system-ui, sans-serif; color: #10244e; background: white; }
+    body { margin: 0; height: 100%; height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+    header, nav, a { display: flex; align-items: center; justify-content: center; }
+    header { padding: .5rem 2vw; justify-content: space-between; gap: .5rem; }
+    h1 { margin: 0; font-size: 1.1rem; letter-spacing: -.025em; }
+    nav { gap: .3rem; }
+    a { gap: .45rem; color: inherit; text-decoration: none; font-weight: 600; min-height: 2.75rem; padding: 0 1rem; border-radius: 2rem; }
+    a:hover { background: #edf2fa; }
+    a:focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
+    a[aria-current] { color: white; background: #10244e; }
+    nav a::before {
+      content: ""; width: .9rem; height: 1.45rem; border-radius: 2rem;
+      background: var(--banner); border-right: .9rem solid var(--demo);
+    }
+    #open { color: #004eaa; min-width: 2.75rem; }
+    iframe { display: block; width: 100%; height: 100%; min-height: 0; border: 0; }
+    @media (max-width: 66rem) {
+      h1 { position: absolute; clip-path: inset(50%); }
+      nav { flex: 1; }
+      a { flex: 1; padding-inline: .5rem; }
+      #open { flex: none; padding: 0; }
+      #open span { display: none; }
+    }
+    @media (max-width: 48rem) {
+      header { gap: .2rem; }
+      nav a { display: grid; grid-template-columns: auto auto; align-content: center; font-size: .875rem; gap: .15rem .25rem; padding: 0; border-radius: .75rem; }
+      nav a::before { grid-column: 1 / -1; justify-self: center; width: .8rem; height: .85rem; border-right-width: .8rem; }
+    }
+    @media (max-width: 36rem) {
+      nav a { grid-template-columns: auto; }
+      nav span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Versions</h1>
+    <nav aria-label="Comparer les versions">
+      <a href="version-1/index.html" data-layout="commun" style="--banner:#ffda43;--demo:#40dfcd" aria-label="V1 Originale">V1 <span>Originale</span></a>
+      <a href="version-2/index.html" data-layout="commun" style="--banner:#fff0bc;--demo:#b9dfff" aria-label="V2 Vanille">V2 <span>Vanille</span></a>
+      <a href="version-3/index.html" data-layout="commun" style="--banner:#d7ecff;--demo:#ffcca5" aria-label="V3 Ciel">V3 <span>Ciel</span></a>
+      <a href="version-4/index.html" data-layout="commun" style="--banner:#ffe3d4;--demo:#0066cc" aria-label="V4 Pêche">V4 <span>Pêche</span></a>
+      <a href="version-5/index.html" data-layout="commun" style="--banner:#fff0bc;--demo:#b9dfff" aria-label="V5 Vanille actuelle" aria-current="true">V5 <span>Vanille</span></a>
+    </nav>
+    <a id="open" href="version-5/index.html" aria-label="Ouvrir la version sélectionnée">
+      <span>Ouvrir</span>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg>
+    </a>
+  </header>
+  <iframe src="version-5/index.html" title="Aperçu de student-mcp"></iframe>
+  <script>
+    const preview = document.querySelector('iframe');
+    const openVersion = document.getElementById('open');
+    openVersion.addEventListener('click', () => {
+      openVersion.hash = preview.contentDocument?.location.hash || '';
+    });
+
+    // Les versions actuelles partagent la mise en page; garder le repositionnement pour les futures refontes.
+    function changeLayout(url) {
+      const doc = preview.contentDocument;
+      const { scrollTop, scrollHeight, clientHeight } = doc.scrollingElement;
+      const atEnd = scrollTop + clientHeight >= scrollHeight - 1;
+      const section = [...doc.querySelectorAll('main > section[id]')].findLast(s => s.offsetTop <= scrollTop + 1);
+      const offset = scrollTop - (section?.offsetTop || 0);
+      const hash = doc.location.hash;
+      const choices = [...doc.querySelectorAll('input[type="radio"]:checked')].map(input =>
+        [input.name, [...doc.getElementsByName(input.name)].indexOf(input), input.value]);
+
+      preview.onload = () => {
+        preview.onload = null;
+        const next = preview.contentDocument;
+        if (!next) return;
+        for (const [name, index, value] of choices) {
+          const input = next.getElementsByName(name)[index];
+          if (input?.type === 'radio' && input.value === value && !input.checked) input.click();
+        }
+        if (hash) preview.contentWindow.history.replaceState(null, '', hash);
+        const match = section && next.getElementById(section.id);
+        const top = atEnd ? next.scrollingElement.scrollHeight : match ? match.offsetTop + offset : scrollTop;
+        preview.contentWindow.scrollTo({ top, behavior: 'instant' });
+      };
+      preview.contentWindow.location.replace(url);
+    }
+
+    for (const link of document.querySelectorAll('nav a')) {
+      link.addEventListener('click', event => {
+        const palette = preview.contentDocument?.getElementById('palette');
+        if (!palette || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const current = document.querySelector('nav [aria-current]');
+        if (current === link) return;
+        if (current.dataset.layout === link.dataset.layout && !preview.onload) {
+          // Toutes les versions actuelles partagent la mise en page : seule la palette change.
+          palette.href = new URL('palette.css', link.href).href;
+        } else {
+          changeLayout(link.href);
+        }
+        current.removeAttribute('aria-current');
+        link.setAttribute('aria-current', 'true');
+        openVersion.href = link.href;
+      });
+    }
+  </script>
+</body>
+</html>

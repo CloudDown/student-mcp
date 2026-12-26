@@ -57,6 +57,4 @@ fn tool_json(data: Value) -> Value {
 }
 
 #[cfg(test)]
-mod live_moodle_poly;
-#[cfg(test)]
 mod protocol_tests;

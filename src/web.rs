@@ -463,6 +463,28 @@ fn serve_requests(
                     include_bytes!("resources/assets/local-crush.png"),
                     "image/png",
                 )),
+                "/assets/livres.webp" => {
+                    Some((include_bytes!("resources/assets/livres.webp"), "image/webp"))
+                }
+                "/assets/crayon.webp" => {
+                    Some((include_bytes!("resources/assets/crayon.webp"), "image/webp"))
+                }
+                "/assets/tuto/milo-sourire.webp" => Some((
+                    include_bytes!("resources/assets/tuto/milo-sourire-256.webp"),
+                    "image/webp",
+                )),
+                "/assets/tuto/milo-clin-doeil.webp" => Some((
+                    include_bytes!("resources/assets/tuto/milo-clin-doeil-256.webp"),
+                    "image/webp",
+                )),
+                "/assets/tuto/milo-curieux.webp" => Some((
+                    include_bytes!("resources/assets/tuto/milo-curieux-256.webp"),
+                    "image/webp",
+                )),
+                "/assets/tuto/milo-reflechi.webp" => Some((
+                    include_bytes!("resources/assets/tuto/milo-reflechi-256.webp"),
+                    "image/webp",
+                )),
                 "/assets/local-devin.png" => Some((
                     include_bytes!("resources/assets/local-devin.png"),
                     "image/png",

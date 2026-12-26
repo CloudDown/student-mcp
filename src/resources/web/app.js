@@ -36,7 +36,7 @@ const translations={
  'Preparing the sign-in browser…':['Préparation du navigateur de connexion…','Preparando el navegador de inicio de sesión…'],
   'Opening the sign-in window…':['Ouverture de la fenêtre de connexion…','Abriendo la ventana de inicio de sesión…'],
  'Student MCP':['MCP étudiant','MCP estudiante'],
- 'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'], 'Activate dark mode':['Activer le mode sombre','Activar el modo oscuro'], 'Activate light mode':['Activer le mode clair','Activar el modo claro'],
+ 'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'], 'Preferences':['Préférences','Preferencias'], 'Appearance':['Apparence','Apariencia'], 'Light':['Clair','Claro'], 'Dark':['Sombre','Oscuro'], 'Dark mode':['Mode sombre','Modo oscuro'], 'Back to settings':['Retour aux réglages','Volver a ajustes'], 'Activate dark mode':['Activer le mode sombre','Activar el modo oscuro'], 'Activate light mode':['Activer le mode clair','Activar el modo claro'],
  'Help and feedback':['Aide et retours','Ayuda y comentarios'], 'Help':['Aide','Ayuda'], 'Report a problem':['Signaler un problème','Informar de un problema'],
  'Install update':['Installer la mise à jour','Instalar actualización'],
  'Checking for updates…':['Vérification des mises à jour…','Buscando actualizaciones…'],
@@ -53,8 +53,19 @@ const translations={
  'Loading tools…':['Chargement des outils…','Cargando herramientas…'],
  'Could not load tools.':['Impossible de charger les outils.','No se pudieron cargar las herramientas.'],
  'No tools available.':['Aucun outil disponible.','No hay herramientas disponibles.'],
-  'What’s new':['Quoi de neuf','Novedades'], 'View what’s new':['Voir les nouveautés','Ver las novedades'], 'Upcoming':['À venir','Próximamente'], 'Loading…':['Chargement…','Cargando…'], 'Could not load the latest changes.':['Impossible de charger les nouveautés.','No se pudieron cargar las novedades.'],
- 'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Check connection':['Vérifier la connexion','Comprobar conexión'], 'Account information':['Informations du compte','Información de la cuenta'], 'Connection':['Connexion','Conexión'], 'On':['Activé','Activado'], 'Launch at startup':['Lancer au démarrage','Iniciar al arrancar'],
+ 'Tour with Milo':['Visite avec Milo','Visita con Milo'], 'Guided tour':['Visite guidée','Visita guiada'], 'Next':['Suivant','Siguiente'], 'Done':['Terminé','Listo'],
+ 'What’s new':['Quoi de neuf','Novedades'], 'View what’s new':['Voir les nouveautés','Ver las novedades'], 'Upcoming':['À venir','Próximamente'], 'Loading…':['Chargement…','Cargando…'], 'Could not load the latest changes.':['Impossible de charger les nouveautés.','No se pudieron cargar las novedades.'],
+ 'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Check connection':['Vérifier la connexion','Comprobar conexión'], 'Account information':['Informations du compte','Información de la cuenta'], 'Connection':['Connexion','Conexión'], 'On':['Activé','Activado'], 'Welcome!':['Bienvenue !','¡Bienvenido!'], 'Pick your school':['Choisis ton établissement','Elige tu institución'],
+ 'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
+ 'Your account':['Ton compte','Tu cuenta'],
+ 'Available to assistants':['Disponible pour les assistants','Disponible para los asistentes'],
+ 'Disconnect':['Déconnecter','Desconectar'],
+ 'Choose your assistant':['Choisis ton assistant','Elige tu asistente'],
+ 'Remove setup':['Retirer la configuration','Quitar la configuración'],
+ 'What are tools?':['À quoi servent les outils ?','¿Para qué sirven las herramientas?'],
+ 'Security code':['Code de sécurité','Código de seguridad'],
+ 'Still not received?':['Toujours pas reçu ?','¿Aún no lo has recibido?'],
+ 'Launch at startup':['Lancer au démarrage','Iniciar al arrancar'],
  'Search your school':['Recherche ton établissement','Busca tu institución'], 'No school found':['Aucun établissement trouvé','No se encontró la institución'],
  'Copy':['Copier','Copiar'],
  'Your assistant':['Ton assistant','Tu asistente'],
@@ -163,7 +174,7 @@ Object.assign(translations,{
  'Open settings':['Ouvrir les réglages','Abrir ajustes'],
  'Add the server':['Ajouter le serveur','Añadir el servidor'],
  'Ask a question':['Poser une question','Hacer una pregunta'],
- 'Settings':['Réglages','Ajustes'], 'Connect':['Connexion','Conectar'], 'Try it':['Essai','Probar'],
+ 'Settings':['Réglages','Ajustes'], 'Try it':['Essai','Probar'],
  'Check the app':['Vérifier l’application','Comprobar la aplicación'], 'Set up':['Configurer','Configurar'], 'Restart':['Redémarrer','Reiniciar'],
  'App':['Appli','App'], 'Setup':['Réglages','Ajustes'],
  'This link lets your assistants access the school accounts you have enabled.':['Ce lien permet à tes assistants d’accéder aux comptes scolaires que tu as activés.','Este enlace permite que tus asistentes accedan a las cuentas escolares que has activado.'],
@@ -234,6 +245,31 @@ Object.assign(translations,{
  'Close and restart Gemini CLI.':['Ferme et relance Gemini CLI.','Cierra y reinicia Gemini CLI.'],
  'Run /mcp in Gemini CLI and check that student-mcp appears.':['Saisis /mcp dans Gemini CLI et vérifie que student-mcp apparaît.','Escribe /mcp en Gemini CLI y comprueba que aparezca student-mcp.'],
  'Approve only the tools and actions you recognise.':['N’autorise que les outils et actions que tu reconnais.','Autoriza solo las herramientas y acciones que reconozcas.']
+});
+Object.assign(translations,{
+ 'Step 1 of 3':['Étape 1 sur 3','Paso 1 de 3'],
+ 'Step 2 of 3':['Étape 2 sur 3','Paso 2 de 3'],
+ 'Step 3 of 3':['Étape 3 sur 3','Paso 3 de 3'],
+ 'Paused':['En pause','En pausa'],
+ 'Find your school':['Cherche ton école','Busca tu institución'],
+ 'Choose your assistant':['Choisis ton assistant','Elige tu asistente'],
+ 'Your web link is ready':['Ton lien web est prêt','Tu enlace web está listo'],
+ 'Enter its name or choose a platform below.':['Tape son nom ou choisis ta plateforme ci-dessous.','Escribe su nombre o elige una plataforma abajo.'],
+ 'Open the guide for the web or an app on this computer.':['Ouvre le guide pour le web ou une appli sur cet ordinateur.','Abre la guía para la web o una aplicación de este ordenador.'],
+ 'Copy it into the settings of a trusted assistant.':['Copie-le dans les réglages d’un assistant de confiance.','Cópialo en los ajustes de un asistente de confianza.'],
+ 'Your services are paused':['Tes services sont en pause','Tus servicios están en pausa'],
+ 'Open a service and turn on an account.':['Ouvre un service et réactive un compte.','Abre un servicio y reactiva una cuenta.'],
+ 'Off · Only needed for web assistants':['Désactivé · Utile pour les assistants web','Desactivado · Solo para asistentes web'],
+ 'This account is paused. Turn it on to give your assistant access.':['Ce compte est en pause. Réactive-le pour donner accès à ton assistant.','Esta cuenta está en pausa. Reactívala para dar acceso a tu asistente.'],
+ 'Hide guide':['Masquer le guide','Ocultar la guía'],
+ 'Connected! {service} is ready for your assistant.':['C’est branché ! {service} est prêt pour ton assistant.','¡Conectado! {service} está listo para tu asistente.'],
+ 'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
+ 'A private browser window opens so you can sign in on your school’s site.':['Une fenêtre de navigateur privée s’ouvre pour te connecter sur le site de ton école.','Se abre una ventana privada del navegador para que inicies sesión en el sitio de tu institución.'],
+ 'Other method':['Autre méthode','Otro método'],
+ 'Use this if browser sign-in is not available.':['À essayer si la connexion par navigateur n’est pas disponible.','Prueba esta opción si el inicio de sesión con el navegador no está disponible.'],
+ 'Choose how your assistants can reach student-mcp.':['Choisis comment tes assistants peuvent joindre student-mcp.','Elige cómo pueden conectarse tus asistentes a student-mcp.'],
+ 'For assistants installed on this computer. No public link is needed.':['Pour les assistants installés sur cet ordinateur. Aucun lien public nécessaire.','Para los asistentes instalados en este ordenador. No hace falta un enlace público.'],
+ 'For ChatGPT, Claude, Gemini and other online assistants.':['Pour ChatGPT, Claude, Gemini et les autres assistants en ligne.','Para ChatGPT, Claude, Gemini y los demás asistentes en línea.']
 });
 const toolDescriptions={
  moodle_status:['Vérifie la connexion Moodle et indique le site et le compte associés au jeton.','Comprueba la conexión a Moodle e indica el sitio y la cuenta asociados al token.'],
@@ -392,41 +428,61 @@ function localize(screen){
   if(el.hasAttribute(attr)&&!el.hasAttribute('data-account'))el.setAttribute(attr,t(el.getAttribute(attr)));
  }
 }
+const languageNames={fr:'Français',es:'Español',en:'English'};
 function updateLanguageControl(){
  document.documentElement.lang=language;
  document.title=t('Student MCP');
- $('language-button').setAttribute('aria-label',t('Change language'));
- $('language-menu').setAttribute('aria-label',t('Language'));
- const themeLabel=t(theme==='dark'?'Activate light mode':'Activate dark mode');if($('theme-toggle')){$('theme-toggle').setAttribute('aria-label',themeLabel);$('theme-toggle').title=themeLabel}
- $('help-button').setAttribute('aria-label',t('Help and feedback'));$('help-button').title=t('Help and feedback');
- $('help-menu').setAttribute('aria-label',t('Help and feedback'));
- for(const link of document.querySelectorAll('[data-help-label]'))link.textContent=t(link.dataset.helpLabel);
+ const settingsButton=$('settings-button');settingsButton.setAttribute('aria-label',t('Settings'));settingsButton.title=t('Settings');
+ $('settings-menu').setAttribute('aria-label',t('Settings'));$('settings-heading').textContent=t('Preferences');
+ $('language-button').setAttribute('aria-label',`${t('Language')} · ${languageNames[language]}`);$('language-label').textContent=t('Language');
+ $('language-menu').setAttribute('aria-label',t('Language'));$('language-heading').textContent=t('Language');
+ $('language-value').textContent=languageNames[language];
+ const back=$('language-back');back.setAttribute('aria-label',t('Back to settings'));back.title=t('Back to settings');
+ $('theme-label').textContent=t('Appearance');$('theme-value').textContent=t(theme==='dark'?'Dark':'Light');
+ const themeToggle=$('theme-toggle');themeToggle.setAttribute('aria-label',t('Dark mode'));themeToggle.checked=theme==='dark';
+ for(const label of document.querySelectorAll('[data-tuto-label]'))label.textContent=t('Tour with Milo');
+ $('tuto-dialog').querySelector('[data-tuto-close]').setAttribute('aria-label',t('Close'));
+ $('tuto-prev').setAttribute('aria-label',t('Previous'));
+ for(const label of document.querySelectorAll('[data-help-label]'))label.textContent=t(label.dataset.helpLabel);
  $('lightbox').setAttribute('aria-label',t('Screenshot'));
  $('changelog').setAttribute('aria-label',t('What’s new'));$('changelog-title').textContent=t('What’s new');$('changelog').querySelector('[data-changelog-close]').setAttribute('aria-label',t('Close'));
  $('lightbox').querySelector('[data-lightbox-close]').setAttribute('aria-label',t('Close'));
  for(const button of document.querySelectorAll('[data-language]'))button.setAttribute('aria-pressed',String(button.dataset.language===language));
 }
-function closeHelp(restoreFocus=false){$('help-menu').hidden=true;$('help-button').setAttribute('aria-expanded','false');if(restoreFocus)$('help-button').focus()}
-function closeLanguages(restoreFocus=false){$('language-menu').hidden=true;$('language-button').setAttribute('aria-expanded','false');if(restoreFocus)$('language-button').focus()}
-// The language card spans the startup switch and the language button, so their outer edges line up.
-function sizeLanguageMenu(){const startup=$('app-startup'),button=$('language-button'),menu=$('language-menu');const left=startup?.getBoundingClientRect().left,right=button?.getBoundingClientRect().right;if(left!=null&&right!=null&&right>left)menu.style.width=Math.round(right-left)+'px'}
+function closeLanguageMenu(restoreFocus=false){
+ const menu=$('language-menu');
+ if(menu&&!menu.hidden){menu.hidden=true;$('language-button').setAttribute('aria-expanded','false');$('settings-menu').classList.remove('show-language')}
+ if(restoreFocus)$('language-button')?.focus();
+}
+function openLanguageMenu(){
+ $('language-menu').hidden=false;$('language-button').setAttribute('aria-expanded','true');$('settings-menu').classList.add('show-language');
+ $('language-menu').querySelector('[aria-pressed="true"]')?.focus();
+}
+function closeSettings(restoreFocus=false){
+ closeLanguageMenu();
+ const menu=$('settings-menu');if(menu&&!menu.hidden){menu.hidden=true;menu.classList.remove('show-language');$('settings-button').setAttribute('aria-expanded','false')}
+ if(restoreFocus)$('settings-button')?.focus();
+}
+function openSettings(){
+ $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('language-button').focus();
+}
 function applyTheme(){
  if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
- if($('theme-toggle'))$('theme-toggle').setAttribute('aria-pressed',String(theme==='dark'));
  try{localStorage.setItem('student-mcp.theme',theme)}catch{}
  updateLanguageControl();
 }
 applyTheme();
-window.addEventListener('resize',sizeLanguageMenu);document.fonts?.ready.then(sizeLanguageMenu);
+$('theme-toggle').addEventListener('change',e=>{theme=e.target.checked?'dark':'light';applyTheme()});
 document.addEventListener('click',e=>{
- if(e.target.closest('#theme-toggle')){theme=theme==='dark'?'light':'dark';applyTheme();return}
+ if(e.target.closest('#settings-button')){if($('settings-menu').hidden)openSettings();else closeSettings(true);return}
+ if(e.target.closest('#language-back')){closeLanguageMenu(true);return}
  const choice=e.target.closest('[data-language]');
- if(choice){language=choice.dataset.language;languageVersion++;const selected=language;try{localStorage.setItem('student-mcp.language',language)}catch{}updateLanguageControl();render();closeLanguages(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
- const helpLink=e.target.closest('.help-menu a');if(helpLink){closeHelp();return}
- if(e.target.closest('#help-button')){const open=$('help-menu').hidden;$('help-menu').hidden=!open;$('help-button').setAttribute('aria-expanded',String(open));if(open)$('help-menu').querySelector('a')?.focus();closeLanguages();return}
- if(!e.target.closest('.start-controls'))closeHelp();
- if(e.target.closest('#language-button')){const open=$('language-menu').hidden;$('language-menu').hidden=!open;$('language-button').setAttribute('aria-expanded',String(open));if(open)$('language-menu').querySelector('[aria-pressed="true"]').focus();return}
- if(!e.target.closest('.language-control'))closeLanguages();
+ if(choice){language=choice.dataset.language;languageVersion++;const selected=language;try{localStorage.setItem('student-mcp.language',language)}catch{}updateLanguageControl();render();closeSettings(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
+ if(e.target.closest('#language-button')){if($('language-menu').hidden)openLanguageMenu();else closeLanguageMenu(true);return}
+ const tutoEntry=e.target.closest('[data-tuto-open]');if(tutoEntry){closeSettings();openTuto(tutoEntry);return}
+ const helpLink=e.target.closest('#settings-menu a');if(helpLink){closeSettings();return}
+ if(!e.target.closest('#settings-control')){closeSettings();return}
+ if(!e.target.closest('#language-menu')&&!e.target.closest('#language-button')&&!$('language-menu').hidden)closeLanguageMenu();
 });
 $('lightbox').addEventListener('close',()=>{
  document.body.classList.remove('lightbox-open');
@@ -434,8 +490,12 @@ $('lightbox').addEventListener('close',()=>{
  const video=$('lightbox-video');video.pause();video.hidden=true;video.removeAttribute('src');
  $('lightbox-image').hidden=false;$('lightbox-image').removeAttribute('src');trigger?.focus({preventScroll:true});
 });
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('help-menu').hidden){e.preventDefault();closeHelp(true)}else if(!$('language-menu').hidden){e.preventDefault();closeLanguages(true)}});
-document.addEventListener('focusin',e=>{if(!e.target.closest('.language-control'))closeLanguages();if(!e.target.closest('.start-controls')&&!e.target.closest('#help-menu'))closeHelp()});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(!$('language-menu').hidden){e.preventDefault();closeLanguageMenu(true)}
+ else if(!$('settings-menu').hidden){e.preventDefault();closeSettings(true)}
+});
+document.addEventListener('focusin',e=>{if(!e.target.closest('#settings-control'))closeSettings()});
 updateLanguageControl();
 const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,otherSchool:false,copied:false,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
 const toolCatalogs={};
@@ -472,7 +532,7 @@ function copyLinkButton(target,{label='Copy',disabled=false}={}){
  </button>`;
 }
 const copyFeedbackTimers=new WeakMap();
-function publicGuideLink(label='Your public link'){const ready=state.public&&state.tunnel.startsWith('Ready(')&&/^https:\/\//.test(state.link);return `<div class="setup-link"><div><span class="setup-link-label">${t(label)}</span>${ready?`<code>${esc(state.link)}</code>`:`<span>${t('Enable your public link')}</span>`}</div>${ready?copyLinkButton('assistant',{label:'Copy link'}):`<button class="copy-pill" data-screen="links">${t('Open link settings')}</button>`}</div>${ready?'':`<p class="setup-note">${t('Your public link is not ready. Open link settings and turn on From the web.')}</p>`}`}
+function publicGuideLink(label='Your public link'){const ready=publicLinkReady();return `<div class="setup-link"><div><span class="setup-link-label">${t(label)}</span>${ready?`<code>${esc(state.link)}</code>`:`<span>${t(publicMessage())}</span>`}</div>${ready?copyLinkButton('assistant',{label:'Copy link'}):`<button class="copy-pill" data-screen="links">${t('Open link settings')}</button>`}</div>${state.public?'':`<p class="setup-note">${t('Your public link is not ready. Open link settings and turn on From the web.')}</p>`}`}
 function guideMedia(media,caption){
  const label=esc(t(caption)),reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(media.video){
@@ -499,7 +559,7 @@ function localAppCard(app){
  const selected=localAssistants.selected===app.assistant,mark=app.name.replace(/[^A-Za-z0-9]/g,'').slice(0,2),logo=localLogos[app.assistant];
  const visual=logo?`<img class="local-app-logo" src="${logo}" alt="" width="128" height="128" loading="lazy" decoding="async">`:`<span class="local-app-mark" aria-hidden="true">${esc(mark)}</span>`;
  const statusText=app.configured?t('Configured'):'';
- return `<li class="local-app-item${selected?' is-selected':''}"><button class="local-app-card${app.configured?' is-ready':''}" data-local-assistant="${esc(app.assistant)}" aria-pressed="${selected}" ${!app.detected||state.assistantBusy||localAssistants.scanning?'disabled':''}>${visual}<span class="local-app-copy"><span class="local-app-name">${esc(app.name)}</span></span>${!selected&&statusText?`<span class="local-app-state">${statusText}</span>`:''}</button>${selected?`<button class="local-inline-action ${app.configured?'is-remove':'is-setup'}" ${app.configured?`data-assistant-remove="${esc(app.assistant)}"`:`data-assistant-confirm="${esc(app.assistant)}"`} ${state.assistantBusy?'disabled':''}>${t(app.configured?(state.assistantBusy?'Removing…':'Remove setup'):state.assistantBusy?'Connecting…':'Confirm setup')}</button>`:''}</li>`;
+ return `<li class="local-app-item${selected?' is-selected':''}${app.configured?' is-ready':''}"><button class="local-app-card${app.configured?' is-ready':''}" data-local-assistant="${esc(app.assistant)}" aria-pressed="${selected}" ${!app.detected||state.assistantBusy||localAssistants.scanning?'disabled':''}>${visual}<span class="local-app-copy"><span class="local-app-name">${esc(app.name)}</span></span>${!selected&&statusText?`<span class="local-app-state">${statusText}</span>`:''}</button>${selected?`<button class="local-inline-action ${app.configured?'is-remove':'is-setup'}" ${app.configured?`data-assistant-remove="${esc(app.assistant)}"`:`data-assistant-confirm="${esc(app.assistant)}"`} ${state.assistantBusy?'disabled':''}>${t(app.configured?(state.assistantBusy?'Removing…':'Remove setup'):state.assistantBusy?'Connecting…':'Confirm setup')}</button>`:''}</li>`;
 }
 function localAppsScreen(){
  const items=localAssistants.items||[],found=items.filter(app=>app.detected),missing=items.filter(app=>!app.detected);
@@ -829,7 +889,14 @@ const schools=[
 function schoolKey(text){return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 for(const school of schools)school.k=schoolKey(school.n+' '+school.a);
 function schoolMatches(value){const q=schoolKey(value).trim();if(q.length<2)return[];const scored=[];for(const school of schools){const name=schoolKey(school.n),words=school.k.split(' ');let score=name.startsWith(q)?0:words.includes(q)?1:name.split(' ').some(word=>word.startsWith(q))?2:words.some(word=>word.startsWith(q))?3:school.k.includes(q)?4:9;if(score<9)scored.push([score,school])}scored.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'fr'));return scored.slice(0,6).map(hit=>hit[1])}
-function selectSchool(school){const account=state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));state.schoolIndex=-1;openService(school.s,account?.id||'');if(!account){state.editing=true;state.draft.url=school.u}render()}
+function selectSchool(school){
+ const account=state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));
+ const guided=tour.searching;
+ state.schoolIndex=-1;openService(school.s,account?.id||'');
+ if(!account){state.editing=true;state.draft.url=school.u}
+ render();
+ if(guided)openTuto($('settings-button'));
+}
 function selected(){return state.accounts.find(a=>a.service===state.service&&a.id===state.accountId)}
 function messageLang(text){return t(text)===text?'en':language}
 function notice(){return state.notice?.error?`<div class="notice error" role="alert" lang="${messageLang(state.notice.text)}">${esc(t(state.notice.text))}</div>`:''}
@@ -842,7 +909,7 @@ function icon(name){
   back:'<path d="m12 5-7 7 7 7M5 12h14"/>',
   info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v6M12 7.5v.25"/>',
   refresh:'<path d="M19 8a8 8 0 1 0 1 7M19 3v5h-5"/>',
-  spark:'<path d="M11 3.5l1.6 4.2 4.2 1.6-4.2 1.6L11 15.1l-1.6-4.2L5.2 9.3l4.2-1.6z"/><path d="M17.5 14.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/>',
+  robot:'<path d="M12 7V4M1 12v4m22-4v4"/><circle cx="12" cy="3" r="1.25"/><rect x="3" y="7" width="18" height="14" rx="5"/><path d="M8 12v1.5m2 3q2 1.8 4 0"/><path class="robot-eye" d="M16 12v1.5"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   down:'<path d="M12 5v14m-5.5-5.5L12 19l5.5-5.5"/>',
  };
@@ -850,17 +917,114 @@ function icon(name){
 }
 function normalizeUrl(value,service){const raw=(value||'').trim().replace(/\s+/g,'');if(!raw)return raw;const host=raw.replace(/^https?:\/\//i,'').split('/')[0];if(service==='omnivox')return 'https://'+(/omnivox\.ca$/i.test(host)?host:host.includes('.')?host:host+'.omnivox.ca');return 'https://'+raw.replace(/^https?:\/\//i,'').replace(/\/+$/,'')}
 function findRows(matches){return matches.length?matches.map((school,index)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${schools.indexOf(school)}" tabindex="-1"><img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span></button>`).join(''):`<p class="find-empty">${t('No school found')}</p>`}
-function findField(){const query=state.draft.school||'';const matches=schoolMatches(query);const open=query.trim().length>=2;return `<div class="find">${icon('search')}<input id="school-find" name="school" type="search" role="combobox" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="find-list" aria-autocomplete="list" aria-label="${t('Search your school')}" placeholder="${t('Search your school')}" autocomplete="off" spellcheck="false" value="${esc(query)}"${open&&state.schoolIndex>=0?` aria-activedescendant="find-opt-${state.schoolIndex}"`:''}>${open?`<div class="find-list" id="find-list" role="listbox" aria-label="${t('Search your school')}">${findRows(matches)}</div>`:''}</div>`}
+function findField(){const query=state.draft.school||'';const matches=schoolMatches(query);const open=query.trim().length>=2&&(!tour.searching||matches.length>0);return `<div class="find">${icon('search')}<input id="school-find" name="school" type="search" role="combobox" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="find-list" aria-autocomplete="list" aria-label="${t('Search your school')}" placeholder="${t('Search your school')}" autocomplete="off" spellcheck="false" value="${esc(query)}"${open&&state.schoolIndex>=0?` aria-activedescendant="find-opt-${state.schoolIndex}"`:''}>${open?`<div class="find-list" id="find-list" role="listbox" aria-label="${t('Search your school')}">${findRows(matches)}</div>`:''}</div>`}
 // Mise à jour en place : re-rendre l'écran déplacerait le curseur au début du champ.
-function renderFindList(){const input=$('school-find');if(!input)return;const query=state.draft.school||'';const matches=schoolMatches(query);const find=input.closest('.find');let list=find.querySelector('.find-list');if(query.trim().length<2){list?.remove();input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');return}if(!list){list=document.createElement('div');list.className='find-list';list.id='find-list';list.setAttribute('role','listbox');list.setAttribute('aria-label',t('Search your school'));find.appendChild(list)}list.innerHTML=findRows(matches);input.setAttribute('aria-expanded','true');if(state.schoolIndex>=0)input.setAttribute('aria-activedescendant','find-opt-'+state.schoolIndex);else input.removeAttribute('aria-activedescendant')}
-function mapLines(){return `<svg class="map-lines" aria-hidden="true"><defs><linearGradient id="map-branch-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b7c9dc"/><stop offset="1" stop-color="#7899bd"/></linearGradient></defs><g class="map-paths"></g></svg>`}
-function home(){const tiles=['moodle','omnivox','brightspace','canvas'].map(s=>{const ofService=state.accounts.filter(a=>a.service===s),connected=ofService.length>0,enabled=ofService.some(a=>a.enabled!==false);return `<button class="tile ${connected?'connected':''} ${connected&&!enabled?'service-off':''}" data-open="${s}" aria-label="${names[s]} ${connected?'manage connection':'connect'}"><img src="/assets/${s}.png" alt=""><span>${names[s]}</span>${connected?'<i class="dot"></i>':''}</button>`}).join('');const ready=state.tunnel.startsWith('Ready(');const value=ready?state.link:state.tunnel.startsWith('Starting')?t('Creating your public link…'):state.tunnel.startsWith('Reconnecting')?t('Reconnecting your public link…'):state.tunnel.startsWith('Failed')?t('Unavailable'):state.tunnel==='Stopped'?t('Off'):t('Connect a service to create your link');return `<section class="home"><h1 class="sr-only">${t('Student MCP')}</h1>${findField()}<div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div><div class="link-card"><button class="link-open" data-screen="links" aria-label="${t('Open link settings')}"><span class="link-title">${t('Your public link')}</span><span class="link-value">${esc(value)}</span></button>${copyLinkButton('home',{disabled:!ready})}</div><div class="ais"><button class="assistant-entry" data-assistant-choose>${icon('spark')}<span>${t('Set up an assistant')}</span><span class="assistant-entry-arrow" aria-hidden="true">›</span></button></div></div>${notice()}</section>`}
+function renderFindList(){
+ const input=$('school-find');if(!input)return;
+ const query=input.value.trim(),matches=schoolMatches(query);
+ const find=input.closest('.find');let list=find.querySelector('.find-list');
+ if(query.length<2||(tour.searching&&!matches.length)){
+  list?.remove();input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+ }else{
+  if(!list){list=document.createElement('div');list.className='find-list';list.id='find-list';list.setAttribute('role','listbox');list.setAttribute('aria-label',t('Search your school'));find.appendChild(list)}
+  list.innerHTML=findRows(matches);input.setAttribute('aria-expanded','true');
+  if(state.schoolIndex>=0)input.setAttribute('aria-activedescendant','find-opt-'+state.schoolIndex);
+  else input.removeAttribute('aria-activedescendant');
+ }
+ updateCoachFace();
+ if(tour.searching){
+  const hint=searchHint(query,matches);
+  if($('practice-text').textContent!==hint)$('practice-text').textContent=hint;
+ }
+}
+function searchHint(query=(state.draft.school||'').trim(),matches=schoolMatches(query)){
+ if(query.length<2)return tourText('Type the first few letters of your school’s name below.','Tape les premières lettres du nom de ton école ci-dessous.','Escribe las primeras letras del nombre de tu institución abajo.');
+ return !matches.length
+  ?tourText('No match. Try a shorter name or choose a platform below.','Aucun résultat. Essaie un nom plus court ou choisis une plateforme ci-dessous.','Sin resultados. Prueba con un nombre más corto o elige una plataforma abajo.')
+  :tourText('Pick your school from the results and I’ll guide you through sign-in.','Choisis ton école dans les résultats. Je te guiderai pour la connexion.','Elige tu institución en los resultados y te guiaré para iniciar sesión.');
+}
+function updateCoachFace(){
+ const face=document.querySelector('.coach-face img');
+ if(!face)return;
+ const searching=document.activeElement===$('school-find');
+ const missing=searching&&$('school-find').value.trim().length>=2&&!document.querySelector('.find-row');
+ const expression=searching?(missing?'reflechi':'curieux'):face.dataset.rest;
+ if(face.getAttribute('src')!==tutoFaces[expression])face.src=tutoFaces[expression];
+}
+for(const event of ['focusin','focusout'])document.addEventListener(event,e=>{if(e.target.id==='school-find')updateCoachFace()});
+function mapLines(){return `<svg class="map-lines" aria-hidden="true"><g class="map-paths"></g></svg>`}
+function homeCoach(stage,paused){
+ if(tour.searching)return `<div class="home-coach is-practice">
+  <span class="coach-face"><img src="${tutoFaces.curieux}" data-rest="curieux" alt="" width="112" height="112"></span>
+  <div class="coach-copy">
+   <p class="coach-progress">${t('Tour with Milo')}</p>
+   <h1 class="coach-title">${tourText('Your turn!','À toi de jouer !','¡Tu turno!')}</h1>
+   <p class="coach-text" id="practice-text" role="status">${searchHint()}</p>
+   <button class="icon-button coach-close" data-end-practice aria-label="${t('Close')}">×</button>
+  </div>
+ </div>`;
+ let hidden=false;try{hidden=localStorage.getItem('student-mcp.coach-hidden')===String(stage)}catch{}
+ if(stage>1&&hidden)return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
+ const [face,title,text]=paused?['reflechi','Your services are paused','Open a service and turn on an account.']
+  :stage===1?['sourire','Find your school','Enter its name or choose a platform below.']
+  :stage===2?['curieux','Choose your assistant','Open the guide for the web or an app on this computer.']
+  :['clin-doeil','Your web link is ready','Copy it into the settings of a trusted assistant.'];
+ const close=stage>1?`<button class="icon-button coach-close" type="button" data-coach-dismiss="${stage}" aria-label="${t('Hide guide')}" title="${t('Hide guide')}">×</button>`:'';
+ return `<div class="home-coach" data-step="${stage}">
+  <span class="coach-face"><img src="${tutoFaces[face]}" data-rest="${face}" alt="" width="112" height="112"></span>
+  <div class="coach-copy">
+   <div class="coach-progress">${t(`Step ${stage} of 3`)}<span aria-hidden="true"><i></i><i></i><i></i></span>
+    <button class="coach-tour" data-tuto-open aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M6.5 5 11 8l-4.5 3Z"/></svg>${t('Guided tour')}</button>
+   </div>
+   <h1 class="coach-title">${t(title)}</h1>
+   <p class="coach-text">${t(text)}</p>${close}
+  </div>
+ </div>`;
+}
+function serviceTile(service){
+ const accounts=state.accounts.filter(a=>a.service===service);
+ const enabled=accounts.some(a=>a.enabled!==false);
+ const status=enabled?'Active':accounts.length?'Paused':'Connect';
+ const style=enabled?'connected':accounts.length?'connected service-off':'';
+ return `<button class="tile ${style}" data-open="${service}" aria-label="${names[service]} ${accounts.length?'manage connection':'connect'}" aria-describedby="state-${service}">
+  <img src="/assets/${service}.png" alt=""><span>${names[service]}</span>
+  <span class="tile-status" id="state-${service}">${t(status)}</span>
+ </button>`;
+}
+function publicLinkReady(){return state.public&&state.tunnel.startsWith('Ready(')&&/^https:\/\//.test(state.link)}
+function homeLinkText(ready){
+ if(ready)return state.link;
+ if(!state.accounts.length)return t('Connect a service to create your link');
+ const status=publicMessage();
+ if(status==='Off')return t('Off · Only needed for web assistants');
+ if(status==='Unavailable')return t(status);
+ if(state.tunnel.startsWith('Reconnecting'))return t('Reconnecting your public link…');
+ return t('Creating your public link…');
+}
+function home(){
+ const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
+ const ready=publicLinkReady(),active=state.accounts.some(a=>a.enabled!==false);
+ const stage=active?(ready?3:2):1;
+ return `<section class="home">
+  ${homeCoach(stage,!active&&state.accounts.length>0)}
+  ${findField()}
+  <div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div>
+   <div class="link-card">
+    <button class="link-open" data-screen="links" aria-label="${t('Open link settings')}" aria-describedby="home-link-value">
+     <span class="link-title">${t('Your public link')}</span>
+     <span class="link-value" id="home-link-value">${esc(homeLinkText(ready))}</span>
+    </button>${copyLinkButton('home',{disabled:!ready})}
+   </div>
+   <div class="ais"><button class="assistant-entry" data-assistant-choose>${icon('robot')}<span>${t('Set up an assistant')}</span><span class="assistant-entry-arrow" aria-hidden="true">›</span></button></div>
+  </div>${notice()}
+ </section>`;
+}
 let mindMapFrame=0;
 function scheduleMindMap(){cancelAnimationFrame(mindMapFrame);mindMapFrame=requestAnimationFrame(drawMindMap)}
 function drawMindMap(){
  const root=document.querySelector('.mind-map');if(!root)return;
  const box=root.getBoundingClientRect(),svg=root.querySelector('.map-lines');if(!box.width||!box.height)return;
- svg.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);const gradient=svg.querySelector('#map-branch-gradient');gradient.setAttribute('x2',box.width);gradient.setAttribute('y2',box.height);
+ svg.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
  const point=(element,side)=>{const r=element.getBoundingClientRect();return {x:r.left-box.left+(side==='left'?0:side==='right'?r.width:r.width/2),y:r.top-box.top+(side==='top'?0:side==='bottom'?r.height:r.height/2)}};
  const link=root.querySelector('.link-card'),linkBox=link.getBoundingClientRect(),compact=matchMedia('(max-width:44rem)').matches;
   const connections=[],tiles=[...root.querySelectorAll('.tile')],assistants=[...root.querySelectorAll('.assistant-entry')];
@@ -874,7 +1038,6 @@ function drawMindMap(){
  const paths=[];
    for(const {source,target,axis,assistant,branchStyle} of connections){
   let d;if(axis==='x'){const bend=(target.x-source.x)*.46;d=`M${source.x} ${source.y}C${source.x+bend} ${source.y} ${target.x-bend} ${target.y} ${target.x} ${target.y}`}else{const bend=(target.y-source.y)*.46;d=`M${source.x} ${source.y}C${source.x} ${source.y+bend} ${target.x} ${target.y-bend} ${target.x} ${target.y}`}
-    if(!branchStyle)paths.push(`<path class="map-halo" d="${d}"/>`);
     paths.push(`<path class="map-branch${branchStyle?' '+branchStyle:''}" ${branchStyle==='is-disabled'?'pathLength="100" ':''}${assistant?'data-map-assistant ':''}d="${d}"/>`);
  }
  svg.querySelector('.map-paths').innerHTML=paths.join('');
@@ -882,7 +1045,7 @@ function drawMindMap(){
 const mindMapObserver='ResizeObserver' in window?new ResizeObserver(scheduleMindMap):null;
 window.addEventListener('resize',scheduleMindMap,{passive:true});
 function pageNav(backScreen,backLabel,tools=false){return `<div class="page-nav"><button class="back" data-screen="${backScreen}" aria-label="${t(backLabel)}" title="${t(backLabel)}">${icon('back')}</button>${tools?`<button class="back tools-entry" data-tools aria-label="${t('View tools')}" title="${t('View tools')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v3H4zM11 6.5h9M4 11h3v3H4zM11 12.5h9M4 17h3v3H4zM11 18.5h9"/></svg><span>${t('View tools')}</span></button>`:''}</div>`}
-function header(service){return `<header class="service-head">${pageNav('home','Back to services',true)}<div class="logo-frame"><img src="/assets/${service}.png" alt=""></div><h1>${names[service]}</h1></header>`}
+function header(service,lead=''){return `<header class="service-head" data-service="${service}">${pageNav('home','Back to services',true)}<div class="logo-frame"><img src="/assets/${service}.png" alt=""></div><h1>${names[service]}</h1>${lead}</header>`}
 function accountHost(account){try{return new URL(account.url).host}catch{return account.url||names[state.service]}}
 function accountChoices(){
  const accounts=state.accounts.filter(a=>a.service===state.service);if(!accounts.length)return '';
@@ -901,31 +1064,49 @@ const eyeBtn=secret?`<button type="button" class="icon-button eye" data-eye="${n
 const helpPanel=help&&open?`<div class="help-panel" id="help-${name}" role="note">${help}</div>`:'';
 return `<div class="field"><div class="field-head"><label for="f-${name}">${label}</label>${helpBtn}${eyeBtn}</div>${helpPanel}<input id="f-${name}" class="input" name="${name}" type="${secret&&state.visible[name]?'text':type==='url'?'text':type}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="${autofill||'off'}" ${type==='url'?'inputmode="url"':''} ${name==='code'?'inputmode="numeric" maxlength="6"':name==='profile_name'?'maxlength="80"':''}></div>`}
 function brightspaceReady(v,a){return !!(v.url||a?.url)&&!!(v.token||'').trim()}
-function loginScreenContent(){const a=selected(),s=state.service;if(!state.manualLogin)return `<form id="browser-connect-form">${input('url',s==='omnivox'?'Omnivox address':'Site address',s==='omnivox'?'https://cegepxxx.omnivox.ca':s==='moodle'?'https://studium.umontreal.ca':s==='canvas'?'https://zonecours2.hec.ca':'https://school.brightspace.com','url',a?.url||'')}${notice()}<button class="full-button primary" type="submit" ${state.busy?'disabled':''}>Connect with browser</button>${s==='canvas'?'':`<button class="full-button secondary" type="button" data-action="manual-login">Manual sign-in</button>`}</form>`;let fields='',ready=false;if(s==='moodle'){fields=input('url','Site address','https://studium.umontreal.ca','url',a?.url||'')+input('username','Username','firstname.lastname','text','','username')+input('password','Password','Moodle password','password','','current-password');ready=!!state.draft.username&&!!state.draft.password}
+function loginScreenContent(){
+ const a=selected(),s=state.service;
+ if(!state.manualLogin)return `<form id="browser-connect-form">${input('url',s==='omnivox'?'Omnivox address':'Site address',s==='omnivox'?'https://cegepxxx.omnivox.ca':s==='moodle'?'https://studium.umontreal.ca':s==='canvas'?'https://zonecours2.hec.ca':'https://school.brightspace.com','url',a?.url||'')}<p class="signin-help">${t('A private browser window opens so you can sign in on your school’s site.')}</p>${notice()}<button class="full-button primary" type="submit" ${state.busy?'disabled':''}>Connect with browser</button>${s==='canvas'?'':`<div class="other-method"><span class="other-method-label">${t('Other method')}</span><button class="full-button secondary" type="button" data-action="manual-login">Manual sign-in</button><p class="signin-help">${t('Use this if browser sign-in is not available.')}</p></div>`}</form>`;
+ let fields='',ready=false;if(s==='moodle'){fields=input('url','Site address','https://studium.umontreal.ca','url',a?.url||'')+input('username','Username','firstname.lastname','text','','username')+input('password','Password','Moodle password','password','','current-password');ready=!!state.draft.username&&!!state.draft.password}
 if(s==='omnivox'){fields=input('url','Omnivox address','https://cegepxxx.omnivox.ca','url',a?.url||'')+input('username','Student number','0000000','text','','username')+input('password','Password','Omnivox password','password','','current-password');ready=!!(state.draft.url||a?.url)&&!!state.draft.username&&!!state.draft.password}
 if(s==='brightspace'){fields=input('url','Site address','https://mycourses2.mcgill.ca','url',a?.url||'')+input('token','Session cookie or access token','d2lSessionVal=…; d2lSecureSessionVal=…','password');ready=brightspaceReady(state.draft,a)}
  return `<form id="connect-form">${fields}${notice()}<button class="full-button primary" ${!ready||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button></form>`}
 function profileNameForm(){const a=selected();if(!a||state.accountInfo!==a.id)return '';return `<section id="account-info" class="account-info" aria-label="${t('Account information')}"><dl><div><dt>${t('Site address')}</dt><dd class="profile-label">${esc(a.url)}</dd></div><div><dt>${t('Connection')}</dt><dd>${t(!state.health?'Checking connection…':state.health.error?'Connection failed':'Connected')}</dd></div><div><dt>${t('Available to assistants')}</dt><dd>${t(a.enabled!==false?'On':'Off')}</dd></div></dl></section>`}
 function manageScreenContent(){return `<div class="card manage-card">${accountChoices()}${profileNameForm()}${state.health?.error?`<p class="hint" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`:''}<button class="account-row add-account" data-add><span class="plus" aria-hidden="true">+</span><span>${t('Add account')}</span></button><div class="manage-actions"><button class="secondary" data-action="${state.confirmDisconnect?'cancel-disconnect':'edit'}">${state.confirmDisconnect?t('Cancel'):t('Edit sign-in')}</button><button class="danger" data-action="disconnect">${t('Disconnect')}</button></div></div>${notice()}`}
  function browserProgress(){const p=state.browserLogin?.progress;const labels={preparing:'Preparing the sign-in browser…',opening:'Opening the sign-in window…'};const text=t(labels[p?.phase]||'Finish signing in; this page will update automatically.');return esc(text)}
-function serviceScreen(){const a=selected(),waiting=state.browserLogin?.state==='waiting'&&state.browserLogin.service===state.service;return `${header(state.service)}<section class="form-screen">${waiting?`<p role="status">${browserProgress()}</p><button class="full-button secondary" data-action="cancel">Cancel</button>`:state.verification?verifyScreenContent():a&&!state.editing?manageScreenContent():loginScreenContent()}</section>`}
+function serviceScreen(){
+ const a=selected(),waiting=state.browserLogin?.state==='waiting'&&state.browserLogin.service===state.service;
+ let lead='';
+ if(!waiting&&!state.verification){
+  if(!a||state.editing)lead=`<p class="service-lead">${t('Connect your {service} account so your assistant can find your courses.').replace('{service}',names[state.service])}</p>`;
+  else if(a.enabled===false)lead=`<p class="service-lead">${t('This account is paused. Turn it on to give your assistant access.')}</p>`;
+  else if(!state.health||state.health.error)lead=`<p class="service-lead">${t(state.health?'Connection failed':'Checking connection…')}</p>`;
+  else lead=`<p class="service-lead is-connected"><img class="lead-face" src="/assets/tuto/milo-clin-doeil.webp" alt="" width="30" height="30"><span>${t('Connected! {service} is ready for your assistant.').replace('{service}',names[state.service])}</span></p>`;
+ }
+ return `${header(state.service,lead)}<section class="form-screen">${waiting?`<p role="status">${browserProgress()}</p><button class="full-button secondary" data-action="cancel">Cancel</button>`:state.verification?verifyScreenContent():a&&!state.editing?manageScreenContent():loginScreenContent()}</section>`;
+}
 function verifyScreenContent(){return `<h2>Identity verification</h2><p class="subtitle" data-server-text lang="${messageLang(state.verification)}">${esc(t(state.verification))}</p><form id="verify-form">${input('code','Security code (6 digits)','000000','text','','one-time-code')}${notice()}<button class="full-button primary" ${state.busy?'disabled':''}>${state.busy?'Verifying…':'Verify and connect'}</button></form><button class="full-button secondary" data-action="resend" ${state.busy?'disabled':''}>Send a new code</button><button class="full-button secondary" data-action="cancel" ${state.busy?'disabled':''}>Cancel verification</button>`}
 function localCard(){const live=state.local&&!!state.localLink;return `<div class="card" data-link-card="local"><div class="status-row">${live?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('local')}`:`<span class="node-state"><i class="node-dot idle"></i>${t('Off')}</span>`}</div>${live?`<div class="link-detail">${esc(state.localLink)}</div>`:''}</div>`}
-function publicCard(){const ready=state.tunnel.startsWith('Ready(');const dot=state.tunnel.startsWith('Failed')?'bad':state.tunnel==='Stopped'?'':'wait';return `<div class="card" data-link-card="public"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(publicMessage()))}</span>`}</div>${ready?`<div class="link-detail">${esc(state.link)}</div>`:''}</div>`}
+function publicCard(){const ready=publicLinkReady();const message=publicMessage(),dot=message==='Unavailable'?'bad':message==='Off'?'idle':'wait';return `<div class="card" data-link-card="public"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(message))}</span>`}</div>${ready?`<div class="link-detail">${esc(state.link)}</div>`:''}</div>`}
 function linkScreen(){return `
  ${pageNav('home','Back to services')}
-  <header class="links-heading"><h1>${t('Your links')}</h1></header>
+  <header class="links-heading"><h1>${t('Your links')}</h1><p class="links-lead">${t('Choose how your assistants can reach student-mcp.')}</p></header>
   <section class="link-settings" aria-label="${t('Your links')}">
-  <div class="link-setting"><label class="section-label">${t('On this computer')}<input class="switch" type="checkbox" name="local" ${state.local?'checked':''}></label>${localCard()}</div>
-  <div class="link-setting"><label class="section-label">${t('From the web')}<input class="switch" type="checkbox" name="public" ${state.public?'checked':''}></label>${publicCard()}</div>
+  <div class="link-setting"><label class="section-label">${t('On this computer')}<input class="switch" type="checkbox" name="local" ${state.local?'checked':''}></label><p class="link-setting-note">${t('For assistants installed on this computer. No public link is needed.')}</p>${localCard()}</div>
+  <div class="link-setting"><label class="section-label">${t('From the web')}<input class="switch" type="checkbox" name="public" ${state.public?'checked':''}></label><p class="link-setting-note">${t('For ChatGPT, Claude, Gemini and other online assistants.')}</p>${publicCard()}</div>
  </section>
  ${notice()}`}
- function publicMessage(){if(!state.public||state.tunnel==='Stopped')return 'Off';if(state.tunnel.startsWith('Starting')||state.tunnel.startsWith('Reconnecting'))return 'Connecting…';if(state.tunnel.startsWith('Failed'))return 'Unavailable';return 'Off'}
+function publicMessage(){
+ if(!state.public||state.tunnel==='Stopped')return 'Off';
+ if(publicLinkReady())return 'Active';
+ if(state.tunnel.startsWith('Failed')||state.tunnel.startsWith('Ready('))return 'Unavailable';
+ return state.tunnel==='Idle'&&!state.accounts.length?'Off':'Connecting…';
+}
 let updateState={},updateSubmitting=false,updateActionError='';
 function renderUpdate(){
  const u=updateState,button=$('update-button'),status=$('update-status'),text=$('update-label');
  const showButton=!!(u.available||u.installing||u.ready);
- button.hidden=!showButton;text.hidden=showButton;
+ button.hidden=!showButton;text.hidden=false;
  text.textContent=u.current||'…';
  text.setAttribute('aria-label',(u.current?'Version '+u.current:'Checking version')+' · '+t('View what’s new'));text.title=t('View what’s new');
  const label=t('Install update')+(u.latest?' · '+u.latest:'');
@@ -951,6 +1132,351 @@ function renderChangelog(markdown){
  }
  return sections.slice(0,4).map(section=>`<section class="changelog-section"><h3>${esc(section.title==='Unreleased'?t('Upcoming'):section.title)}</h3><ul>${section.items.map(item=>`<li>${inlineChangelog(item)}</li>`).join('')}</ul></section>`).join('');
 }
+const tutoFaces={sourire:'/assets/tuto/milo-sourire.webp','clin-doeil':'/assets/tuto/milo-clin-doeil.webp',curieux:'/assets/tuto/milo-curieux.webp',reflechi:'/assets/tuto/milo-reflechi.webp'};
+function tutoContext(){
+ if(state.screen==='links')return 'links';
+ if(state.screen==='tools')return 'tools';
+ if(state.screen==='assistant')return localAssistants.mode==='local'?'local':'assistant';
+ if(state.screen==='service'){
+  if(state.browserLogin?.state==='waiting'&&state.browserLogin.service===state.service)return 'wait';
+  if(state.verification)return 'verify';
+  if(selected()&&!state.editing)return 'manage';
+  return state.manualLogin?'manual':'login';
+ }
+ return 'home';
+}
+function tourText(en,fr,es){return language==='fr'?fr:language==='es'?es:en}
+// Keep each instruction beside its target and only offer steps present on this screen.
+function tutoTips(context){
+ const tips=[];
+ const say=tourText;
+ function step(selector,face,title,text,label='',action=null){
+  const target=document.querySelector(selector);
+  if(target?.getClientRects().length)tips.push({target,face,title,text,label,action});
+ }
+ // Hand off to the real control without clicking it, submitting a form or copying a secret.
+ const use=selector=>()=>closeTuto(document.querySelector(selector));
+ const address=()=>step('#f-url','curieux',say('Check the address','Vérifie l’adresse','Comprueba la dirección'),
+  $('f-url')?.value?say(`Check that this is your school’s ${names[state.service]} address. If it looks right, go to the next step.`,
+   `C’est bien l’adresse ${names[state.service]} de ton école ? Si oui, passe à la suite.`,
+   `¿Es la dirección de ${names[state.service]} de tu institución? Si es así, sigue con el próximo paso.`)
+  :say(`Paste the address you normally use to open ${names[state.service]}. The grey text is just an example.`,
+   `Colle ici l’adresse que tu utilises pour ouvrir ${names[state.service]}. Le texte en gris est un exemple.`,
+   `Pega la dirección que usas para abrir ${names[state.service]}. El texto gris es un ejemplo.`),
+  say('Edit address','Modifier','Editar'),use('#f-url'));
+ switch(context){
+ case 'home':{
+  step('.home>.find','sourire',t('Find your school'),
+   say('Type at least two letters, then select your school. I’ll fill in its sign-in address for you.',
+    'Tape au moins deux lettres, puis choisis ton école dans la liste. Je remplirai son adresse de connexion pour toi.',
+    'Escribe al menos dos letras y elige tu institución. Rellenaré la dirección de inicio de sesión por ti.'),
+   say('Try it','Essayer','Probar'),startGuidedSearch);
+  const active=state.accounts.find(a=>a.enabled!==false);
+  const service=(active||state.accounts[0])?.service||'moodle';
+  const title=active?say('Your active service','Ton service actif','Tu servicio activo'):state.accounts.length?t('Paused'):say('School not listed?','École introuvable ?','¿No aparece tu institución?');
+  const text=active?say(`Green means at least one ${names[service]} account is enabled. Open this tile to check its connection or pause access.`,
+   `Le vert indique qu’au moins un compte ${names[service]} est actif. Ouvre cette tuile pour vérifier sa connexion ou suspendre l’accès.`,
+   `El verde indica que hay una cuenta de ${names[service]} activa. Abre esta tarjeta para comprobar la conexión o pausar el acceso.`)
+   :state.accounts.length?say('Open this grey tile and turn on an account to let your assistant use it again.',
+    'Ouvre cette tuile grisée et réactive un compte pour que ton assistant puisse le consulter.',
+    'Abre esta tarjeta gris y reactiva una cuenta para que tu asistente pueda consultarla.')
+   :say('Choose the platform your school uses, then enter its address. Want to see an example with Moodle?',
+    'Choisis la plateforme de ton école, puis indique son adresse. On regarde un exemple avec Moodle ?',
+    'Elige la plataforma de tu institución e indica su dirección. ¿Vemos un ejemplo con Moodle?');
+  step(`.tile[data-open="${service}"]`,'curieux',title,text,
+   state.accounts.length?'':say('Explore Moodle','Voir Moodle','Ver Moodle'),()=>visitFromHome('service'));
+  step('.link-card','reflechi',t('Your public link'),
+   publicLinkReady()?say('Copy this link only into a trusted assistant’s settings. Anyone with the link could access your school data.',
+    'Copie ce lien uniquement dans les réglages d’un assistant de confiance. Toute personne qui le possède pourrait accéder à tes données scolaires.',
+    'Copia este enlace solo en los ajustes de un asistente de confianza. Quien tenga el enlace podría acceder a tus datos académicos.')
+   :say('Using an online assistant? Open this card to enable web access. You can skip this for an app on this computer.',
+    'Tu utilises un assistant en ligne ? Ouvre cette carte pour activer l’accès web. Pour une appli sur cet ordinateur, tu peux passer cette étape.',
+    '¿Usas un asistente en línea? Abre esta tarjeta para activar el acceso web. Para una aplicación en este ordenador, puedes saltarte este paso.'),
+   say('Explore links','Voir les liens','Ver enlaces'),()=>visitFromHome('links'));
+  step('.assistant-entry','clin-doeil',t('Choose your assistant'),
+   say('This button opens the video guides and the list of apps on your computer. Let’s see where to start.',
+    'Ce bouton ouvre les guides vidéo et la liste des applis de ton ordinateur. Je te montre par où commencer ?',
+    'Este botón abre las guías en vídeo y la lista de aplicaciones de tu ordenador. ¿Te enseño por dónde empezar?'),
+   say('Show me','Montre-moi','Muéstrame'),()=>visitFromHome('assistant'));
+  break;
+ }
+ case 'links':
+  step('.link-setting:first-child .section-label','sourire',t('On this computer'),
+   say('For an app running here, use the local link if it asks for one. It works only on this computer.',
+    'Si une appli installée ici te demande une adresse, utilise le lien local. Il fonctionne uniquement sur cet ordinateur.',
+    'Si una aplicación instalada aquí te pide una dirección, usa el enlace local. Solo funciona en este ordenador.'));
+  step('.link-setting:last-child .section-label','curieux',t('From the web'),
+   say('Turn this on for an online assistant. Turn it off again to cut off web access. This tour never changes the switch.',
+    'Active cet interrupteur pour un assistant en ligne. Désactive-le pour couper l’accès web. La visite ne change aucun réglage.',
+    'Activa este interruptor para un asistente en línea. Desactívalo para cortar el acceso web. La visita no cambia los ajustes.'));
+  step(publicLinkReady()?'[data-copy="public"]':'[data-link-card="public"]','reflechi',t('Your public link'),
+   publicLinkReady()?say('Paste the link into the connector settings, never into a chat. Keep it private like a password.',
+    'Colle le lien dans les réglages du connecteur, jamais dans la conversation. Garde-le secret comme un mot de passe.',
+    'Pega el enlace en los ajustes del conector, nunca en el chat. Guárdalo como una contraseña.')
+   :say('When web access is active, Copy appears here. Keep the link private and paste it only in the connector settings.',
+    'Quand l’accès web est prêt, le bouton Copier apparaît ici. Garde le lien secret et colle-le uniquement dans les réglages du connecteur.',
+    'Cuando el acceso web esté listo, aparecerá Copiar. Mantén el enlace en privado y pégalo solo en los ajustes del conector.'));
+  break;
+ case 'login':
+  address();
+  step('#browser-connect-form [type="submit"]','sourire',t('Connect with browser'),
+   say('This opens a private window. Sign in on your school’s site, then come back here to check the account.',
+    'Ce bouton ouvre une fenêtre privée. Connecte-toi sur le site de ton école, puis reviens ici pour vérifier ton compte.',
+    'Este botón abre una ventana privada. Inicia sesión en el sitio de tu institución y vuelve aquí para comprobar tu cuenta.'),
+   say('My turn','À moi de jouer','Mi turno'),use('#browser-connect-form [type="submit"]'));
+  step('[data-action="manual-login"]','reflechi',t('Manual sign-in'),
+   say('Use this only if the browser method fails. Enter your details in this app, never in the assistant chat.',
+    'Utilise cette option si le navigateur ne fonctionne pas. Saisis tes identifiants ici, jamais dans la conversation avec ton assistant.',
+    'Usa esta opción si falla el navegador. Introduce tus datos aquí, nunca en el chat del asistente.'));
+  break;
+ case 'manual':
+  address();
+  step('#f-username, #f-token','reflechi',t('Manual sign-in'),
+   say('Use the details from your school. Never send your password, cookie or token to an assistant.',
+    'Utilise les informations de ton école. Ne transmets jamais ton mot de passe, ton cookie ou ton jeton à un assistant.',
+    'Usa los datos de tu institución. Nunca envíes tu contraseña, cookie o token a un asistente.'));
+  step('#connect-form .primary','clin-doeil',t('Connect'),
+   say('Complete the fields above to unlock this button. If your school asks for a code, enter it on the next screen.',
+    'Remplis les champs pour activer ce bouton. Si ton école demande un code, saisis-le à l’écran suivant.',
+    'Completa los campos para activar este botón. Si tu institución pide un código, introdúcelo en la siguiente pantalla.'));
+  break;
+ case 'manage':
+  step('.account-row.active .account-row-select','sourire',t('Your account'),
+   say('Select an account to manage it. Select its name again to give it a nickname, like “Campus”.',
+    'Sélectionne un compte pour le gérer. Clique de nouveau sur son nom pour lui donner un surnom, par exemple « Campus ».',
+    'Selecciona una cuenta para gestionarla. Pulsa de nuevo su nombre para darle un apodo, como «Campus».'));
+  step('.account-row.active [data-action="check"]','curieux',t('Check connection'),
+   say('Missing courses? Check whether your school still accepts this session. Open the info button next to it to see the status.',
+    'Des cours manquent ? Vérifie si ton école accepte encore cette session. Le bouton d’information à côté affiche son état.',
+    '¿Faltan cursos? Comprueba si tu institución aún acepta la sesión. El botón de información muestra su estado.'));
+  step('.account-row.active .switch','reflechi',t('Available to assistants'),
+   selected()?.enabled===false?say('This account is paused. Turn this switch back on to let your assistant use it again.',
+    'Ce compte est en pause. Réactive cet interrupteur pour que ton assistant puisse le consulter de nouveau.',
+    'Esta cuenta está en pausa. Reactiva el interruptor para que tu asistente pueda consultarla de nuevo.')
+   :say('Switch this account off to pause access without removing it. Switch it back on when you need it.',
+    'Désactive cet interrupteur pour suspendre l’accès à ce compte sans le supprimer. Réactive-le quand tu en as besoin.',
+    'Apaga este interruptor para pausar el acceso a la cuenta sin eliminarla. Reactívalo cuando lo necesites.'));
+  step('[data-add]','clin-doeil',t('Add account'),
+   say('Studying at two schools? Add a second account here. Your first one stays in the list.',
+    'Tu étudies dans deux écoles ? Ajoute un deuxième compte ici. Le premier reste dans la liste.',
+    '¿Estudias en dos centros? Añade otra cuenta aquí. La primera seguirá en la lista.'));
+  break;
+ case 'assistant':
+  step('.assistant-modes','sourire',say('Web or app?','Web ou appli ?','¿Web o aplicación?'),
+   say('Stay on Web if you use a browser. For an installed app, choose On this computer to see which apps were detected.',
+    'Reste sur Web si tu utilises un navigateur. Pour une appli installée, choisis « Sur cet ordinateur » pour voir les applis détectées.',
+    'Quédate en Web si usas un navegador. Para una aplicación instalada, elige «En este ordenador» para ver las aplicaciones detectadas.'));
+  step('.assistant-switcher','curieux',t('Choose your assistant'),
+   say('Choose an icon to change the video. Each assistant has different connector settings.',
+    'Choisis une icône pour changer de vidéo. Chaque assistant a ses propres réglages de connexion.',
+    'Elige un icono para cambiar de vídeo. Cada asistente tiene sus propios ajustes de conexión.'));
+  step('.guide-link','reflechi',t('Open the connector settings'),
+   publicLinkReady()?say('This opens the assistant in a new tab. Add student-mcp as a connector and paste your public link into its URL field.',
+    'Ce bouton ouvre ton assistant dans un autre onglet. Ajoute le connecteur student-mcp et colle ton lien public dans le champ URL.',
+    'Este botón abre tu asistente en otra pestaña. Añade el conector student-mcp y pega tu enlace público en el campo URL.')
+   :say('First, enable web access from the link card on the home screen. Then come back here to open your assistant’s settings.',
+    'Active d’abord l’accès web dans la carte du lien sur l’accueil. Reviens ensuite ici pour ouvrir les réglages de ton assistant.',
+    'Primero activa el acceso web en la tarjeta del enlace de la pantalla inicial. Luego vuelve aquí para abrir los ajustes del asistente.'));
+  step('.video-steps','clin-doeil',t('Ask your first question'),
+   say('Use the arrows to replay a step. Once connected, try asking: “What assignments are due this week?”',
+    'Utilise les flèches pour revoir une étape. Une fois la connexion faite, demande : « Quels devoirs dois-je rendre cette semaine ? »',
+    'Usa las flechas para repetir un paso. Cuando te conectes, pregunta: «¿Qué tareas debo entregar esta semana?»'));
+  break;
+ case 'local':
+  step('[data-assistant-scan]','sourire',t('Scan again'),
+   say('Just installed an app? Scan again to refresh the list. Scanning does not change any settings.',
+    'Tu viens d’installer une appli ? Relance la détection pour actualiser la liste. La recherche ne modifie aucun réglage.',
+    '¿Acabas de instalar una aplicación? Repite la búsqueda para actualizar la lista sin cambiar los ajustes.'));
+  step(localAssistants.selected?'.local-app-item.is-selected':'.local-app-list:not(.is-muted) .local-app-item:first-child','curieux',t('Detected apps'),
+   say('Select an app, then confirm setup to add student-mcp. An app marked Configured is already set up.',
+    'Sélectionne une appli, puis confirme la configuration pour ajouter student-mcp. La mention « Configuré » indique que c’est déjà fait.',
+    'Elige una aplicación y confirma la configuración para añadir student-mcp. Si pone «Configurado», ya está lista.'));
+  step('.other-apps summary','reflechi',t('Not detected apps'),
+   say('Expand this list to see supported apps that weren’t found. Install your app first, then scan again.',
+    'Déplie cette liste pour voir les applis compatibles non détectées. Installe ton appli, puis relance la détection.',
+    'Abre la lista de aplicaciones compatibles no detectadas. Instala la tuya y repite la búsqueda.'));
+  break;
+ case 'tools':
+  step('.tools-heading h1','sourire',t('What are tools?'),
+   say('These are actions your assistant can perform. Ask in your own words, for example “List my courses”.',
+    'Ce sont les actions que ton assistant peut effectuer. Demande-lui simplement, par exemple : « Montre-moi mes cours. »',
+    'Son acciones que puede realizar tu asistente. Pídeselas con tus palabras, por ejemplo: «Muéstrame mis cursos».'));
+  step('.tool-card:first-child','curieux',say('Read a tool card','Lis une fiche','Lee una ficha'),
+   say('The description explains what this tool does. You don’t have to memorize its name or type it into the chat.',
+    'La description explique ce que fait cet outil. Tu n’as pas besoin de retenir son nom ni de le taper dans la conversation.',
+    'La descripción explica qué hace la herramienta. No necesitas memorizar su nombre ni escribirlo en el chat.'));
+  break;
+ case 'wait':
+  step('.form-screen [role="status"]','reflechi',t('Connect with browser'),
+   say('Finish signing in in the other window. I’ll update this page automatically when your account is connected.',
+    'Termine la connexion dans l’autre fenêtre. Cette page se mettra à jour dès que ton compte sera connecté.',
+    'Termina de iniciar sesión en la otra ventana. Esta página se actualizará cuando se conecte tu cuenta.'));
+  step('[data-action="cancel"]','sourire',t('Cancel'),
+   say('Wrong school? Cancel here, correct the address and try again.',
+    'Ce n’est pas la bonne école ? Annule ici, corrige l’adresse et réessaie.',
+    '¿No es tu institución? Cancela aquí, corrige la dirección y vuelve a intentarlo.'));
+  break;
+ case 'verify':
+  step('#f-code','reflechi',t('Security code'),
+   say('Enter the six digits from your school here. Never share this code with your assistant.',
+    'Saisis ici les six chiffres envoyés par ton école. Ne partage jamais ce code avec ton assistant.',
+    'Introduce aquí los seis dígitos enviados por tu institución. Nunca compartas el código con tu asistente.'),
+   say('Enter code','Saisir le code','Escribir código'),use('#f-code'));
+  step('[data-action="resend"]','curieux',t('Still not received?'),
+   say('Request a new code here, then use the most recent one.',
+    'Demande un nouveau code ici, puis utilise le plus récent.',
+    'Pide aquí un código nuevo y usa el más reciente.'));
+  break;
+ }
+ return tips;
+}
+const tour={index:0,context:'',parent:null,tip:null,trigger:null,frame:0,video:null,searching:false};
+const tourDialog=$('tuto-dialog');
+function startGuidedSearch(){
+ closeTuto();
+ tour.searching=true;
+ render();
+ $('school-find').focus();
+ renderFindList();
+}
+function endGuidedSearch(){
+ tour.searching=false;
+ render();
+ $('school-find').focus({preventScroll:true});
+}
+function positionTuto(){
+ if(!tourDialog.open||!tour.tip?.target.isConnected)return;
+ const {target}=tour.tip,spot=$('tuto-spot'),bubble=$('tuto-bubble'),panel=$('tuto-panel');
+ const w=tourDialog.clientWidth,h=tourDialog.clientHeight,edge=12,gap=20,pad=5;
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ // Scroll the actual page, never duplicate a field, password or link inside the tutorial.
+ let r=target.getBoundingClientRect();
+ const short=matchMedia('(max-height:32rem)').matches;
+ const topBar=short?edge+pad:document.querySelector('.global-bar').getBoundingClientRect().bottom+10;
+ if(r.top<topBar-1||r.bottom>h-edge){
+  target.scrollIntoView({block:'center',behavior:'instant'});
+  r=target.getBoundingClientRect();
+ }
+ panel.style.maxHeight='';
+ const bw=bubble.offsetWidth,bh=bubble.offsetHeight;
+ const above=r.top-pad-gap-edge,below=h-r.bottom-pad-gap-edge;
+ const left=r.left-pad-gap-edge,right=w-r.right-pad-gap-edge;
+ let side=below>=bh?'bottom':above>=bh?'top':right>=bw?'right':left>=bw?'left':below>=above?'bottom':'top';
+ const vertical=side==='bottom'||side==='top';
+ if(vertical&&Math.max(above,below)<bh){
+  // On short screens, make room for the instructions before making them scroll.
+  const desired=short||side==='bottom'?topBar:h-edge-pad-r.height;
+  window.scrollBy({top:r.top-desired,behavior:'instant'});
+  r=target.getBoundingClientRect();
+  side=r.top>h-r.bottom?'top':'bottom';
+  const room=Math.max(r.top,h-r.bottom)-pad-gap-edge;
+  panel.style.maxHeight=`${Math.max(96,room)}px`;
+ }
+ const height=bubble.offsetHeight,cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const x=vertical?clamp(cx-bw/2,edge,w-edge-bw):side==='left'?r.left-pad-gap-bw:r.right+pad+gap;
+ const y=vertical?(side==='top'?r.top-pad-gap-height:r.bottom+pad+gap):cy-height/2;
+ const top=clamp(y,edge,h-edge-height);
+ Object.assign(spot.style,{left:`${r.left-pad}px`,top:`${r.top-pad}px`,width:`${r.width+2*pad}px`,height:`${r.height+2*pad}px`,
+  borderRadius:`${clamp(parseFloat(getComputedStyle(target).borderTopLeftRadius)+pad,12,r.height/2+pad)}px`});
+ bubble.dataset.side=side;
+ bubble.style.left=`${x}px`;bubble.style.top=`${top}px`;
+ bubble.style.setProperty('--pointer',`${vertical?clamp(cx-x,24,bw-24):clamp(cy-top,24,height-24)}px`);
+}
+function scheduleTuto(){
+ if(!tourDialog.open)return;
+ cancelAnimationFrame(tour.frame);tour.frame=requestAnimationFrame(positionTuto);
+}
+function renderTuto(){
+ const context=tutoContext(),steps=tutoTips(context);
+ if(!steps.length){closeTuto();return}
+ const changed=tour.context!==context;
+ if(changed){tour.context=context;tour.index=0}
+ tour.index=Math.min(tour.index,steps.length-1);
+ const tip=steps[tour.index],previous=tour.tip;
+ tour.tip=tip;
+ const video=document.querySelector('video[data-guide-video]');
+ if(video){
+  if(!video.paused||video.autoplay)tour.video=video;
+  video.autoplay=false;video.pause();
+ }
+ const last=tour.index===steps.length-1;
+ $('tuto-prev').disabled=tour.index===0&&tour.parent===null;
+ $('tuto-next').textContent=t(last?(tour.parent!==null&&context!=='assistant'?'Continue':'Done'):'Next');
+ $('tuto-try').hidden=!tip.label;
+ $('tuto-try').textContent=tip.label;
+ $('tuto-spot').classList.toggle('can-try',!!tip.label);
+ const count=`${tour.index+1} / ${steps.length}`;
+ if(!previous||previous.title!==tip.title||previous.text!==tip.text||$('tuto-count').textContent!==count){
+  const face=$('tuto-face');face.src=tutoFaces[tip.face];
+  $('tuto-title').textContent=tip.title;$('tuto-text').textContent=tip.text;
+  $('tuto-count').textContent=count;
+  $('tuto-track').innerHTML=steps.map((_,i)=>`<i${i<=tour.index?' class="filled"':''}></i>`).join('');
+  $('tuto-panel').scrollTop=0;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   face.animate([{transform:'rotate(-9deg) scale(.85)'},{transform:'rotate(4deg) scale(1.05)'},{transform:'none'}],{duration:280,easing:'ease-out'});
+ }
+ positionTuto();
+ if(changed||!tourDialog.contains(document.activeElement)||document.activeElement.disabled||document.activeElement.hidden)$('tuto-next').focus({preventScroll:true});
+}
+function openTuto(trigger){
+ if(tourDialog.open)return;
+ if(tour.searching)endGuidedSearch();
+ tour.trigger=trigger.closest('#settings-menu')?$('settings-button'):trigger;
+ tour.scroll=window.scrollY;
+ tour.context='';tour.parent=null;tour.tip=null;
+ tourDialog.showModal();
+ renderTuto();
+}
+// Only these navigation choices can change screens. Advancing never clicks a highlighted control.
+function visitFromHome(screen){
+ if(state.screen!=='home')return;
+ tour.parent={index:tour.index,draft:state.draft,schoolIndex:state.schoolIndex};
+ if(screen==='service'&&!state.accounts.length)openService('moodle','');
+ else if(screen==='links'){state.screen='links';render()}
+ else if(screen==='assistant')openAssistant('chatgpt');
+}
+function resumeHomeTour(advance){
+ const {index,draft,schoolIndex}=tour.parent;
+ tour.parent=null;tour.context='home';tour.index=index+Number(advance);
+ Object.assign(state,{screen:'home',draft,schoolIndex});
+ render();
+}
+function moveTuto(direction){
+ const index=tour.index+direction;
+ if(index<0){if(tour.parent)resumeHomeTour(false);return}
+ if(index>=tutoTips(tour.context).length){
+  if(tour.parent&&tour.context!=='assistant')resumeHomeTour(true);
+  else closeTuto();
+  return;
+ }
+ tour.index=index;renderTuto();
+}
+function closeTuto(focus){
+ if(!tourDialog.open)return;
+ tourDialog.close();
+ cancelAnimationFrame(tour.frame);
+ const returnTo=tour.trigger?.getClientRects().length?tour.trigger:$('settings-button');
+ if(focus){
+  focus.scrollIntoView({block:'center',behavior:'instant'});focus.focus({preventScroll:true});
+ }else{
+  window.scrollTo(0,tour.parent?0:tour.scroll);
+  returnTo.focus({preventScroll:true});
+ }
+ if(tour.video?.isConnected&&!matchMedia('(prefers-reduced-motion: reduce)').matches)tour.video.play().catch(()=>{});
+ tour.tip=null;tour.video=null;tour.trigger=null;tour.parent=null;
+}
+$('tuto-prev').addEventListener('click',()=>moveTuto(-1));
+$('tuto-next').addEventListener('click',()=>moveTuto(1));
+tourDialog.addEventListener('cancel',e=>{e.preventDefault();closeTuto()});
+tourDialog.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();moveTuto(e.key==='ArrowRight'?1:-1)}
+});
+tourDialog.addEventListener('click',e=>{
+ if(e.target===tourDialog||e.target.closest('[data-tuto-close]'))closeTuto();
+ else if(e.target.closest('#tuto-try,#tuto-spot')&&tour.tip?.label)tour.tip.action();
+});
+window.addEventListener('resize',scheduleTuto);
+window.addEventListener('scroll',scheduleTuto,{passive:true});
 let changelogRequest=null;
 async function openChangelog(){
  const dialog=$('changelog'),body=$('changelog-body');
@@ -968,7 +1494,7 @@ $('update-button').addEventListener('click',async()=>{
  catch(e){updateActionError=e.message}
  finally{updateSubmitting=false;renderUpdate()}
 });
- let renderedScreen='',refreshing=false,linksPending=0,linksVersion=0,linksQueue=Promise.resolve(),confirmTimer=null;
+ let renderedScreen='',refreshing=false,homeRefreshPending=false,linksPending=0,linksVersion=0,linksQueue=Promise.resolve(),confirmTimer=null;
 // Guide videos play each part once, then move to the next part and wrap around.
 function fadeInGuide(){
  const figure=document.querySelector('.guide-capture');if(!figure)return;
@@ -982,7 +1508,7 @@ function bindGuideVideo(playback){
  video.addEventListener('ended',()=>{
   if(state.screen!=='assistant'||state.assistantBusy)return;
   const figure=video.closest('.guide-capture');
-  const advance=()=>{assistantJourney.step=(assistantJourney.step+1)%3;render();fadeInGuide()};
+  const advance=()=>{if(!video.isConnected||tourDialog.open){figure?.classList.remove('is-leaving');return}assistantJourney.step=(assistantJourney.step+1)%3;render();fadeInGuide()};
   if(!figure||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){advance();return}
   figure.classList.add('is-leaving');
   setTimeout(advance,200);
@@ -991,7 +1517,8 @@ function bindGuideVideo(playback){
 }
 function render(){
  renderUpdate();
- const startup=$('app-startup'),startupSwitch=startup.querySelector('input');startup.hidden=false;$('app-startup-label').textContent=t('Launch at startup');startupSwitch.checked=state.autostart;startupSwitch.disabled=state.busy;sizeLanguageMenu();
+ if(state.screen!=='home')tour.searching=false;
+ const startup=$('app-startup'),startupSwitch=startup.querySelector('input');startup.hidden=false;$('app-startup-label').textContent=t('Launch at startup');startupSwitch.checked=state.autostart;startupSwitch.disabled=state.busy;
  const app=document.querySelector('.app');app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',state.screen==='home');app.classList.toggle('assistant-view',state.screen==='assistant');
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
@@ -1004,7 +1531,8 @@ function render(){
  if(route!==renderedScreen){const heading=screen.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}window.scrollTo(0,0)}
  else if(focus){const target=focus.id?document.getElementById(focus.id):focus.attr?[...screen.querySelectorAll('['+focus.attr+']')].find(el=>el.getAttribute(focus.attr)===focus.value):null;target?.focus({preventScroll:true})}
   bindGuideVideo(playback);
- renderedScreen=route;
+ renderedScreen=route;homeRefreshPending=false;
+ if(tourDialog.open)renderTuto();
 }
 async function refresh(background=false){
   if(refreshing)return;refreshing=true;const linkRequestVersion=linksVersion;
@@ -1013,7 +1541,7 @@ async function refresh(background=false){
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
    updateState=await api('/update').catch(()=>updateState);renderUpdate();
   // Polling may update status, but must never replace an active form or pending settings.
-  const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart]);
+  const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart,state.public,state.local])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart,d.public,d.local]);
    state.accounts=d.accounts;state.link=d.link;state.localLink=d.local_link;if(!linksPending&&linkRequestVersion===linksVersion)state.tunnel=d.tunnel;
   const browserChanged=JSON.stringify(state.browserLogin)!==JSON.stringify(d.browser_login||null);
   state.browserLogin=d.browser_login||null;
@@ -1026,7 +1554,10 @@ async function refresh(background=false){
   state.autostart=!!d.autostart;
    if((!background||state.screen!=='links')&&!linksPending&&linkRequestVersion===linksVersion){state.local=d.local;state.public=d.public}
   if(!background){state.verification=d.verification;render()}
-   else if(changed&&!linksPending&&(state.screen==='home'||state.screen==='links'||state.screen==='assistant')&&document.activeElement?.id!=='school-find')render();
+   else if((changed||homeRefreshPending)&&!linksPending&&['home','links','assistant'].includes(state.screen)){
+    if(document.activeElement?.id==='school-find')homeRefreshPending=true;
+    else render();
+   }
    }catch(e){if(!background){state.notice={text:e.message,error:true};render()}}
  finally{refreshing=false}
 }
@@ -1076,7 +1607,7 @@ document.addEventListener('click',async e=>{
  const copy=e.target.closest('[data-copy]');
  if(copy){
   e.stopPropagation();const local=copy.dataset.copy==='local',url=local?state.localLink:state.link;
-  if(!url||(local?!state.local:!state.tunnel.startsWith('Ready(')))return;
+  if(!url||(local?!state.local:!publicLinkReady()))return;
    try{
     await navigator.clipboard.writeText(url);$('live').textContent=t('Copied');
      clearTimeout(copyFeedbackTimers.get(copy));
@@ -1087,9 +1618,17 @@ document.addEventListener('click',async e=>{
   catch{state.notice={text:'Could not copy the link. Open link settings and select the link to copy it manually.',error:true}}
    if(state.notice?.error)render();return;
  }
+ const coachClose=e.target.closest('[data-coach-dismiss]');
+ if(coachClose){try{localStorage.setItem('student-mcp.coach-hidden',coachClose.dataset.coachDismiss)}catch{}render();$('school-find')?.focus({preventScroll:true});return}
  const screen=e.target.closest('[data-screen]');
  if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
- const opener=e.target.closest('[data-open]');if(opener){openService(opener.dataset.open);return}
+ if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
+ const opener=e.target.closest('[data-open]');if(opener){
+  const guided=tour.searching;
+  openService(opener.dataset.open);
+  if(guided)openTuto($('settings-button'));
+  return;
+ }
   const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.accountInfo=null;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';checkSelected();render();return}
  if(e.target.closest('[data-add]')){state.accountId='';state.confirmDisconnect=false;state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={};state.visible={};state.help={};state.health=null;state.otherSchool=false;render();return}
  const eye=e.target.closest('[data-eye]');
@@ -1122,6 +1661,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!matches.length)return;e.preventDefault();state.schoolIndex=(state.schoolIndex+(e.key==='ArrowDown'?1:matches.length-1))%matches.length;renderFindList();return}
  if(e.key==='Enter'){e.preventDefault();const school=matches[state.schoolIndex]||matches[0];if(school)selectSchool(school);return}
  if(e.key==='Escape'&&state.draft.school){e.preventDefault();state.draft.school='';state.schoolIndex=-1;input.value='';renderFindList()}
+ else if(e.key==='Escape'&&tour.searching){e.preventDefault();endGuidedSearch()}
 });
 document.addEventListener('change',e=>{if(e.target.id==='account-picker'){state.accountId=e.target.value==='__new__'?'':e.target.value;state.editing=e.target.value==='__new__';state.draft={};state.visible={};state.help={};state.health=null;state.verification=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';if(selected())checkSelected();render()}if(e.target.name==='other_school'){state.otherSchool=e.target.checked;render()}});
  document.addEventListener('submit',e=>{if(e.target.id==='browser-connect-form'){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send({action:'browser_connect',service:state.service,id:state.accountId||'',url:normalizeUrl(d.url||selected()?.url||'',state.service)})}else if(e.target.id==='connect-form'){e.preventDefault();const form=e.target,d=Object.fromEntries(new FormData(form)),a=selected();if(!connectReady(form))return;d.service=state.service;d.action='connect';d.id=state.accountId||'';d.url=normalizeUrl(d.url||a?.url||'',state.service)||(state.service==='moodle'?'https://moodle.polymtl.ca':'');for(const name of ['password','token'])state.draft[name]='';send(d)}else if(e.target.id==='verify-form'){e.preventDefault();const code=e.target.elements.code.value;state.draft.code='';send({action:'verify',code})}});

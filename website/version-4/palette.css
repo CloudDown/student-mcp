@@ -1,0 +1,8 @@
+/* Pêche : la bulle conserve exactement les deux bleus de la première démo. */
+:root {
+  --banner: #ffe3d4;
+  --demo: var(--blue);
+  --tour: #e4efff;
+  --guides: #fff1e9;
+  --faq: #fff5cd;
+}

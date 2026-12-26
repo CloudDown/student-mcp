@@ -25,7 +25,9 @@ try {
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
     if(path==='/app.css')return route.fulfill({contentType:'text/css',body:css});
     if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
+    if(['/assets/livres.webp','/assets/crayon.webp'].includes(path))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path==='/assets/local-hermes.png'||path==='/assets/local-freebuff.png')return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
+    if(path.startsWith('/assets/tuto/'))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path.replace(/^\/assets\/tuto\//,'/assets/tuto/').replace(/\.webp$/,'-256.webp'),import.meta.url))});
     if(path==='/state')return route.fulfill({json:state});
     if(path==='/update')return route.fulfill({json:update});
     if(path==='/changelog')return route.fulfill({contentType:'text/plain',body:'# Changelog\n\n## Unreleased\n\n- **Upcoming change.** Details.\n\n## 0.9.0\n\n- Latest release notes.\n'});
@@ -40,6 +42,7 @@ try {
         account.name=action.name.trim()||null;
         return route.fulfill({json:{name:account.name}});
       }
+      if(action.action==='autostart')state.autostart=action.enabled;
       if(action.action==='assistant_setup')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:true,reload:'restart'}});
       if(action.action==='assistant_remove')return route.fulfill({json:{assistant:action.assistant,local:true,detected:true,configured:false,reload:'restart'}});
       if(action.action==='check'&&checkError)return route.fulfill({status:400,json:{error:checkError}});
@@ -53,33 +56,162 @@ try {
     return route.fulfill({status:404,body:''});
   });
   await page.goto('http://student.test/#test-secret');
-  // Help is a small menu beside the version, not a second page.
-  await page.locator('#help-button').click();
-  await page.locator('#help-menu').waitFor();
-  assert.equal(await page.locator('#help-button').getAttribute('aria-expanded'),'true');
-  assert.deepEqual((await page.locator('#help-menu a').allTextContents()),['Help','Report a problem']);
+  // First run starts with a single clear next step, spoken by Milo.
+  assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'1');
+  assert.match(await page.locator('.home-coach').innerText(),/Step 1 of 3/);
+  assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
+  const search=page.locator('#school-find'),face=page.locator('.coach-face img');
+  await search.focus();
+  assert.match(await face.getAttribute('src'),/milo-curieux/);
+  await search.fill('zzzz-no-match');
+  assert.match(await face.getAttribute('src'),/milo-reflechi/);
+  await search.press('Escape');
+  assert.equal(await search.inputValue(),'');
+  await search.press('Tab');
+  assert.match(await face.getAttribute('src'),/milo-sourire/);
+  // Settings combines preferences and help; choosing a language never triggers a setting.
+  const closedCoach=await page.locator('.home-coach').boundingBox();
+  await page.locator('#settings-button').click();
+  await page.locator('#settings-menu').waitFor();
+  assert.equal(await page.locator('#settings-button').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#settings-button').getAttribute('aria-label'),'Settings');
+  assert.equal(await page.locator('.settings-divider + .settings-row[data-tuto-open]').count(),1,'Tour with Milo comes before Help');
+  assert.deepEqual(await page.locator('#settings-menu [data-help-label]').allTextContents(),['Help','Report a problem']);
+  assert.equal(await page.locator('#language-value').innerText(),'English');
+  assert.equal(await page.locator('#theme-value').innerText(),'Light');
+  assert.equal(await page.locator('#update-label').isVisible(),true,'Version stays visible while settings are open');
+  const coachBox=await page.locator('.home-coach').boundingBox(),settingsBox=await page.locator('#settings-menu').boundingBox();
+  assert.deepEqual(coachBox,closedCoach,'Opening settings must not move the home content');
+  assert.ok(Math.abs(coachBox.x+coachBox.width/2-page.viewportSize().width/2)<1,'Home content stays centered');
+  assert.ok(coachBox.x+coachBox.width<=settingsBox.x,'Settings stay clear of the home banner');
+  await page.locator('#language-button').click();
+  assert.equal(await page.locator('#language-menu').isVisible(),true);
+  const [mainMenu,languageMenu]=await Promise.all([page.locator('#settings-menu').boundingBox(),page.locator('#language-menu').boundingBox()]);
+  const clearCoach=await page.locator('.home-coach').boundingBox();
+  assert.ok(languageMenu.x>=mainMenu.x&&languageMenu.x+languageMenu.width<=mainMenu.x+mainMenu.width,'Language replaces the settings rows without moving');
+  assert.deepEqual(clearCoach,closedCoach,'Opening language must not move the home content');
+  assert.ok(clearCoach.x+clearCoach.width<=mainMenu.x,'Language menu stays clear of the home banner');
+  assert.equal(await page.locator('#language-back').isVisible(),true);
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#help-menu').isHidden(),true);
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'help-button');
-  // The theme control sits bottom-right and switches the whole palette.
-  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'false');
-  const geometry=await page.locator('#theme-toggle').boundingBox();
+  assert.equal(await page.locator('#language-menu').isHidden(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'language-button');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#settings-menu').isHidden(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
+  // The modal reveals the actual control and never forwards a click to a setting.
+  const tour=page.locator('#tuto-dialog'),next=page.locator('#tuto-next'),tryIt=page.locator('#tuto-try');
+  async function tourFromHelp(){
+    await page.locator('#settings-button').click();
+    await page.locator('#settings-menu [data-tuto-open]').click();
+    await tour.waitFor();
+  }
+  async function spotlight(selector){
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const result=await page.evaluate(selector=>{
+      const rect=s=>document.querySelector(s).getBoundingClientRect();
+      const spot=rect('#tuto-spot'),panel=rect('#tuto-panel'),target=rect(selector);
+      return {
+        aligned:['top','left','right','bottom'].every(k=>Math.abs(Math.abs(target[k]-spot[k])-5)<1),
+        visible:spot.top>=0&&spot.bottom<=innerHeight&&spot.left>=0&&spot.right<=innerWidth,
+        clear:panel.bottom<=spot.top||panel.top>=spot.bottom||panel.right<=spot.left||panel.left>=spot.right,
+        readable:document.querySelector('#tuto-panel').scrollHeight<=panel.height+1,
+      };
+    },selector);
+    assert.deepEqual(result,{aligned:true,visible:true,clear:true,readable:true},selector);
+  }
+  await tourFromHelp();
+  assert.equal(await page.locator('#tuto-title').innerText(),'Find your school');
+  assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-sourire/);
+  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 4');
+  await spotlight('#screen .find');
+  await page.keyboard.press('ArrowRight');
+  await spotlight('[data-open="moodle"]');
+  assert.equal(await page.locator('#tuto-title').innerText(),'School not listed?');
+  assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-curieux/);
+  await page.locator('#tuto-prev').click();
+  assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-sourire/);
+  await page.keyboard.press('Escape');
+  assert.equal(await tour.evaluate(d=>d.open),false);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
+  const originalViewport=page.viewportSize();
+  await page.locator('.coach-tour').click();
+  await next.click();
+  await tryIt.click();
+  await spotlight('#f-url');
+  await page.keyboard.press('ArrowLeft');
+  await spotlight('[data-open="moodle"]');
+  await next.click();
+  for(const [width,height] of [[320,568],[640,360],[390,844],[768,1024],[1440,900]]){
+    await page.setViewportSize({width,height});
+    await spotlight('.link-card');
+  }
+  await page.setViewportSize(originalViewport);
+  await tryIt.click();
+  await spotlight('.link-setting:first-child .section-label');
+  await next.click();
+  await spotlight('.link-setting:last-child .section-label');
+  await page.locator('#tuto-spot').click();
+  assert.equal(await page.locator('[name="public"]').isChecked(),false);
+  await next.click();
+  await next.click();
+  await spotlight('.assistant-entry');
+  await tryIt.click();
+  for(const target of ['.assistant-modes','.assistant-switcher','.guide-link','.video-steps']){
+    await spotlight(target);
+    await next.click();
+  }
+  assert.equal(await tour.evaluate(d=>d.open),false);
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  assert.deepEqual(actions,[],'Exploring the whole tour never connects a school or changes settings');
+  await page.locator('.coach-tour').click();
+  await tryIt.click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'school-find');
+  await search.fill('zzzz-missing');
+  assert.match(await page.locator('#practice-text').innerText(),/shorter name/);
+  await search.fill('hec');
+  await search.press('Enter');
+  await spotlight('#f-url');
+  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 2','Canvas never suggests unsupported manual sign-in');
+  assert.equal(await page.locator('#f-url').inputValue(),'https://hecmontreal.instructure.com');
+  await tryIt.click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  // Version sits bottom-right; appearance and language live inside settings.
+  const geometry=await page.locator('#update-label').boundingBox();
   const viewport=page.viewportSize();
-  assert.ok(geometry.x+geometry.width>viewport.width-80&&geometry.y+geometry.height>viewport.height-80,'Theme control stays in the bottom-right corner');
+  assert.ok(geometry.x+geometry.width>viewport.width-100&&geometry.y+geometry.height>viewport.height-70,'Version badge stays in the bottom-right corner');
+  await page.locator('#settings-button').click();
+  assert.equal(await page.locator('#theme-toggle').isChecked(),false);
   await page.locator('#theme-toggle').click();
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
-  assert.equal(await page.locator('#theme-toggle').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#theme-toggle').isChecked(),true);
+  assert.equal(await page.locator('#theme-value').innerText(),'Dark');
   assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 245, 247)');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#settings-menu').isHidden(),true);
   await page.reload();
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','Dark mode survives a reload');
+  await page.locator('#settings-button').click();
   await page.locator('#theme-toggle').click();
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
+  assert.equal(await page.locator('#theme-value').innerText(),'Light');
   await page.locator('#language-button').click();
   const languageSaved=page.waitForResponse(response=>response.url().endsWith('/action')&&response.request().postDataJSON().action==='language');
   await page.locator('[data-language="fr"]').click();
   await page.waitForFunction(()=>document.documentElement.lang==='fr');
   await languageSaved;
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
+  assert.equal(await page.locator('#settings-menu').isHidden(),true);
+  assert.equal(await page.locator('#language-label').textContent(),'Langue');
+  assert.equal(await page.locator('#theme-value').textContent(),'Clair');
   assert.equal(state.language,'fr');
+  await page.locator('#settings-button').click();
+  assert.equal(await page.locator('#app-startup').isVisible(),true,'Launch at startup lives inside settings');
+  await page.locator('#autostart-toggle').click();
+  await page.waitForFunction(()=>state.autostart===true);
+  assert.equal(actions.at(-1).action,'autostart');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#settings-menu').isHidden(),true);
   // A new port is a new origin and has no access to the previous localStorage.
   await page.goto('http://student-restart.test/#test-secret');
   await page.waitForFunction(()=>document.documentElement.lang==='fr');
@@ -104,6 +236,7 @@ try {
   await page.getByRole('option').first().click();
   await page.getByLabel('Site address',{exact:true}).waitFor();
   assert.equal(await page.locator('.form-screen .hint').count(),0,'The sign-in form has no informational warning');
+  assert.equal(await page.locator('.other-method-label').innerText(),'Other method','Manual sign-in stays grouped apart from the main browser path');
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.polymtl.ca');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('concordia');
@@ -140,9 +273,15 @@ try {
   assert.equal(actions.at(-1).action,'browser_connect');
   assert.equal(actions.at(-1).service,'brightspace');
   assert.equal(actions.at(-1).url,'https://school.brightspace.com');
+  await tourFromHelp();
+  await spotlight('.form-screen [role="status"]');
   state.accounts=[{id:'fixture',service:'brightspace',url:'https://school.brightspace.com'}];
   state.browser_login={...state.browser_login,state:'connected'};
   await page.evaluate(()=>refresh());
+  await spotlight('.account-row.active .account-row-select');
+  await next.click();await next.click();
+  await spotlight('.account-row.active .switch');
+  await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).waitFor();
   checkError='A connection operation is in progress. Wait for it to finish.';
   await page.evaluate(()=>checkSelected());
@@ -285,6 +424,8 @@ try {
   await page.locator('[data-add]').waitFor();
   assert.equal(await page.evaluate(()=>state.accountId),'moodle');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2','After connecting an account, the home coach points to the assistant step');
+  assert.match(await page.locator('.home-coach').innerText(),/Step 2 of 3/);
   await page.locator('[data-assistant-choose]').click();
   await page.getByRole('button',{name:'Set up Claude',exact:true}).click();
   await page.locator('[data-assistant-mode="local"]').click();
@@ -324,6 +465,35 @@ try {
    assert.equal(await freebuffLogo.evaluate(async image=>{await image.decode();return image.naturalWidth}),128);
   assert.equal(await page.locator('.local-app-list .local-app-mark').count(),0);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  // An enabled tunnel alone says nothing about account access.
+  state.accounts[0].enabled=false;
+  state.tunnel='Ready(fixture)';
+  state.public=true;
+  state.link='https://student.example/mcp/fixture';
+  await page.evaluate(()=>refresh());
+  assert.equal(await page.locator('.coach-title').innerText(),'Your services are paused');
+  await page.locator('[data-open="moodle"]').click();
+  assert.match(await page.locator('.service-lead').innerText(),/account is paused/);
+  assert.equal(await page.locator('.service-lead.is-connected').count(),0);
+  await tourFromHelp();
+  await next.click();await next.click();
+  assert.match(await page.locator('#tuto-text').innerText(),/This account is paused/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  state.accounts.push({...state.accounts[0],id:'second',enabled:true});
+  await page.evaluate(()=>refresh());
+  assert.equal(await page.locator('#state-moodle').innerText(),'Active');
+  assert.equal(await page.locator('.coach-title').innerText(),'Your web link is ready');
+  // Changing only the web setting while searching must not replace the input.
+  await search.focus();
+  state.public=false;
+  await page.evaluate(()=>refresh(true));
+  assert.ok(await search.evaluate(el=>el===document.activeElement));
+  await search.press('Tab');
+  await page.evaluate(()=>refresh(true));
+  await page.locator('.copy-home:disabled').waitFor();
+  assert.match(await page.locator('.link-value').innerText(),/^Off/);
+  assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2');
   assert.deepEqual(errors,[]);
   console.log('Browser UI passed: preparation, opening, sign-in, completion, manual fallback, cancellation and assistant setup.');
 } finally {await browser.close()}

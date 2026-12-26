@@ -40,12 +40,17 @@ await page.route('http://student.test/**',async route=>{
   ]}});
   if(path==='/action')return route.fulfill({json:{message:'Connected'}});
   if(path.startsWith('/assets/')){
+    if(path.startsWith('/assets/tuto/')){
+      const face=path.split('/').pop().replace('.webp','-256.webp');
+      try{return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/tuto/'+face,import.meta.url))});}
+      catch{return route.fulfill({status:404,body:''});}
+    }
     const name=path.split('/').pop();
     const assets=new URL('../src/resources/assets/',import.meta.url);
     const direct=new URL(name,assets);
     const fallback=new URL(name==='app-icon.png'?'app-icon-64.png':name.replace('.png','-icon.png'),assets);
     const file=name==='app-icon.png'||!existsSync(direct)?fallback:direct;
-    try {return route.fulfill({contentType:'image/png',body:readFileSync(file)});}
+    try {return route.fulfill({contentType:name.endsWith('.webp')?'image/webp':'image/png',body:readFileSync(file)});}
     catch {return route.fulfill({status:404,body:''});}
   }
   return route.fulfill({status:404,body:''});
@@ -53,7 +58,7 @@ await page.route('http://student.test/**',async route=>{
 async function shot(name){
   await page.evaluate(()=>document.fonts.ready);
   if(errors.length)throw new Error(errors.join('\n'));
-  await page.screenshot({path:new URL(name,out).pathname});
+  await page.screenshot({path:new URL(name,out).pathname,animations:'disabled'});
 }
 await page.goto('http://student.test/#readme-capture');
 await page.waitForSelector('#school-find');
