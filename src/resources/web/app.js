@@ -267,9 +267,6 @@ Object.assign(translations,{
  'A private browser window opens so you can sign in on your school’s site.':['Une fenêtre de navigateur privée s’ouvre pour te connecter sur le site de ton école.','Se abre una ventana privada del navegador para que inicies sesión en el sitio de tu institución.'],
  'Other method':['Autre méthode','Otro método'],
  'Use this if browser sign-in is not available.':['À essayer si la connexion par navigateur n’est pas disponible.','Prueba esta opción si el inicio de sesión con el navegador no está disponible.'],
- 'Choose how your assistants can reach student-mcp.':['Choisis comment tes assistants peuvent joindre student-mcp.','Elige cómo pueden conectarse tus asistentes a student-mcp.'],
- 'For assistants installed on this computer. No public link is needed.':['Pour les assistants installés sur cet ordinateur. Aucun lien public nécessaire.','Para los asistentes instalados en este ordenador. No hace falta un enlace público.'],
- 'For ChatGPT, Claude, Gemini and other online assistants.':['Pour ChatGPT, Claude, Gemini et les autres assistants en ligne.','Para ChatGPT, Claude, Gemini y los demás asistentes en línea.']
 });
 const toolDescriptions={
  moodle_status:['Vérifie la connexion Moodle et indique le site et le compte associés au jeton.','Comprueba la conexión a Moodle e indica el sitio y la cuenta asociados al token.'],
@@ -1090,10 +1087,10 @@ function localCard(){const live=state.local&&!!state.localLink;return `<div clas
 function publicCard(){const ready=publicLinkReady();const message=publicMessage(),dot=message==='Unavailable'?'bad':message==='Off'?'idle':'wait';return `<div class="card" data-link-card="public"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(message))}</span>`}</div>${ready?`<div class="link-detail">${esc(state.link)}</div>`:''}</div>`}
 function linkScreen(){return `
  ${pageNav('home','Back to services')}
-  <header class="links-heading"><h1>${t('Your links')}</h1><p class="links-lead">${t('Choose how your assistants can reach student-mcp.')}</p></header>
+  <header class="links-heading"><h1>${t('Your links')}</h1></header>
   <section class="link-settings" aria-label="${t('Your links')}">
-  <div class="link-setting"><label class="section-label">${t('On this computer')}<input class="switch" type="checkbox" name="local" ${state.local?'checked':''}></label><p class="link-setting-note">${t('For assistants installed on this computer. No public link is needed.')}</p>${localCard()}</div>
-  <div class="link-setting"><label class="section-label">${t('From the web')}<input class="switch" type="checkbox" name="public" ${state.public?'checked':''}></label><p class="link-setting-note">${t('For ChatGPT, Claude, Gemini and other online assistants.')}</p>${publicCard()}</div>
+  <div class="link-setting"><label class="section-label">${t('On this computer')}<input class="switch" type="checkbox" name="local" ${state.local?'checked':''}></label>${localCard()}</div>
+  <div class="link-setting"><label class="section-label">${t('From the web')}<input class="switch" type="checkbox" name="public" ${state.public?'checked':''}></label>${publicCard()}</div>
  </section>
  ${notice()}`}
 function publicMessage(){

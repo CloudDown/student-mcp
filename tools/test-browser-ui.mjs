@@ -147,6 +147,7 @@ try {
   }
   await page.setViewportSize(originalViewport);
   await tryIt.click();
+  assert.equal(await page.locator('.links-lead,.link-setting-note').count(),0,'Link settings keep only labels, controls and addresses');
   await spotlight('.link-setting:first-child .section-label');
   await next.click();
   await spotlight('.link-setting:last-child .section-label');
