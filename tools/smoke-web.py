@@ -149,7 +149,10 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert b"Mail transfer" not in js and b"/assets/outlook.png" not in js
         assert b'id="app-startup"' in page and b'name="autostart"' in page
         assert b'id="settings-menu"' in page and b'id="settings-button"' in page and b'id="update-control"' in page
-        assert manage.index(b'accountChoices()') < manage.index(b'data-add') < manage.index(b'class="manage-actions"')
+        assert manage.index(b'accountChoices()') < manage.index(b'data-add')
+        assert b'class="manage-actions"' not in manage
+        choices = js.split(b'function accountChoices(){', 1)[1].split(b'\n}', 1)[0]
+        assert b'accountActions(a)' in choices
         assert b'accountChoices()' in manage and b'account-list' not in manage
         assert b'service-enabled-row' not in manage
         assert b'class="status-row"' not in manage

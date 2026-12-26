@@ -1112,7 +1112,7 @@ function accountChoices(){
     <span>${icon('robot')}${t('Assistant access')}</span>
     <input id="account-access-${index}" class="switch" type="checkbox" name="service_enabled" data-account-id="${esc(a.id)}" aria-label="${t('Assistant access')}: ${esc(a.name||accountHost(a))}" ${on?'checked':''} ${state.busy?'disabled':''}>
    </label>
-   ${active?accountDetails(a):''}
+   ${active?accountDetails(a)+accountActions(a):''}
   </div>`;
  }).join('')}</div>`;
 }
@@ -1140,17 +1140,17 @@ function accountDetails(a){
  const error=health==='failed'?`<p class="hint" role="alert" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`:'';
  return info+error;
 }
+function accountActions(a){
+ const confirm=state.confirmDisconnect;
+ return `<div class="manage-actions" role="group" aria-label="${t('Actions for')} ${esc(a.name||accountHost(a))}">
+  <button class="secondary" data-action="${confirm?'cancel-disconnect':'edit'}">${confirm?t('Cancel'):icon('key')+t('Edit sign-in')}</button>
+  <button class="danger${confirm?' is-confirming':''}" data-action="disconnect">${icon('logout')}${t(confirm?'Confirm disconnection':'Disconnect')}</button>
+ </div>`;
+}
 function manageScreenContent(){
- const a=selected(),confirm=state.confirmDisconnect;
- const multiple=state.accounts.some(other=>other.service===a.service&&other.id!==a.id);
  return `<div class="manage-card">
   ${accountChoices()}
   <button class="add-account" data-add>${icon('plus')}${t('Add account')}</button>
-  <div class="manage-actions" ${multiple?'role="group" aria-labelledby="manage-target"':''}>
-   ${multiple?`<div id="manage-target">${t('Actions for')} <bdi class="profile-label">${esc(a.name||accountHost(a))}</bdi></div>`:''}
-   <button class="secondary" data-action="${confirm?'cancel-disconnect':'edit'}">${confirm?t('Cancel'):icon('key')+t('Edit sign-in')}</button>
-   <button class="danger${confirm?' is-confirming':''}" data-action="disconnect">${icon('logout')}${t(confirm?'Confirm disconnection':'Disconnect')}</button>
-  </div>
  </div>${notice()}`;
 }
  function browserProgress(){const p=state.browserLogin?.progress;const labels={preparing:'Preparing the sign-in browser…',opening:'Opening the sign-in window…'};const text=t(labels[p?.phase]||'Finish signing in; this page will update automatically.');return esc(text)}

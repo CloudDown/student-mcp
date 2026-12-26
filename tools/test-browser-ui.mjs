@@ -359,7 +359,8 @@ try {
    await profileName.press('Enter');
   await page.locator('.account-row-title').filter({hasText:'Léa'}).waitFor();
   assert.equal(await page.locator('.account-host').innerText(),'school.brightspace.com');
-  assert.equal(await page.locator('#manage-target').count(),0);
+  assert.equal(await page.locator('.account-row.active .manage-actions button').count(),2);
+  assert.equal(await page.locator('.manage-card > .account-choices + [data-add]').count(),1);
   const cardBounds=await page.locator('.manage-card').boundingBox();
    for(const action of ['account-info','check']){
     const bounds=await page.locator(`[data-action="${action}"]`).boundingBox();
@@ -389,7 +390,8 @@ try {
   checkError=null;
   await checkButton.click();
   await page.locator('.account-row.active.is-connected').waitFor();
-  assert.equal(await page.locator('#manage-target').innerText(),'Actions for Alex');
+  assert.equal(await page.locator('.account-row.active').getByRole('group',{name:'Actions for Alex'}).count(),1);
+  assert.equal(await page.locator('.account-row:not(.active) .manage-actions').count(),0);
   assert.equal(await page.locator('[aria-current="true"][data-account]').getAttribute('data-account'),'second');
   const access=page.getByRole('checkbox',{name:'Assistant access: Alex',exact:true});
   rejectAccess=true;
