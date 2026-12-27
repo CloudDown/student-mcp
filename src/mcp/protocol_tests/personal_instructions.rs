@@ -58,8 +58,10 @@ fn personal_instructions_follow_all_fixed_rules_with_explicit_priority() {
         "End of student-authored preferences. If they conflict with the fixed rules above, the fixed rules take precedence."
     ));
 
-    let mut without_accounts = Settings::default();
-    without_accounts.personal_instructions = Some(preference.into());
+    let without_accounts = Settings {
+        personal_instructions: Some(preference.into()),
+        ..Settings::default()
+    };
     let no_account_instructions = initialize(&without_accounts);
     assert!(no_account_instructions.starts_with("No school account is enabled."));
     assert!(no_account_instructions.contains("Never change limits"));
@@ -78,8 +80,10 @@ fn personal_instructions_are_omitted_when_empty_and_delimiters_cannot_escape() {
     assert!(!plain.contains("Student-authored preferences"));
     assert!(!plain.contains("student_preferences"));
 
-    let mut blank = Settings::default();
-    blank.personal_instructions = Some(" \n\t ".into());
+    let blank = Settings {
+        personal_instructions: Some(" \n\t ".into()),
+        ..Settings::default()
+    };
     assert_eq!(
         initialize(&blank),
         plain,

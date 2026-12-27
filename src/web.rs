@@ -19,13 +19,31 @@ use std::{
 use tiny_http::{Header, Method, Response, Server};
 
 fn open_browser(url: &str) {
+    use std::process::Stdio;
     #[cfg(target_os = "linux")]
-    let result = std::process::Command::new("xdg-open").arg(url).spawn();
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(url);
+        command
+    };
     #[cfg(target_os = "macos")]
-    let result = std::process::Command::new("open").arg(url).spawn();
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg(url);
+        command
+    };
     #[cfg(target_os = "windows")]
-    let result = std::process::Command::new("rundll32.exe")
-        .args(["url.dll,FileProtocolHandler", url])
+    let mut command = {
+        let mut command = std::process::Command::new("rundll32.exe");
+        command.args(["url.dll,FileProtocolHandler", url]);
+        command
+    };
+    // Browser diagnostics (Wayland, Vulkan, D-Bus…) belong nowhere in the
+    // terminal: only the settings URL is printed.
+    let result = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn();
     match result {
         Ok(mut child) => {
@@ -90,7 +108,7 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
         Ok(listener) => listener,
         Err(error) => {
             if let Ok(url) = settings_url() {
-                eprintln!("Settings: {url}");
+                eprintln!("{url}");
                 if open_window {
                     open_browser(&url);
                 }
@@ -147,7 +165,7 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
     let config_url = format!("{origin}/#{secret}");
-    eprintln!("Settings: {config_url}");
+    eprintln!("{config_url}");
     if open_window {
         open_browser(&config_url);
     }

@@ -169,7 +169,7 @@ EOF
   printf "The student-mcp window is opening. Installed file: %s\n" "$install_dir/student-mcp"
   for attempt in 1 2 3 4 5; do
     if settings_url="$("$install_dir/student-mcp" settings-url 2>/dev/null)"; then
-      printf 'Settings: %s\n' "$settings_url"
+      printf '%s\n' "$settings_url"
       break
     fi
     sleep 1

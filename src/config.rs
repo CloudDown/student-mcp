@@ -972,8 +972,10 @@ pub(crate) mod tests {
         assert!(normalize_personal_instructions(&"😀".repeat(1000)).is_ok());
         assert!(normalize_personal_instructions(&"😀".repeat(1001)).is_err());
 
-        let mut manually_edited = Settings::default();
-        manually_edited.personal_instructions = Some("x".repeat(MAX_PERSONAL_INSTRUCTIONS + 1));
+        let manually_edited = Settings {
+            personal_instructions: Some("x".repeat(MAX_PERSONAL_INSTRUCTIONS + 1)),
+            ..Settings::default()
+        };
         assert!(manually_edited.personal_instructions().is_none());
 
         with_temp_config(|| {

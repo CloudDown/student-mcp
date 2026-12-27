@@ -5,6 +5,10 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **Cleaner settings URL output.** Starting the local interface prints only its
+  setup URL; browser diagnostics stay out of the terminal, and the installer
+  reports the same copy-ready link.
+
 - **Personal instructions.** Open the notebook beside Settings to set instructions
   for all accounts. Student MCP appends them to its initial instructions inside a clearly
   delimited student-authored block. Fixed rules, account isolation and required
@@ -18,7 +22,7 @@ Notable changes, newest first. Downloads for each release are on the
 - **Shared UI foundations.** One light/dark token palette, one back-button shape,
   shared page titles and icons, and verified dead CSS/JS removed.
 
-## 0.8.9 — 2026-12-26
+## 0.8.10 — 2026-12-27
 
 - **Milo guide and school account setup.** The website now has refreshed
   branding and a guided tour. School sign-in groups status and actions with each

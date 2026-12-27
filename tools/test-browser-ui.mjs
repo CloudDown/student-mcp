@@ -732,6 +732,11 @@ try {
   await refreshNow();
   assert.equal(await page.locator('.coach-title').innerText(),'Your services are paused');
   await page.locator('[data-open="moodle"]').click();
+  await page.waitForFunction(()=>{
+    const back=document.querySelector('.service-head .back[data-screen="home"]');
+    const radius=back&&getComputedStyle(back).borderRadius;
+    return Boolean(radius)&&radius!=='0px';
+  });
   serviceBackRadius=await page.locator('.service-head .back[data-screen="home"]').evaluate(el=>getComputedStyle(el).borderRadius);
   assert.match(await page.locator('.service-lead').innerText(),/account is paused/);
   assert.equal(await page.locator('.service-lead.is-connected').count(),0);

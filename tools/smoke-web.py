@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         base = f"http://127.0.0.1:{admin_port}"
         discovered = subprocess.run([str(binary), "settings-url"], env=env, capture_output=True, check=True, timeout=5)
         assert discovered.stdout.decode().strip() == f"{base}/#{key}"
-        assert f"Settings: {base}/#{key}" in startup_log.read_text()
+        assert f"{base}/#{key}" in startup_log.read_text()
 
         def request(path, data=None, auth=True, origin=None, address=base):
             headers = {"Content-Type": "application/json"}
