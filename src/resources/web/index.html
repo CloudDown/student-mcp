@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>Student MCP</title><link rel="icon" type="image/png" href="/assets/app-icon.png">
 <link rel="stylesheet" href="/app.css"></head>
 <body>
+<svg class="hidden" aria-hidden="true"><symbol id="icon-back" viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M5 12h14"/></symbol></svg>
 <header class="global-bar">
  <div class="settings-control" id="settings-control">
   <button type="button" id="personal-button" class="personal-entry" aria-expanded="false" aria-controls="personal-menu" aria-labelledby="personal-label" aria-describedby="personal-summary">
@@ -27,7 +28,7 @@
   <dialog id="personal-menu" class="personal-menu" aria-labelledby="personal-heading">
    <div class="personal-page">
    <div class="personal-head">
-    <button type="button" id="personal-back" class="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></button>
+    <button type="button" id="personal-back" class="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-back"/></svg></button>
     <label id="personal-heading" for="personal-input">Personal instructions</label>
     <span class="personal-book" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#notebook"/></svg></span>
    </div>
@@ -55,7 +56,7 @@
     </button>
     <div id="language-menu" class="header-menu language-menu" hidden role="group" aria-label="Language">
      <div class="language-head">
-      <button type="button" id="language-back" class="icon-button language-back" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></button>
+      <button type="button" id="language-back" class="icon-button language-back" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-back"/></svg></button>
       <span class="settings-heading" id="language-heading">Language</span>
      </div>
      <button type="button" data-language="fr" lang="fr" aria-pressed="false"><span class="language-flag" aria-hidden="true"><svg viewBox="0 0 28 20"><path fill="#1d3f8f" d="M0 0h9.34v20H0z"/><path fill="#fff" d="M9.33 0h9.34v20H9.33z"/><path fill="#ed2939" d="M18.67 0H28v20h-9.33z"/></svg></span>Français<span class="language-check" aria-hidden="true"></span></button>

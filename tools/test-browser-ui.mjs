@@ -23,7 +23,7 @@ try {
     await page.evaluate(value=>refresh(value),background);
   }
   const update={available:false,current:'0.9.0',error:'No network connection'};
-  let rejectRename=false,rejectAccess=false,rejectPersonal=false,personalGate,checkError=null,checkGate;
+  let rejectRename=false,rejectAccess=false,rejectPersonal=false,personalGate,checkError=null,checkGate,serviceBackRadius;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
@@ -732,6 +732,7 @@ try {
   await refreshNow();
   assert.equal(await page.locator('.coach-title').innerText(),'Your services are paused');
   await page.locator('[data-open="moodle"]').click();
+  serviceBackRadius=await page.locator('.service-head .back[data-screen="home"]').evaluate(el=>getComputedStyle(el).borderRadius);
   assert.match(await page.locator('.service-lead').innerText(),/account is paused/);
   assert.equal(await page.locator('.service-lead.is-connected').count(),0);
   await tourFromHelp();
@@ -761,6 +762,7 @@ try {
   await page.locator('.link-open[data-screen="links"]').click();
   await page.locator('.links-heading h1').waitFor();
   assert.equal(await page.locator('.links-heading .back').isVisible(),true);
+  assert.equal(await page.locator('.links-heading .back').evaluate(el=>getComputedStyle(el).borderRadius),serviceBackRadius,'Back button keeps one shape across screens');
   assert.equal(await page.locator('.link-setting .section-label').count(),2);
   assert.equal(await page.locator('.links-view .status-dot, .links-view .node-dot').count(),0,'Link cards have no status dots');
   assert.doesNotMatch(await page.locator('.links-view').innerText(),/\bActive\b|\bActif\b/);
@@ -776,6 +778,7 @@ try {
   await page.waitForFunction(()=>document.activeElement?.id==='link-local');
   assert.equal(await page.locator('#link-local').isChecked(),false);
   assert.equal(await page.locator('[data-copy="local"]').count(),0,'Copy disappears with the link');
+  await page.waitForFunction(()=>linksPending===0&&!refreshing);
   await page.keyboard.press('Space');
   await page.locator('[data-link-card="local"][data-state="active"] .link-detail').waitFor();
   assert.equal(await page.locator('#link-local').isChecked(),true);

@@ -15,6 +15,8 @@ Notable changes, newest first. Downloads for each release are on the
   when the setup stage changes.
 - **T3 Code and visible scan feedback.** Local assistant detection and setup now
   include T3 Code, and Scan again keeps its spinner visible long enough to read.
+- **Shared UI foundations.** One light/dark token palette, one back-button shape,
+  shared page titles and icons, and verified dead CSS/JS removed.
 
 ## 0.8.9 — 2026-12-26
 

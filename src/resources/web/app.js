@@ -1,13 +1,13 @@
-const $=id=>document.getElementById(id);let key=location.hash.slice(1)||sessionStorage.getItem('admin');if(key)sessionStorage.setItem('admin',key);history.replaceState(null,'',location.pathname);
+const $=id=>document.getElementById(id),storage={get(key,fallback=null){try{return localStorage.getItem(key)??fallback}catch{return fallback}},set(key,value){try{localStorage.setItem(key,value)}catch{}}};let key=location.hash.slice(1)||sessionStorage.getItem('admin');if(key)sessionStorage.setItem('admin',key);history.replaceState(null,'',location.pathname);
 const languages=['fr','es','en'];
 let language='en';
 let languageVersion=0,languageLoaded=false,languageSave=Promise.resolve();
 const MAX_PERSONAL_INSTRUCTIONS=2000;
 const personalInstructions={saved:'',draft:'',version:0,busy:false,status:'',error:false};
 // Theme is a local display preference: light by default, dark when chosen.
-let theme='light';try{if(localStorage.getItem('student-mcp.theme')==='dark')theme='dark'}catch{}
+let theme=storage.get('student-mcp.theme')==='dark'?'dark':'light';
 if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
-try{const saved=localStorage.getItem('student-mcp.language');language=languages.includes(saved)?saved:(navigator.language||'en').split('-')[0]}catch{}
+const savedLanguage=storage.get('student-mcp.language');language=languages.includes(savedLanguage)?savedLanguage:(navigator.language||'en').split('-')[0];
 if(!languages.includes(language))language='en';
 // English is the source language; only UI copy is translated, never account data or server diagnostics.
 const translations={
@@ -559,7 +559,7 @@ function closeOutsideMenus(target){
 }
 function applyTheme(){
  if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
- try{localStorage.setItem('student-mcp.theme',theme)}catch{}
+ storage.set('student-mcp.theme',theme)
  updateLanguageControl();
 }
 applyTheme();
@@ -575,7 +575,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#personal-button')){openPersonalMenu();return}
  if(e.target.closest('#personal-save')){savePersonalInstructions();return}
  const choice=e.target.closest('[data-language]');
- if(choice){language=choice.dataset.language;languageVersion++;const selected=language;try{localStorage.setItem('student-mcp.language',language)}catch{}updateLanguageControl();render();closeSettings(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
+ if(choice){language=choice.dataset.language;languageVersion++;const selected=language;storage.set('student-mcp.language',language);updateLanguageControl();render();closeSettings(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
  if(e.target.closest('#language-button')){if($('language-menu').hidden)openLanguageMenu();else closeLanguageMenu(true);return}
  const tutoEntry=e.target.closest('[data-tuto-open]');if(tutoEntry){closeSettings();openTuto(tutoEntry);return}
  const helpLink=e.target.closest('#settings-menu a');if(helpLink){closeSettings();return}
@@ -596,7 +596,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>closeOutsideMenus(e.target));
 updateLanguageControl();
-const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,otherSchool:false,copied:false,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
+const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,otherSchool:false,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
 const toolCatalogs={};
 async function loadTools(service){
  if(toolCatalogs[service]?.loading||toolCatalogs[service]?.tools)return;
@@ -648,11 +648,7 @@ function guideCapture(file,caption){return guideMedia({image:file},caption)}
 function guideOpen(id){return `<a class="full-button primary guide-link" href="${assistantInfo[id].settings}" target="_blank" rel="noopener noreferrer">${t('Open '+assistantInfo[id].name+' settings')} <span aria-hidden="true">↗</span></a>`}
  const localLogos={
   claude:'/assets/claude.png',codex:'/assets/chatgpt.png',gemini:'/assets/gemini.png','grok-build':'/assets/grok.png',
-  ...Object.fromEntries([
-   'claude-code','opencode','cursor','vscode','windsurf','qwen','pi','omp','kiro','amp','crush','devin',
-   'hermes','antigravity','command-code','deepseek-harness','freebuff','kilo','kimi','minimax-code',
-   'muse','openclaw','ori','t3code'
-  ].map(id=>[id,`/assets/local-${id}.png`]))
+  ...Object.fromEntries(['claude-code','opencode','cursor','vscode','windsurf','qwen','pi','omp','kiro','amp','crush','devin','hermes','antigravity','command-code','deepseek-harness','freebuff','kilo','kimi','minimax-code','muse','openclaw','ori','t3code'].map(id=>[id,`/assets/local-${id}.png`]))
  };
 function localAppCard(app){
  const selected=localAssistants.selected===app.assistant,mark=app.name.replace(/[^A-Za-z0-9]/g,'').slice(0,2),logo=localLogos[app.assistant];
@@ -1073,7 +1069,7 @@ function icon(name){
   copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
   chevron:'<path d="m6 9 6 6 6-6"/>',
-  back:'<path d="m12 5-7 7 7 7M5 12h14"/>',
+  back:'<use href="#icon-back"/>',
   info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v6M12 7.5v.25"/>',
   refresh:'<path d="M19 8a8 8 0 1 0 1 7M19 3v5h-5"/>',
   pause:'<path d="M9 6v12M15 6v12"/>',
@@ -1139,7 +1135,7 @@ function homeCoach(stage,paused){
    <button class="icon-button coach-close" data-end-practice aria-label="${t('Close')}">×</button>
   </div>
  </div>`;
- let hidden=false;try{const saved=localStorage.getItem('student-mcp.coach-hidden');hidden=saved==='1'||saved==='2'||saved==='3'}catch{}
+ const savedHidden=storage.get('student-mcp.coach-hidden'),hidden=savedHidden==='1'||savedHidden==='2'||savedHidden==='3';
  if(stage>1&&hidden)return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
  const [face,title,text]=paused?['reflechi','Your services are paused','Open a service and turn on an account.']
   :stage===1?['sourire','Find your school','Enter its name or choose a platform below.']
@@ -1921,7 +1917,7 @@ document.addEventListener('click',async e=>{
    if(state.notice?.error)render();return;
  }
  const coachClose=e.target.closest('[data-coach-dismiss]');
- if(coachClose){try{localStorage.setItem('student-mcp.coach-hidden','1')}catch{}render();$('school-find')?.focus({preventScroll:true});return}
+ if(coachClose){storage.set('student-mcp.coach-hidden','1');render();$('school-find')?.focus({preventScroll:true});return}
  const screen=e.target.closest('[data-screen]');
  if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
