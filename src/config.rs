@@ -5,6 +5,32 @@ use url::Url;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const DEFAULT_PORT: u16 = 8420;
+pub const MAX_PERSONAL_INSTRUCTIONS: usize = 2000;
+
+/// Validate and normalize one preference shared by every account. The limit
+/// counts UTF-16 code units so the local UI and the server agree on emoji.
+pub fn normalize_personal_instructions(input: &str) -> Result<Option<String>, String> {
+    let text = input.replace("\r\n", "\n").replace('\r', "\n");
+    if text
+        .chars()
+        .any(|ch| ch.is_control() && ch != '\n' && ch != '\t')
+    {
+        return Err(
+            "Personal instructions cannot contain control characters other than line breaks and tabs."
+                .into(),
+        );
+    }
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if text.encode_utf16().count() > MAX_PERSONAL_INSTRUCTIONS {
+        return Err(format!(
+            "Personal instructions must be at most {MAX_PERSONAL_INSTRUCTIONS} characters."
+        ));
+    }
+    Ok(Some(text.to_string()))
+}
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 // Keep this file in place: unlinking it would let two processes lock different inodes.
@@ -180,6 +206,9 @@ pub struct Settings {
     /// Language selected in the local settings interface.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Optional personal preferences shared by all accounts and services.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub personal_instructions: Option<String>,
     /// Temporary `/s/` file-link lifetime in hours. Default 24; clamped to 1–168.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link_ttl_hours: Option<u64>,
@@ -244,6 +273,18 @@ pub struct BrightspaceConfig {
 }
 
 impl Settings {
+    pub fn personal_instructions(&self) -> Option<String> {
+        normalize_personal_instructions(self.personal_instructions.as_deref()?)
+            .ok()
+            .flatten()
+    }
+
+    pub fn set_personal_instructions(input: &str) -> Result<Self, String> {
+        let value = normalize_personal_instructions(input)?;
+        Self::update(move |settings| settings.personal_instructions = value)
+            .map_err(|error| error.to_string())
+    }
+
     pub fn link_ttl_seconds(&self) -> u64 {
         self.link_ttl_hours.unwrap_or(24).clamp(1, 168) * 60 * 60
     }
@@ -908,6 +949,58 @@ pub(crate) mod tests {
         assert_eq!(default.link_ttl_seconds(), 24 * 60 * 60);
         let two: Settings = serde_json::from_str(r#"{"link_ttl_hours":2}"#).unwrap();
         assert_eq!(two.link_ttl_seconds(), 2 * 60 * 60);
+    }
+
+    #[test]
+    fn personal_instructions_have_one_shared_validated_value() {
+        assert_eq!(
+            normalize_personal_instructions("  Réponds en français.\r\nCite les pages.\r ")
+                .unwrap(),
+            Some("Réponds en français.\nCite les pages.".into())
+        );
+        assert_eq!(normalize_personal_instructions(" \n\t ").unwrap(), None);
+        assert!(normalize_personal_instructions("ligne 1\n\tligne 2").is_ok());
+        for input in ["secret\u{0}", "secret\u{7}", "secret\u{7f}", "secret\u{85}"] {
+            let error = normalize_personal_instructions(input).unwrap_err();
+            assert!(error.contains("control characters"));
+            assert!(!error.contains("secret"));
+        }
+        assert!(normalize_personal_instructions(&"a".repeat(MAX_PERSONAL_INSTRUCTIONS)).is_ok());
+        let error = normalize_personal_instructions(&"a".repeat(MAX_PERSONAL_INSTRUCTIONS + 1))
+            .unwrap_err();
+        assert!(error.contains("at most 2000 characters"));
+        assert!(normalize_personal_instructions(&"😀".repeat(1000)).is_ok());
+        assert!(normalize_personal_instructions(&"😀".repeat(1001)).is_err());
+
+        let mut manually_edited = Settings::default();
+        manually_edited.personal_instructions = Some("x".repeat(MAX_PERSONAL_INSTRUCTIONS + 1));
+        assert!(manually_edited.personal_instructions().is_none());
+
+        with_temp_config(|| {
+            let saved =
+                Settings::set_personal_instructions("  Priorité aux cours.\r\nCiter les pages. ")
+                    .unwrap();
+            assert_eq!(
+                saved.personal_instructions().as_deref(),
+                Some("Priorité aux cours.\nCiter les pages.")
+            );
+            let mut scoped = saved.for_account("moodle", "extra");
+            scoped.moodle = Some(MoodleSettings {
+                url: Some("https://school.example".into()),
+                token: Some("fixture-token".into()),
+            });
+            scoped.save_service("moodle").unwrap();
+            let loaded = Settings::load();
+            assert_eq!(
+                loaded.personal_instructions().as_deref(),
+                Some("Priorité aux cours.\nCiter les pages.")
+            );
+            Settings::set_personal_instructions("").unwrap();
+            assert!(Settings::load().personal_instructions().is_none());
+            let disk: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(config_path()).unwrap()).unwrap();
+            assert!(disk.get("personal_instructions").is_none());
+        });
     }
 
     // Process-global so worker threads spawned during a test still hit the

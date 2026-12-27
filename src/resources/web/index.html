@@ -25,6 +25,25 @@
      <button type="button" data-language="es" lang="es" aria-pressed="false"><span class="language-flag" aria-hidden="true"><svg viewBox="0 0 28 20"><path fill="#aa151b" d="M0 0h28v20H0z"/><path fill="#f1bf00" d="M0 5h28v10H0z"/><path fill="#aa151b" d="M7 7h3v5H7z"/><path fill="#f1bf00" d="M7.6 8h1.8v2H7.6z"/></svg></span>Español<span class="language-check" aria-hidden="true"></span></button>
      <button type="button" data-language="en" lang="en" aria-pressed="false"><span class="language-flag" aria-hidden="true"><svg viewBox="0 0 28 20"><path fill="#012169" d="M0 0h28v20H0z"/><path stroke="#fff" stroke-width="5" d="m0 0 28 20M28 0 0 20"/><path stroke="#c8102e" stroke-width="2" d="m0 0 28 20M28 0 0 20"/><path stroke="#fff" stroke-width="8" d="M14 0v20M0 10h28"/><path stroke="#c8102e" stroke-width="4" d="M14 0v20M0 10h28"/></svg></span>English<span class="language-check" aria-hidden="true"></span></button>
     </div>
+    <button type="button" id="personal-button" class="settings-row" aria-haspopup="true" aria-expanded="false" aria-controls="personal-menu">
+     <svg class="settings-icon settings-icon--personal" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6zM15 4v3h3M9 11h6M9 14.5h6M9 18h4"/></svg>
+     <span class="settings-label" id="personal-label">Personal instructions</span>
+     <svg class="settings-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <div id="personal-menu" class="header-menu personal-menu" hidden role="group" aria-label="Personal instructions">
+     <div class="personal-head">
+      <button type="button" id="personal-back" class="icon-button language-back personal-back" aria-label="Back to settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></button>
+      <span class="settings-heading" id="personal-heading">Personal instructions</span>
+     </div>
+     <p class="personal-hint" id="personal-hint">Shared by all accounts. Do not include passwords or sensitive data.</p>
+     <label class="sr-only" for="personal-input" id="personal-input-label">Personal instructions</label>
+     <textarea id="personal-input" class="personal-input" rows="5" maxlength="2000" aria-describedby="personal-hint personal-count"></textarea>
+     <div class="personal-foot">
+      <span id="personal-count" class="personal-count" aria-live="polite">0 / 2000</span>
+      <button type="button" id="personal-save" class="personal-save" disabled>Save</button>
+     </div>
+     <p id="personal-status" class="personal-status" role="status" aria-live="polite"></p>
+    </div>
     <label class="settings-row settings-toggle" for="theme-toggle">
      <svg class="settings-icon settings-icon--appearance" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg>
      <span class="settings-label" id="theme-label">Appearance</span>

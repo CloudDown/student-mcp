@@ -3,6 +3,14 @@
 Notable changes, newest first. Downloads for each release are on the
 [releases page](https://github.com/CloudDown/student-mcp/releases).
 
+## Unreleased
+
+- **Personal instructions.** Preferences in **Preferences** are shared by every
+  account and appended to the MCP initial instructions inside a clearly
+  delimited student-authored block. Fixed rules, account isolation and required
+  confirmations take precedence; no MCP tool can modify the text and it never
+  reaches the logs.
+
 ## 0.8.9 — 2026-12-26
 
 - **Milo guide and school account setup.** The website now has refreshed

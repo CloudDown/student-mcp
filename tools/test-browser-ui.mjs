@@ -11,7 +11,7 @@ try {
   const html=readFileSync(new URL('../src/resources/web/index.html',import.meta.url),'utf8');
   const css=readFileSync(new URL('../src/resources/web/app.css',import.meta.url),'utf8');
   const js=readFileSync(new URL('../src/resources/web/app.js',import.meta.url),'utf8');
-  const state={accounts:[],browser_login:null,verification:null,tunnel:'Idle',local:true,public:false,autostart:false,link:'',local_link:''};
+  const state={accounts:[],browser_login:null,verification:null,tunnel:'Idle',local:true,public:false,autostart:false,link:'',local_link:'',personal_instructions:''};
   const actions=[];
   // A click can resolve before the mocked /action request reaches the route.
   async function startSignIn(label='Connect with browser'){
@@ -19,7 +19,7 @@ try {
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
   const update={available:false,current:'0.9.0',error:'No network connection'};
-  let rejectRename=false,rejectAccess=false,checkError=null,checkGate;
+  let rejectRename=false,rejectAccess=false,rejectPersonal=false,checkError=null,checkGate;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
@@ -37,6 +37,12 @@ try {
     if(path==='/action'){
       const action=route.request().postDataJSON();actions.push(action);
       if(action.action==='language'){state.language=action.language;return route.fulfill({json:{}})}
+      if(action.action==='personal_instructions'){
+        if(rejectPersonal)return route.fulfill({status:400,json:{error:'Personal instructions could not be saved'}});
+        if(typeof action.text!=='string'||action.text.trim().length>2000)return route.fulfill({status:400,json:{error:'Personal instructions must be at most 2000 characters.'}});
+        state.personal_instructions=action.text.trim();
+        return route.fulfill({json:{personal_instructions:state.personal_instructions}});
+      }
       if(action.action==='rename_account'){
         if(rejectRename)return route.fulfill({status:400,json:{error:'Rename failed'}});
         const account=state.accounts.find(a=>a.id===action.id&&a.service===action.service);
@@ -108,6 +114,71 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
+  // Personal instructions stay local, are escaped and keep an unsaved draft across polling.
+  const personalInput=page.locator('#personal-input'),personalSave=page.locator('#personal-save'),personalStatus=page.locator('#personal-status');
+  const personalViewport=page.viewportSize();
+  await page.locator('#settings-button').click();
+  await page.locator('#personal-button').click();
+  assert.equal(await page.locator('#personal-menu').isVisible(),true);
+  assert.equal(await page.locator('#language-button').isHidden(),true,'Personal instructions replace the other settings rows');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-input');
+  assert.equal(await page.locator('#personal-hint').innerText(),'Shared by all accounts. Do not include passwords or sensitive data.');
+  assert.equal(await personalSave.isDisabled(),true);
+  const [panelBox,menuBox]=await Promise.all([page.locator('#personal-menu').boundingBox(),page.locator('#settings-menu').boundingBox()]);
+  assert.ok(panelBox.x>=menuBox.x&&panelBox.x+panelBox.width<=menuBox.x+menuBox.width+1,'Personal panel stays inside the settings popover');
+  const personalPayload='<img src=x onerror="window.personalXss=1">\nToujours citer les pages.';
+  await personalInput.fill(personalPayload);
+  assert.equal(await personalSave.isDisabled(),false);
+  assert.equal(await page.locator('#personal-count').innerText(),`${personalPayload.length} / 2000`);
+  await personalSave.click();
+  await page.waitForFunction(()=>document.querySelector('#personal-status').textContent==='Saved');
+  assert.equal(actions.at(-1).action,'personal_instructions');
+  assert.equal(actions.at(-1).text,personalPayload);
+  assert.equal(await personalInput.inputValue(),personalPayload,'The server-normalized value is kept');
+  assert.equal(await page.locator('#personal-menu img').count(),0,'Instruction text stays escaped literal text');
+  assert.equal(await page.evaluate(()=>window.personalXss),undefined);
+  assert.equal(await personalSave.isDisabled(),true,'Unchanged text does not save twice');
+  await personalInput.fill('Brouillon non enregistré');
+  await page.evaluate(()=>refresh(true));
+  assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Polling keeps the active draft');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#personal-menu').isHidden(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-button');
+  await page.locator('#personal-button').click();
+  assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Reopening keeps the draft');
+  rejectPersonal=true;
+  await personalSave.click();
+  await page.waitForFunction(()=>document.querySelector('#personal-status').textContent==='Personal instructions could not be saved');
+  assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','A save error keeps the text');
+  assert.equal(await page.locator('#personal-status').getAttribute('class'),'personal-status is-error');
+  rejectPersonal=false;
+  await personalInput.evaluate(el=>{el.value='a'.repeat(2001);el.dispatchEvent(new Event('input',{bubbles:true}))});
+  assert.equal(await personalSave.isDisabled(),true,'Over-limit text cannot be saved');
+  assert.equal(await page.locator('#personal-count').innerText(),'2001 / 2000');
+  assert.match(await page.locator('#personal-count').getAttribute('class'),/is-over/);
+  assert.match(await personalStatus.innerText(),/at most 2000 characters/);
+  await personalInput.fill('   ');
+  assert.equal(await personalSave.isDisabled(),false,'Clearing saved text is allowed');
+  await personalSave.click();
+  await page.waitForFunction(()=>document.querySelector('#personal-input').value===''&&document.querySelector('#personal-status').textContent==='Saved');
+  assert.equal(state.personal_instructions,'');
+  assert.equal(actions.at(-1).action,'personal_instructions');
+  assert.equal(actions.at(-1).text,'');
+  assert.equal(await personalInput.inputValue(),'');
+  assert.equal(await personalInput.evaluate(el=>el===document.activeElement),true,'Focus returns to the textarea after saving');
+  for(const [width,height] of [[320,568],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.locator('#personal-input').focus();
+    const box=await page.locator('#settings-menu').boundingBox();
+    assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,`Personal panel stays in the ${width}×${height} viewport: ${JSON.stringify(box)}`);
+    const saveBox=await personalSave.boundingBox(),backBox=await page.locator('#personal-back').boundingBox();
+    assert.ok(saveBox.width>=44&&saveBox.height>=44&&backBox.width>=44&&backBox.height>=44,'Personal panel controls keep 44px touch targets');
+  }
+  await page.setViewportSize(personalViewport);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#settings-menu').isHidden(),true);
+  actions.length=0;
   // The modal reveals the actual control and never forwards a click to a setting.
   const tour=page.locator('#tuto-dialog'),next=page.locator('#tuto-next'),tryIt=page.locator('#tuto-try');
   async function tourFromHelp(){

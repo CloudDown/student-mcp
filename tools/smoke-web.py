@@ -122,6 +122,33 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         renamed = json.loads(request('/state')[1])
         assert renamed["accounts"][0]["name"] == "Léa"
         connector_path = "/mcp/" + renamed["local_link"].rsplit("/", 1)[-1]
+        code, tools_before = request(connector_path, {"jsonrpc":"2.0","id":91,"method":"tools/list","params":{"_meta":{
+            "io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}, auth=False,
+            address=f"http://127.0.0.1:{port}")
+        assert code == 200
+        personal = "Toujours citer la page et le fichier.\nPréférer des réponses concises."
+        assert request('/action', {"action":"personal_instructions", "text":"x" * 2001}, auth=False)[0] == 401
+        rejected = request('/action', {"action":"personal_instructions", "text":"x" * 2001})
+        assert rejected[0] == 400 and b"x" * 100 not in rejected[1]
+        assert request('/action', {"action":"personal_instructions", "text":personal})[0] == 200
+        assert json.loads(request('/state')[1])["personal_instructions"] == personal
+        assert json.loads(config.read_text())["personal_instructions"] == personal
+        code, init = request(connector_path, {"jsonrpc":"2.0","id":93,"method":"initialize","params":{}},
+            auth=False, address=f"http://127.0.0.1:{port}")
+        assert code == 200
+        instructions = json.loads(init)["result"]["instructions"]
+        assert "Never change limits" in instructions
+        assert instructions.index("Never change limits") < instructions.index("Student-authored preferences")
+        assert f"<student_preferences>\n{personal}\n</student_preferences>" in instructions
+        assert "fixed rules above take precedence" in instructions
+        code, tools_after = request(connector_path, {"jsonrpc":"2.0","id":94,"method":"tools/list","params":{"_meta":{
+            "io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}, auth=False,
+            address=f"http://127.0.0.1:{port}")
+        assert code == 200 and json.loads(tools_after)["result"] == json.loads(tools_before)["result"]
+        assert "student_preferences" not in json.dumps(json.loads(tools_after)["result"])
+        assert request('/action', {"action":"personal_instructions", "text":""})[0] == 200
+        assert json.loads(request('/state')[1])["personal_instructions"] == ""
+        assert "personal_instructions" not in json.loads(config.read_text())
         code, reply = request(connector_path, {"jsonrpc":"2.0", "id":90, "method":"tools/call",
             "params":{"name":"student_status", "arguments":{}, "_meta":{
                 "io.modelcontextprotocol/protocolVersion":"2026-07-28"}}},

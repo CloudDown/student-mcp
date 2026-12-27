@@ -5,6 +5,7 @@ use crate::config::MoodleSettings;
 
 mod accounts;
 mod catalogue;
+mod personal_instructions;
 mod resources;
 
 #[test]

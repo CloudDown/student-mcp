@@ -2,6 +2,8 @@ const $=id=>document.getElementById(id);let key=location.hash.slice(1)||sessionS
 const languages=['fr','es','en'];
 let language='en';
 let languageVersion=0,languageLoaded=false,languageSave=Promise.resolve();
+const MAX_PERSONAL_INSTRUCTIONS=2000;
+const personalInstructions={saved:'',draft:'',loaded:false,busy:false,status:'',error:false};
 // Theme is a local display preference: light by default, dark when chosen.
 let theme='light';try{if(localStorage.getItem('student-mcp.theme')==='dark')theme='dark'}catch{}
 if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
@@ -37,6 +39,12 @@ const translations={
   'Opening the sign-in window…':['Ouverture de la fenêtre de connexion…','Abriendo la ventana de inicio de sesión…'],
  'Student MCP':['MCP étudiant','MCP estudiante'],
  'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'], 'Preferences':['Préférences','Preferencias'], 'Appearance':['Apparence','Apariencia'], 'Light':['Clair','Claro'], 'Dark':['Sombre','Oscuro'], 'Dark mode':['Mode sombre','Modo oscuro'], 'Back to settings':['Retour aux réglages','Volver a ajustes'], 'Activate dark mode':['Activer le mode sombre','Activar el modo oscuro'], 'Activate light mode':['Activer le mode clair','Activar el modo claro'],
+ 'Personal instructions':['Consignes personnelles','Instrucciones personales'],
+ 'Shared by all accounts. Do not include passwords or sensitive data.':['Partagées par tous les comptes. N’inclus pas de mots de passe ni de données sensibles.','Compartidas por todas las cuentas. No incluyas contraseñas ni datos sensibles.'],
+ 'Saved':['Enregistré','Guardado'], 'Saving…':['Enregistrement…','Guardando…'],
+ 'Personal instructions must be at most 2000 characters.':['Les consignes personnelles doivent contenir au maximum 2 000 caractères.','Las instrucciones personales deben tener como máximo 2000 caracteres.'],
+ 'Personal instructions cannot contain control characters other than line breaks and tabs.':['Les consignes personnelles ne peuvent pas contenir de caractères de contrôle autres que les retours à la ligne et les tabulations.','Las instrucciones personales no pueden contener caracteres de control distintos de los saltos de línea y las tabulaciones.'],
+ 'Provide personal instructions as text.':['Fournis les consignes personnelles sous forme de texte.','Proporciona las instrucciones personales como texto.'],
  'Help and feedback':['Aide et retours','Ayuda y comentarios'], 'Help':['Aide','Ayuda'], 'Report a problem':['Signaler un problème','Informar de un problema'],
  'Install update':['Installer la mise à jour','Instalar actualización'],
  'Checking for updates…':['Vérification des mises à jour…','Buscando actualizaciones…'],
@@ -443,6 +451,13 @@ function updateLanguageControl(){
  const back=$('language-back');back.setAttribute('aria-label',t('Back to settings'));back.title=t('Back to settings');
  $('theme-label').textContent=t('Appearance');$('theme-value').textContent=t(theme==='dark'?'Dark':'Light');
  const themeToggle=$('theme-toggle');themeToggle.setAttribute('aria-label',t('Dark mode'));themeToggle.checked=theme==='dark';
+ $('personal-label').textContent=t('Personal instructions');$('personal-heading').textContent=t('Personal instructions');
+ $('personal-button').setAttribute('aria-label',t('Personal instructions'));$('personal-button').title=t('Personal instructions');
+ $('personal-hint').textContent=t('Shared by all accounts. Do not include passwords or sensitive data.');
+ $('personal-input-label').textContent=t('Personal instructions');$('personal-input').setAttribute('aria-label',t('Personal instructions'));
+ $('personal-menu').setAttribute('aria-label',t('Personal instructions'));
+ const personalBack=$('personal-back');personalBack.setAttribute('aria-label',t('Back to settings'));personalBack.title=t('Back to settings');
+ updatePersonalControl(false);
  for(const label of document.querySelectorAll('[data-tuto-label]'))label.textContent=t('Tour with Milo');
  $('tuto-dialog').querySelector('[data-tuto-close]').setAttribute('aria-label',t('Close'));
  $('tuto-prev').setAttribute('aria-label',t('Previous'));
@@ -458,15 +473,77 @@ function closeLanguageMenu(restoreFocus=false){
  if(restoreFocus)$('language-button')?.focus();
 }
 function openLanguageMenu(){
+ closePersonalMenu();
  $('language-menu').hidden=false;$('language-button').setAttribute('aria-expanded','true');$('settings-menu').classList.add('show-language');
  $('language-menu').querySelector('[aria-pressed="true"]')?.focus();
 }
-function closeSettings(restoreFocus=false){
+function personalText(raw){
+ const text=raw.replace(/\r\n?/g,'\n');
+ if(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/.test(text))return {error:'Personal instructions cannot contain control characters other than line breaks and tabs.'};
+ return {value:text.trim()};
+}
+function updatePersonalControl(forceValue=false){
+ const input=$('personal-input');if(!input)return;
+ if(forceValue)input.value=personalInstructions.draft;
+ const raw=input.value??'',count=$('personal-count');
+ if(count){count.textContent=`${raw.length} / ${MAX_PERSONAL_INSTRUCTIONS}`;count.classList.toggle('is-over',raw.length>MAX_PERSONAL_INSTRUCTIONS)}
+ const {value,error}=personalText(raw);
+ const tooLong=value!==undefined&&value.length>MAX_PERSONAL_INSTRUCTIONS;
+ const invalid=tooLong?'Personal instructions must be at most 2000 characters.':error||'';
+ const status=$('personal-status');
+ if(status){
+  const message=personalInstructions.status||invalid;
+  status.textContent=message?t(message):'';
+  status.classList.toggle('is-error',!!invalid||personalInstructions.error);
+  status.classList.toggle('is-saved',!invalid&&!personalInstructions.error&&personalInstructions.status==='Saved');
+ }
+ const save=$('personal-save');
+ if(save){save.textContent=t(personalInstructions.busy?'Saving…':'Save');save.disabled=personalInstructions.busy||!!invalid||value===personalInstructions.saved}
+}
+function updatePersonalFromState(value){
+ const next=typeof value==='string'?value:'';
+ if(!personalInstructions.loaded||(personalInstructions.draft===personalInstructions.saved&&personalInstructions.draft!==next)){
+  personalInstructions.saved=next;personalInstructions.draft=next;personalInstructions.loaded=true;
+  updatePersonalControl(true);
+ }
+}
+function closePersonalMenu(restoreFocus=false){
+ const menu=$('personal-menu');
+ if(menu&&!menu.hidden){menu.hidden=true;$('personal-button').setAttribute('aria-expanded','false');$('settings-menu').classList.remove('show-personal')}
+ if(restoreFocus)$('personal-button')?.focus();
+}
+function openPersonalMenu(){
  closeLanguageMenu();
- const menu=$('settings-menu');if(menu&&!menu.hidden){menu.hidden=true;menu.classList.remove('show-language');$('settings-button').setAttribute('aria-expanded','false')}
+ $('personal-menu').hidden=false;$('personal-button').setAttribute('aria-expanded','true');$('settings-menu').classList.add('show-personal');
+ updatePersonalControl(true);
+ $('personal-input').focus();
+}
+async function savePersonalInstructions(){
+ if(personalInstructions.busy)return;
+ const input=$('personal-input'),{value,error}=personalText(input.value);
+ if(error||value.length>MAX_PERSONAL_INSTRUCTIONS){updatePersonalControl(false);return}
+ if(value===personalInstructions.saved)return;
+ const saveFocused=document.activeElement===$('personal-save');
+ personalInstructions.draft=input.value;personalInstructions.busy=true;personalInstructions.status='';personalInstructions.error=false;
+ updatePersonalControl(false);
+ try{
+  const result=await api('/action',{action:'personal_instructions',text:value});
+  personalInstructions.saved=typeof result.personal_instructions==='string'?result.personal_instructions:value;
+  personalInstructions.draft=personalInstructions.saved;personalInstructions.loaded=true;
+  personalInstructions.status='Saved';personalInstructions.error=false;
+ }catch(err){personalInstructions.status=err.message;personalInstructions.error=true}
+ finally{
+  personalInstructions.busy=false;updatePersonalControl(true);
+  if(saveFocused)$('personal-input')?.focus({preventScroll:true});
+ }
+}
+function closeSettings(restoreFocus=false){
+ closeLanguageMenu();closePersonalMenu();
+ const menu=$('settings-menu');if(menu&&!menu.hidden){menu.hidden=true;menu.classList.remove('show-language','show-personal');$('settings-button').setAttribute('aria-expanded','false')}
  if(restoreFocus)$('settings-button')?.focus();
 }
 function openSettings(){
+ closeLanguageMenu();closePersonalMenu();
  $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('language-button').focus();
 }
 function applyTheme(){
@@ -476,9 +553,16 @@ function applyTheme(){
 }
 applyTheme();
 $('theme-toggle').addEventListener('change',e=>{theme=e.target.checked?'dark':'light';applyTheme()});
+$('personal-input').addEventListener('input',()=>{
+ personalInstructions.draft=$('personal-input').value;personalInstructions.status='';personalInstructions.error=false;
+ updatePersonalControl(false);
+});
 document.addEventListener('click',e=>{
  if(e.target.closest('#settings-button')){if($('settings-menu').hidden)openSettings();else closeSettings(true);return}
  if(e.target.closest('#language-back')){closeLanguageMenu(true);return}
+ if(e.target.closest('#personal-back')){closePersonalMenu(true);return}
+ if(e.target.closest('#personal-button')){if($('personal-menu').hidden)openPersonalMenu();else closePersonalMenu(true);return}
+ if(e.target.closest('#personal-save')){savePersonalInstructions();return}
  const choice=e.target.closest('[data-language]');
  if(choice){language=choice.dataset.language;languageVersion++;const selected=language;try{localStorage.setItem('student-mcp.language',language)}catch{}updateLanguageControl();render();closeSettings(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
  if(e.target.closest('#language-button')){if($('language-menu').hidden)openLanguageMenu();else closeLanguageMenu(true);return}
@@ -495,7 +579,8 @@ $('lightbox').addEventListener('close',()=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- if(!$('language-menu').hidden){e.preventDefault();closeLanguageMenu(true)}
+ if(!$('personal-menu').hidden){e.preventDefault();closePersonalMenu(true)}
+ else if(!$('language-menu').hidden){e.preventDefault();closeLanguageMenu(true)}
  else if(!$('settings-menu').hidden){e.preventDefault();closeSettings(true)}
 });
 document.addEventListener('focusin',e=>{if(!e.target.closest('#settings-control'))closeSettings()});
@@ -1664,6 +1749,7 @@ async function refresh(background=false){
  try{
   const version=languageVersion,d=await api('/state');
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
+  updatePersonalFromState(d.personal_instructions);
    updateState=await api('/update').catch(()=>updateState);renderUpdate();
   // Polling may update status, but must never replace an active form or pending settings.
   const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart,state.public,state.local])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart,d.public,d.local]);

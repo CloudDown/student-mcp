@@ -91,9 +91,9 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .settings-control>.icon-button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(hover:hover) and (pointer:fine){.settings-control>.icon-button:hover{color:var(--ink)}}
 .header-menu{position:absolute;right:0;top:calc(100% + .5rem);width:11rem;padding:.375rem;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);backdrop-filter:blur(20px) saturate(150%);box-shadow:0 8px 32px #20203418}
-.header-menu :is(a,button):not(.settings-row):not(.language-back){display:flex;align-items:center;gap:.625rem;width:100%;min-height:40px;padding:.375rem .625rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink);font-size:.875rem;font-weight:500;text-align:left;text-decoration:none}
+.header-menu :is(a,button):not(.settings-row):not(.language-back):not(.personal-save){display:flex;align-items:center;gap:.625rem;width:100%;min-height:40px;padding:.375rem .625rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink);font-size:.875rem;font-weight:500;text-align:left;text-decoration:none}
 .header-menu :is(a,button):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
-@media(pointer:coarse){.header-menu :is(a,button):not(.settings-row):not(.language-back){min-height:var(--button-height)}}
+@media(pointer:coarse){.header-menu :is(a,button):not(.settings-row):not(.language-back):not(.personal-save){min-height:var(--button-height)}}
 .language-menu .language-flag{display:grid;place-items:center;width:1.5rem;height:1.0625rem;flex:none;overflow:hidden;border:1px solid #00000012;border-radius:.25rem;box-shadow:0 1px 2px #20203412}
 .language-menu .language-flag svg{display:block;width:100%;height:100%;fill:initial;stroke:none}
 .language-menu .language-check{visibility:hidden;margin-left:auto;color:var(--blue);width:.5rem;height:.875rem;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(-.25rem,-.125rem) rotate(45deg)}
@@ -108,7 +108,7 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .tool-card{min-width:0;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin:0 0 1rem;padding:1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:1.25rem;box-shadow:var(--shadow)}
 .tool-card h2{font:600 .875rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;margin:0}
 .tool-card p{font-size:.875rem;line-height:1.6;color:var(--subtle);margin:.625rem 0 0;overflow-wrap:anywhere}
-@media(hover:hover){.header-menu :is(a,button):not(.settings-row):not(.language-back):hover{background:var(--hover)}}
+@media(hover:hover){.header-menu :is(a,button):not(.settings-row):not(.language-back):not(.personal-save):hover{background:var(--hover)}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.header-menu{background:var(--surface);backdrop-filter:none}}
 /* Keep the existing look, but give controls one consistent hierarchy and shape. */
 .full-button{min-height:3rem;padding:.75rem 1rem;border-radius:.75rem;font-size:.9375rem;font-weight:600;line-height:1.25}
@@ -348,8 +348,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .settings-icon--startup{--icon-bg:var(--pastel-mint);--icon-ink:#08724d}
 .settings-icon--help{--icon-bg:var(--pastel-sky);--icon-ink:var(--sky-ink)}
 .settings-icon--report{--icon-bg:var(--pastel-rose);--icon-ink:var(--rose-ink)}
+.settings-icon--personal{--icon-bg:var(--pastel-mint);--icon-ink:#08724d}
 .settings-icon--language circle{fill:#fff;fill-opacity:.62}
-[data-theme="dark"] .settings-icon--startup{--icon-ink:#8fe3c2}
+[data-theme="dark"] .settings-icon--startup,[data-theme="dark"] .settings-icon--personal{--icon-ink:#8fe3c2}
 [data-theme="dark"] .settings-icon--language circle{fill-opacity:.14}
 .settings-label{flex:1;min-width:0}
 .settings-value{flex:none;color:var(--subtle);font-size:.8125rem;font-weight:500}
@@ -372,6 +373,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .language-head{gap:.375rem;padding:0 0 .25rem}
 .language-head .settings-heading{padding:.25rem 0}
 .language-menu [data-language]{min-height:44px}
+.personal-menu{left:auto;right:0;top:0;width:100%;min-width:0;max-height:calc(100dvh - 5rem);overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.settings-menu.show-personal{width:min(24rem,calc(100vw - 1.5rem));overflow:visible;max-height:none}
+.settings-menu.show-personal .settings-main>:not(#personal-menu){display:none}
+.settings-menu.show-personal .personal-menu{position:static;max-height:calc(100dvh - 5rem)}
+.personal-head{display:flex;align-items:center;gap:.375rem;padding:0 0 .25rem}
+.personal-head .settings-heading{padding:.25rem 0}
+.personal-back{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--subtle)}
+.personal-back svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.personal-hint{margin:.125rem .25rem .5rem;color:var(--subtle);font-size:.75rem;line-height:1.4}
+.personal-input{display:block;width:100%;min-height:8.5rem;resize:vertical;padding:.625rem .75rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--canvas);color:var(--ink);font:inherit;font-size:.875rem;line-height:1.45}
+.personal-input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.personal-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.375rem}
+.personal-count{color:var(--subtle);font-size:.75rem;font-variant-numeric:tabular-nums}
+.personal-count.is-over{color:var(--red)}
+.personal-save{min-height:44px;padding:.5rem .875rem;border:0;border-radius:999px;background:var(--blue-strong);color:var(--on-accent);font-size:.8125rem;font-weight:600}
+.personal-save:disabled{opacity:.55;cursor:default}
+@media(hover:hover) and (pointer:fine){.personal-save:not(:disabled):hover{background:var(--blue-hover)}}
+.personal-status{min-height:1.125rem;margin:.375rem .25rem 0;font-size:.75rem;line-height:1.4;color:var(--subtle)}
+.personal-status.is-error{color:var(--red)}
+.personal-status.is-saved{color:var(--green)}
 @media(max-width:40rem){
  .settings-menu{width:min(18rem,calc(100vw - 1.5rem))}
 }

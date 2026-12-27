@@ -70,6 +70,8 @@ try{
  const home=()=>page.getByRole('button',{name:'Retour aux services',exact:true}).click();
  await page.goto('http://student.test/#fixture-only');
  await page.locator('.assistant-entry').waitFor();
+ assert.equal(await page.locator('#personal-label').innerText(),'Consignes personnelles');
+ assert.equal(await page.locator('#personal-hint').innerText(),'Partagées par tous les comptes. N’inclus pas de mots de passe ni de données sensibles.');
  assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'3','A ready account and link end the guided path');
  assert.match(await page.locator('.home-coach').innerText(),/Étape 3 sur 3/);
  assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-clin-doeil/);
@@ -330,11 +332,13 @@ try{
  await page.locator('#language-button').click();
  await page.getByRole('button',{name:'Español'}).click();
     await page.waitForFunction(()=>document.querySelector('.setup-stage h2')?.textContent==='Haz tu primera pregunta');
+    assert.equal(await page.locator('#personal-label').innerText(),'Instrucciones personales');
     await noPageScroll('Español guide at 320×568');
  await page.locator('#settings-button').click();
  await page.locator('#language-button').click();
  await page.getByRole('button',{name:'English'}).click();
     await page.waitForFunction(()=>document.querySelector('.setup-stage h2')?.textContent==='Ask your first question');
+    assert.equal(await page.locator('#personal-label').innerText(),'Personal instructions');
     await noPageScroll('English guide at 320×568');
  // Keyboard navigation and reduced-motion behavior retain the same guide content.
  await page.emulateMedia({reducedMotion:'reduce'});

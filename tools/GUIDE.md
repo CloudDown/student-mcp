@@ -188,7 +188,15 @@ change the client catalogue, but calls return an explicit disabled-service
 error. Several accounts may share one platform and one MCP link. When more than
 one account of a platform is enabled, those tools require `account_id` (`enum`
 of the live ids). `initialize` instructions list the enabled accounts (name,
-platform, host, id). Configured services expose their full tool list. Write
+platform, host, id) and, when set, the student's **Personal instructions**
+(Preferences in the local window, shared by every account, up to 2,000
+characters). They are appended after the fixed rules in a delimited
+student-authored block in `initialize` and `server/discover`. They apply only
+when compatible with the fixed rules, account isolation, required confirmations
+and tool contracts; on conflict the fixed rules win. No MCP tool can edit this
+text, tool descriptions are unchanged, empty text omits the block, and the text
+is never written to the activity or MCP logs. Do not store passwords or
+sensitive data there. Configured services expose their full tool list. Write
 tools keep `readOnlyHint: false` and `destructiveHint: true` so Claude or
 ChatGPT can ask before changing school data. Older `tools.advanced` /
 `tools.allow_changes` / `allow_write` fields are ignored on load and omitted on

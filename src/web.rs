@@ -585,7 +585,7 @@ fn serve_requests(
                     accounts.push(json!({"service":service,"id":id,"name":current.account_name(service, &id),"url":url,"enabled":current.account_enabled(service, &id)}));
                 }
             }
-            (200, "application/json", json!({"accounts":accounts,"language":current.language,"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
+            (200, "application/json", json!({"accounts":accounts,"language":current.language,"personal_instructions":current.personal_instructions().unwrap_or_default(),"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
         } else if request.method() == &Method::Get && path == "/assistants" {
             match crate::assistants::scan() {
                 Ok(status) => (
@@ -746,7 +746,7 @@ fn background_action(action: &str) -> bool {
 fn action_allowed_during_job(action: &str, checking: bool) -> bool {
     matches!(
         action,
-        "stop" | "links" | "autostart" | "language" | "service_enabled"
+        "stop" | "links" | "autostart" | "language" | "service_enabled" | "personal_instructions"
     ) || (checking && matches!(action, "rename_account"))
 }
 
@@ -764,6 +764,15 @@ fn respond_action(request: tiny_http::Request, result: Result<Value, String>) {
         response.add_header(Header::from_bytes(name, value).unwrap());
     }
     let _ = request.respond(response);
+}
+
+fn save_personal_instructions(args: &Value) -> Result<Value, String> {
+    let text = args
+        .get("text")
+        .and_then(Value::as_str)
+        .ok_or("Provide personal instructions as text.")?;
+    let updated = Settings::set_personal_instructions(text)?;
+    Ok(json!({"personal_instructions":updated.personal_instructions().unwrap_or_default()}))
 }
 
 fn action(
@@ -788,6 +797,7 @@ fn action(
                 .map_err(|e| e.to_string())?;
             return Ok(json!({}));
         }
+        "personal_instructions" => return save_personal_instructions(args),
         "autostart" => {
             crate::autostart::set(args["enabled"] == true)?;
             return Ok(json!({}));
@@ -961,12 +971,34 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
 
 #[cfg(test)]
 mod tests {
-    use super::action_allowed_during_job;
+    use super::{action, action_allowed_during_job};
+    use crate::config::{
+        config_path, tests::with_temp_config, Settings, MAX_PERSONAL_INSTRUCTIONS,
+    };
+    use crate::tunnel::Tunnel;
+    use serde_json::{json, Value};
+    use std::sync::atomic::AtomicBool;
+
+    fn run_action(args: Value) -> Result<Value, String> {
+        let mut pending = None;
+        let mut browser_login = None;
+        let mut tunnel = Tunnel::default();
+        action(
+            &args,
+            &mut pending,
+            &mut browser_login,
+            &AtomicBool::new(true),
+            &mut tunnel,
+            0,
+        )
+    }
 
     #[test]
     fn service_can_be_toggled_during_any_job() {
         assert!(action_allowed_during_job("service_enabled", true));
         assert!(action_allowed_during_job("service_enabled", false));
+        assert!(action_allowed_during_job("personal_instructions", true));
+        assert!(action_allowed_during_job("personal_instructions", false));
         assert!(action_allowed_during_job("rename_account", true));
         assert!(!action_allowed_during_job("rename_account", false));
         assert!(!action_allowed_during_job("disconnect", true));
@@ -974,5 +1006,122 @@ mod tests {
         assert!(!action_allowed_during_job("advanced_tools", false));
         assert!(!action_allowed_during_job("allow_changes", true));
         assert!(!action_allowed_during_job("allow_changes", false));
+    }
+
+    #[test]
+    fn personal_instructions_action_validates_persists_and_clears() {
+        with_temp_config(|| {
+            let saved = run_action(json!({
+                "action": "personal_instructions",
+                "text": "  Réponds en français.\r\nCite les pages.  "
+            }))
+            .unwrap();
+            assert_eq!(
+                saved["personal_instructions"],
+                "Réponds en français.\nCite les pages."
+            );
+            assert_eq!(
+                Settings::load().personal_instructions().as_deref(),
+                Some("Réponds en français.\nCite les pages.")
+            );
+
+            let too_long = "a".repeat(MAX_PERSONAL_INSTRUCTIONS + 1);
+            let before = std::fs::read_to_string(config_path()).unwrap();
+            let error = run_action(json!({
+                "action": "personal_instructions",
+                "text": too_long
+            }))
+            .unwrap_err();
+            assert!(error.contains("at most 2000 characters"));
+            assert!(
+                !error.contains(&too_long),
+                "validation errors must not echo the text"
+            );
+            assert_eq!(std::fs::read_to_string(config_path()).unwrap(), before);
+
+            let secret = "private-sentinel\u{0007}value";
+            let error = run_action(json!({
+                "action": "personal_instructions",
+                "text": secret
+            }))
+            .unwrap_err();
+            assert!(error.contains("control characters"));
+            assert!(!error.contains("private-sentinel"));
+            assert_eq!(std::fs::read_to_string(config_path()).unwrap(), before);
+
+            assert!(run_action(json!({"action": "personal_instructions"})).is_err());
+            assert_eq!(std::fs::read_to_string(config_path()).unwrap(), before);
+
+            let cleared = run_action(json!({
+                "action": "personal_instructions",
+                "text": " \n\t "
+            }))
+            .unwrap();
+            assert_eq!(cleared["personal_instructions"], "");
+            assert!(Settings::load().personal_instructions().is_none());
+            let disk: Value =
+                serde_json::from_str(&std::fs::read_to_string(config_path()).unwrap()).unwrap();
+            assert!(disk.get("personal_instructions").is_none());
+        });
+    }
+
+    #[test]
+    fn personal_instructions_never_reach_server_logs() {
+        let sentinel = "student-private-preference-8472";
+        with_temp_config(|| {
+            struct Restore(Option<std::ffi::OsString>, std::path::PathBuf);
+            impl Drop for Restore {
+                fn drop(&mut self) {
+                    if let Some(value) = self.0.take() {
+                        std::env::set_var("STUDENT_MCP_TEST_LOG", value);
+                    } else {
+                        std::env::remove_var("STUDENT_MCP_TEST_LOG");
+                    }
+                    let _ = std::fs::remove_dir_all(&self.1);
+                }
+            }
+            let dir = std::env::temp_dir().join(format!(
+                "student-personal-log-{}-{}",
+                std::process::id(),
+                crate::config::random_hex(6)
+            ));
+            std::fs::create_dir_all(&dir).unwrap();
+            let previous = std::env::var_os("STUDENT_MCP_TEST_LOG");
+            std::env::set_var("STUDENT_MCP_TEST_LOG", dir.join("personal"));
+            let _guard = Restore(previous, dir.clone());
+
+            let saved = run_action(json!({
+                "action": "personal_instructions",
+                "text": format!("{sentinel}\nToujours vérifier les sources.")
+            }))
+            .unwrap();
+            assert_eq!(
+                saved["personal_instructions"],
+                format!("{sentinel}\nToujours vérifier les sources.")
+            );
+            let settings = Settings::load();
+            let init = crate::mcp::handle_message(
+                &settings,
+                &json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}),
+            )
+            .unwrap();
+            assert!(init["result"]["instructions"]
+                .as_str()
+                .unwrap()
+                .contains(sentinel));
+            let status = crate::mcp::dispatch_tool(&settings, "student_status", &json!({}));
+            assert!(!status.to_string().contains(sentinel));
+            crate::request_log::record("POST", "/action", 200, None);
+            for path in [
+                crate::request_log::mcp_log_path(),
+                crate::request_log::activity_log_path(),
+            ] {
+                let logged = std::fs::read_to_string(path).unwrap_or_default();
+                assert!(
+                    !logged.contains(sentinel),
+                    "personal text leaked into a log"
+                );
+            }
+        });
     }
 }
