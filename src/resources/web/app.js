@@ -1321,17 +1321,17 @@ function serviceScreen(){
 }
 function verifyScreenContent(){return `<h2>Identity verification</h2><p class="subtitle" data-server-text lang="${messageLang(state.verification)}">${esc(t(state.verification))}</p><form id="verify-form">${input('code','Security code (6 digits)','000000','text','','one-time-code')}${notice()}<button class="full-button primary" ${state.busy?'disabled':''}>${state.busy?'Verifying…':'Verify and connect'}</button></form><button class="full-button secondary" data-action="resend" ${state.busy?'disabled':''}>Send a new code</button><button class="full-button secondary" data-action="cancel" ${state.busy?'disabled':''}>Cancel verification</button>`}
 function linkDetail(url){const cut=url.indexOf('/mcp/');return `<div class="link-detail" dir="ltr">${cut>0?`<span class="link-origin">${esc(url.slice(0,cut))}</span><wbr>${esc(url.slice(cut))}`:esc(url)}</div>`}
-function localCard(){const live=state.local&&!!state.localLink;return `<div class="link-sheet-body" data-link-card="local" data-state="${live?'active':'off'}"><div class="status-row">${live?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('local')}`:`<span class="node-state"><i class="node-dot idle"></i>${t('Off')}</span>`}</div>${live?linkDetail(state.localLink):''}</div>`}
-function publicCard(){const ready=publicLinkReady();const message=publicMessage(),dot=message==='Unavailable'?'bad':message==='Off'?'idle':'wait';return `<div class="link-sheet-body" data-link-card="public" data-state="${ready?'active':dot}"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(message))}</span>`}</div>${ready?linkDetail(state.link):''}</div>`}
-function linkSetting(name,label,tone,iconName,card){
+function localCard(){const live=state.local&&!!state.localLink;return live?`<div class="link-sheet-body" data-link-card="local" data-state="active">${linkDetail(state.localLink)}</div>`:''}
+function publicCard(){const ready=publicLinkReady(),message=publicMessage();if(ready)return `<div class="link-sheet-body" data-link-card="public" data-state="active">${linkDetail(state.link)}</div>`;if(message==='Off')return '';return `<div class="link-sheet-body" data-link-card="public" data-state="${message==='Unavailable'?'unavailable':'waiting'}"><p class="link-status">${esc(t(message))}</p></div>`}
+function linkSetting(name,label,tone,iconName,card,action){
  const id=`link-${name}`;
- return `<div class="link-setting link-setting--${tone}"><div class="link-setting-head"><span class="link-setting-icon" aria-hidden="true">${icon(iconName)}</span><label class="section-label" for="${id}">${t(label)}</label><input class="switch" id="${id}" type="checkbox" name="${name}" ${state[name]?'checked':''}></div>${card}</div>`;
+ return `<div class="link-setting link-setting--${tone}"><div class="link-setting-head"><span class="link-setting-icon" aria-hidden="true">${icon(iconName)}</span><label class="section-label" for="${id}">${t(label)}</label>${action}<input class="switch" id="${id}" type="checkbox" name="${name}" ${state[name]?'checked':''}></div>${card}</div>`;
 }
 function linkScreen(){return `
   <header class="links-heading"><button class="back" data-screen="home" aria-label="${t('Back to services')}" title="${t('Back to services')}">${icon('back')}</button><h1>${t('Your links')}</h1></header>
   <section class="link-settings" aria-label="${t('Your links')}">
-   ${linkSetting('local','On this computer','mint','laptop',localCard())}
-   ${linkSetting('public','From the web','sky','globe',publicCard())}
+   ${linkSetting('local','On this computer','mint','laptop',localCard(),state.local&&state.localLink?copyLinkButton('local'):'')}
+   ${linkSetting('public','From the web','sky','globe',publicCard(),publicLinkReady()?copyLinkButton('public'):'')}
   </section>
   ${notice()}`}
 function publicMessage(){
@@ -1447,7 +1447,7 @@ function tutoTips(context){
    say('Turn this on for an online assistant. Turn it off again to cut off web access. This tour never changes the switch.',
     'Active cet interrupteur pour un assistant en ligne. Désactive-le pour couper l’accès web. La visite ne change aucun réglage.',
     'Activa este interruptor para un asistente en línea. Desactívalo para cortar el acceso web. La visita no cambia los ajustes.'));
-  step(publicLinkReady()?'[data-copy="public"]':'[data-link-card="public"]','reflechi',t('Your public link'),
+  step(publicLinkReady()?'[data-copy="public"]':'.link-setting--sky','reflechi',t('Your public link'),
    publicLinkReady()?say('Paste the link into the connector settings, never into a chat. Keep it private like a password.',
     'Colle le lien dans les réglages du connecteur, jamais dans la conversation. Garde-le secret comme un mot de passe.',
     'Pega el enlace en los ajustes del conector, nunca en el chat. Guárdalo como una contraseña.')
@@ -1989,7 +1989,7 @@ document.addEventListener('change',async e=>{
   if(replacement?.dataset.accountId===id)replacement.focus({preventScroll:true});
  }
 });
-document.addEventListener('change',e=>{if(e.target.name==='local'||e.target.name==='public'){const local=e.target.name==='local'?e.target.checked:state.local,publicOn=e.target.name==='public'?e.target.checked:state.public,version=++linksVersion;state.local=local;state.public=publicOn;if(e.target.name==='public')state.tunnel=publicOn?'Starting':'Stopped';linksPending++;const card=document.querySelector('[data-link-card="'+e.target.name+'"]');if(card){card.outerHTML=e.target.name==='local'?localCard():publicCard();localize($('screen'))}else render();linksQueue=linksQueue.catch(()=>{}).then(()=>api('/action',{action:'links',local,public:publicOn})).then(async()=>{if(version===linksVersion){linksPending=0;await refresh()}},async err=>{if(version===linksVersion){linksPending=0;state.notice={text:err.message,error:true};await refresh();render()}})}else if(e.target.name==='autostart'){state.autostart=e.target.checked;send({action:'autostart',enabled:state.autostart})}});
+document.addEventListener('change',e=>{if(e.target.name==='local'||e.target.name==='public'){const local=e.target.name==='local'?e.target.checked:state.local,publicOn=e.target.name==='public'?e.target.checked:state.public,version=++linksVersion;state.local=local;state.public=publicOn;if(e.target.name==='public')state.tunnel=publicOn?'Starting':'Stopped';linksPending++;render();linksQueue=linksQueue.catch(()=>{}).then(()=>api('/action',{action:'links',local,public:publicOn})).then(async()=>{if(version===linksVersion){linksPending=0;await refresh()}},async err=>{if(version===linksVersion){linksPending=0;state.notice={text:err.message,error:true};await refresh();render()}})}else if(e.target.name==='autostart'){state.autostart=e.target.checked;send({action:'autostart',enabled:state.autostart})}});
 document.addEventListener('input',e=>{if(e.target.name)state.draft[e.target.name]=e.target.value;if(e.target.name==='school'){state.schoolIndex=-1;renderFindList();return}if(e.target.form?.id==='connect-form')e.target.form.querySelector('button[type="submit"],button:not([type])').disabled=!connectReady(e.target.form)});
 document.addEventListener('keydown',e=>{
  const input=e.target.closest&&e.target.closest('#school-find');if(!input)return;

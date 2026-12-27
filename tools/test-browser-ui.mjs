@@ -18,6 +18,10 @@ try {
     await page.getByRole('button',{name:label,exact:true}).click();
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
+  async function refreshNow(background=false){
+    await page.waitForFunction(()=>!refreshing);
+    await page.evaluate(value=>refresh(value),background);
+  }
   const update={available:false,current:'0.9.0',error:'No network connection'};
   let rejectRename=false,rejectAccess=false,rejectPersonal=false,personalGate,checkError=null,checkGate;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
@@ -173,7 +177,7 @@ try {
   await page.locator('#personal-button[data-state="draft"]').waitFor({state:'attached'});
   assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Typing during a save keeps the new draft');
   assert.equal(await personalStatus.innerText(),'');
-  await page.evaluate(()=>refresh(true));
+  await refreshNow(true);
   assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Polling keeps the active draft');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#personal-menu').isHidden(),true);
@@ -392,10 +396,10 @@ try {
   await startSignIn();
   assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
   state.browser_login.progress={phase:'opening'};
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.getByText('Opening the sign-in window…',{exact:true}).waitFor();
   state.browser_login.progress={phase:'signin'};
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.getByText('Finish signing in; this page will update automatically.',{exact:true}).waitFor();
   assert.equal(actions.at(-1).action,'browser_connect');
   assert.equal(actions.at(-1).service,'brightspace');
@@ -404,7 +408,7 @@ try {
   await spotlight('.form-screen [role="status"]');
   state.accounts=[{id:'fixture',service:'brightspace',url:'https://school.brightspace.com'}];
   state.browser_login={...state.browser_login,state:'connected'};
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await spotlight('.account-row.active .account-row-select');
   assert.equal(await page.locator('#tuto-title').innerText(),'Your account');
   assert.equal(await page.locator('#tuto-count').innerText(),'1 / 3','Info and Check are no longer tour steps');
@@ -439,7 +443,7 @@ try {
   await page.evaluate(()=>checkSelected());
   await page.locator('.manage-card .hint').waitFor({state:'hidden'});
   state.accounts[0].url='https://school.moodledemo.net';
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.account-row-title').innerText(),'school.moodledemo.net');
   assert.equal(await page.locator('.account-host').count(),0,'An unknown site keeps its domain as the main label');
@@ -452,7 +456,7 @@ try {
   }),'Hostname must not split inside a domain label at 390px');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   state.accounts[0].url='https://school.brightspace.com';
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.setViewportSize({width:1280,height:900});
   checkGate=new Promise(resolve=>{finishCheck=resolve});
   await page.evaluate(()=>{checkSelected();render()});
@@ -496,7 +500,7 @@ try {
   assert.equal(await page.locator('.account-row-title img').count(),0);
   // A second profile on the same platform is chosen by its label, not just its host.
   state.accounts.push({id:'second',service:'brightspace',url:'https://school.brightspace.com',name:'Alex',enabled:true});
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.locator('.account-row.active [data-account]').click();
   await profileName.fill('Campus <test>');
   checkError='A connection operation is in progress. Wait for it to finish.';
@@ -611,7 +615,7 @@ try {
   await page.getByLabel('Site address',{exact:true}).fill('https://moodle.univ-lille.fr');
   await startSignIn();
   state.browser_login={service:'moodle',id:'',state:'manual',error:'This Moodle does not offer browser sign-in. Sign in with your username and password instead.',origin:'https://moodle.univ-lille.fr',progress:{phase:'signin'}};
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.getByLabel('Password',{exact:true}).waitFor();
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.univ-lille.fr');
   await page.getByText('This Moodle does not offer browser sign-in. Sign in with your username and password instead.',{exact:true}).waitFor();
@@ -626,7 +630,7 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.equal(await page.getByRole('checkbox',{name:'Advanced tools'}).count(),0);
   state.accounts=[{id:'moodle',service:'moodle',url:'https://moodle.polymtl.ca',enabled:true}];
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   await page.getByRole('button',{name:'Moodle manage connection',exact:true}).click();
   await page.locator('.service-lead.is-connected').waitFor();
   assert.equal(await page.locator('.account-row-title').innerText(),'Polytechnique Montréal');
@@ -658,7 +662,7 @@ try {
   await page.locator('#browser-connect-form').waitFor({timeout:3000});
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
   assert.equal(await page.evaluate(()=>state.accountId),'');
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
   await startSignIn();
   assert.equal(actions.at(-1).url,'https://studium.umontreal.ca');
@@ -724,7 +728,7 @@ try {
   state.tunnel='Ready(fixture)';
   state.public=true;
   state.link='https://student.example/mcp/fixture';
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   assert.equal(await page.locator('.coach-title').innerText(),'Your services are paused');
   await page.locator('[data-open="moodle"]').click();
   assert.match(await page.locator('.service-lead').innerText(),/account is paused/);
@@ -736,45 +740,69 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   state.accounts.push({...state.accounts[0],id:'second',enabled:true});
-  await page.evaluate(()=>refresh());
+  await refreshNow();
   assert.equal(await page.locator('#state-moodle').innerText(),'Active');
   assert.equal(await page.locator('.coach-title').innerText(),'Your web link is ready');
   // Changing only the web setting while searching must not replace the input.
   await search.focus();
   state.public=false;
-  await page.evaluate(()=>refresh(true));
+  await refreshNow(true);
   assert.ok(await search.evaluate(el=>el===document.activeElement));
   await search.press('Tab');
-  await page.evaluate(()=>refresh(true));
+  await refreshNow(true);
   await page.locator('.copy-home:disabled').waitFor();
   assert.match(await page.locator('.link-value').innerText(),/^Off/);
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2');
   // Links share the notebook direction: back + title row, switches and URLs inside one card each.
-  state.local=true;state.local_link='http://127.0.0.1:8420/mcp/test-local-link';
-  await page.evaluate(()=>refresh());
+  const localLink='http://127.0.0.1:8420/mcp/test-local-link';
+  state.local=true;state.local_link=localLink;
+  await page.evaluate(link=>{state.local=true;state.localLink=link;render()},localLink);
   await page.locator('.link-open[data-screen="links"]').click();
   await page.locator('.links-heading h1').waitFor();
   assert.equal(await page.locator('.links-heading .back').isVisible(),true);
   assert.equal(await page.locator('.link-setting .section-label').count(),2);
+  assert.equal(await page.locator('.links-view .status-dot, .links-view .node-dot').count(),0,'Link cards have no status dots');
+  assert.doesNotMatch(await page.locator('.links-view').innerText(),/\bActive\b|\bActif\b/);
   assert.equal(await page.locator('[data-link-card="local"][data-state="active"] .link-detail').count(),1);
-  assert.equal(await page.locator('[data-link-card="public"] .link-detail').count(),0,'Public link URL stays hidden while off');
+  assert.equal(await page.locator('[data-link-card="public"]').count(),0,'Disabled public link leaves no empty body');
+  assert.equal(await page.locator('[data-copy="public"]').count(),0,'Copy stays hidden while off');
+  const copyBox=await page.locator('[data-copy="local"]').boundingBox(),switchBox=await page.locator('#link-local').boundingBox();
+  assert.ok(copyBox.x+copyBox.width<=switchBox.x+1,'Copy sits left of its switch');
+  assert.ok(Math.abs(copyBox.y+copyBox.height/2-(switchBox.y+switchBox.height/2))<2,'Copy shares the switch row');
   await page.locator('#link-local').focus();
   await page.keyboard.press('Space');
-  await page.locator('[data-link-card="local"][data-state="off"]').waitFor();
+  await page.locator('[data-link-card="local"]').waitFor({state:'detached'});
   await page.waitForFunction(()=>document.activeElement?.id==='link-local');
   assert.equal(await page.locator('#link-local').isChecked(),false);
+  assert.equal(await page.locator('[data-copy="local"]').count(),0,'Copy disappears with the link');
   await page.keyboard.press('Space');
   await page.locator('[data-link-card="local"][data-state="active"] .link-detail').waitFor();
   assert.equal(await page.locator('#link-local').isChecked(),true);
-  assert.equal(await page.locator('[data-link-card="local"] .copy-pill').isVisible(),true);
+  assert.equal(await page.locator('[data-copy="local"]').isVisible(),true);
+  await page.waitForFunction(()=>document.activeElement?.id==='link-local');
+  await page.waitForTimeout(100);
+  state.public=true;state.tunnel='Starting';
+  await refreshNow();
+  assert.equal(await page.locator('[data-link-card="public"] .link-status').innerText(),'Connecting…');
+  assert.equal(await page.locator('.links-view .status-dot, .links-view .node-dot').count(),0);
+  assert.equal(await page.locator('[data-copy="public"]').count(),0);
+  state.tunnel='Failed(test)';
+  await refreshNow();
+  assert.equal(await page.locator('[data-link-card="public"] .link-status').innerText(),'Unavailable');
+  state.public=false;state.tunnel='Stopped';
+  await refreshNow();
+  assert.equal(await page.locator('[data-link-card="public"]').count(),0);
   await page.setViewportSize({width:320,height:568});
   await page.locator('.link-settings').waitFor();
   const linksBox=await page.evaluate(()=>document.querySelector('.link-settings').getBoundingClientRect().toJSON());
   assert.ok(linksBox.x>=0&&linksBox.x+linksBox.width<=321);
+  const headerFits=await page.evaluate(()=>[...document.querySelectorAll('.link-setting-head')].every(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.equal(headerFits,true,'Copy, label and switch fit at 320px');
   // Dismissing Milo stays dismissed across stages, reloads and legacy saved stages.
+  await page.setViewportSize({width:1280,height:900});
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   state.public=true;state.tunnel='Ready(fixture)';state.link='https://student.example/mcp/fixture';
-  await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');render()});
+  await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');return refresh()});
   await page.locator('.home-coach[data-step="3"] [data-coach-dismiss]').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('student-mcp.coach-hidden')),'1');
   assert.equal(await page.locator('.home-coach').count(),0);

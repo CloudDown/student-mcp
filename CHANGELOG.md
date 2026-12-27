@@ -10,8 +10,9 @@ Notable changes, newest first. Downloads for each release are on the
   delimited student-authored block. Fixed rules, account isolation and required
   confirmations take precedence; no MCP tool can modify the text and it never
   reaches the logs.
-- **Cleaner link settings and guide dismissal.** Each link switch and its URL sit
-  in one card. Hiding Milo’s guide stays hidden when the setup stage changes.
+- **Cleaner link settings and guide dismissal.** Each link switch, Copy button
+  and URL sit together without status dots. Hiding Milo’s guide stays hidden
+  when the setup stage changes.
 - **T3 Code and visible scan feedback.** Local assistant detection and setup now
   include T3 Code, and Scan again keeps its spinner visible long enough to read.
 

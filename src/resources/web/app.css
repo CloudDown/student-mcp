@@ -1054,16 +1054,19 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .links-view .link-setting .switch{flex:none;margin:0}
 .links-view .link-setting .switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .links-view .link-sheet-body{padding:1rem 1.125rem 1.25rem;border-top:1px solid var(--border)}
-.links-view .status-row{min-height:44px}
-.links-view .status-row>span{font-size:.875rem;font-weight:550;color:var(--ink)}
-.links-view .status-row .node-state{color:var(--subtle);font-weight:500}
-.links-view .link-detail{margin-top:.875rem;padding:.875rem 1rem;border-radius:.875rem;background:var(--canvas);color:var(--ink);font:.8125rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
-.links-view .link-detail{text-wrap:pretty}
+.links-view .link-detail{padding:.875rem 1rem;border-radius:.875rem;background:var(--canvas);color:var(--ink);font:.8125rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;user-select:all;text-wrap:pretty}
+.links-view .link-status{margin:0;color:var(--subtle);font-size:.875rem;line-height:1.5}
 .links-view .link-origin{color:var(--subtle)}
-.links-view .copy-pill{min-height:44px;padding:0 1rem;border-radius:999px}
+.links-view .link-setting-head .copy-pill{min-height:44px;margin-left:.25rem;padding:0 .875rem;border-radius:999px}
 @media(max-width:40rem){
  .app.links-view{padding-top:max(5rem,calc(env(safe-area-inset-top) + 4rem))}
  .links-view .links-heading{margin-bottom:1.25rem}
  .links-view .link-setting-head{padding:.75rem 1rem;gap:.625rem}
+ .links-view .link-setting-head .copy-pill{margin-left:0;padding-inline:.75rem}
  .links-view .link-sheet-body{padding:.875rem 1rem 1rem}
+}
+@media(max-width:22rem){
+ .links-view .link-setting-head{gap:.375rem;padding-inline:.625rem}
+ .links-view .link-setting-head .copy-pill{padding-inline:.625rem}
+ .links-view .link-setting-icon{width:2.5rem;height:2.5rem}
 }
