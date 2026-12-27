@@ -57,7 +57,7 @@ await page.route('http://student.test/**',async route=>{
 });
 async function shot(name){
   await page.evaluate(()=>document.fonts.ready);
-  await page.locator('.service-head img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+  await page.locator('.service-head img,.local-apps img:visible').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   if(errors.length)throw new Error(errors.join('\n'));
   await page.screenshot({path:new URL(name,out).pathname,animations:'disabled'});
 }

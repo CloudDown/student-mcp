@@ -560,13 +560,33 @@ function guideOpen(id){return `<a class="full-button primary guide-link" href="$
  };
 function localAppCard(app){
  const selected=localAssistants.selected===app.assistant,mark=app.name.replace(/[^A-Za-z0-9]/g,'').slice(0,2),logo=localLogos[app.assistant];
- const visual=logo?`<img class="local-app-logo" src="${logo}" alt="" width="128" height="128" loading="lazy" decoding="async">`:`<span class="local-app-mark" aria-hidden="true">${esc(mark)}</span>`;
- const statusText=app.configured?t('Configured'):'';
- return `<li class="local-app-item${selected?' is-selected':''}${app.configured?' is-ready':''}"><button class="local-app-card${app.configured?' is-ready':''}" data-local-assistant="${esc(app.assistant)}" aria-pressed="${selected}" ${!app.detected||state.assistantBusy||localAssistants.scanning?'disabled':''}>${visual}<span class="local-app-copy"><span class="local-app-name">${esc(app.name)}</span></span>${!selected&&statusText?`<span class="local-app-state">${statusText}</span>`:''}</button>${selected?`<button class="local-inline-action ${app.configured?'is-remove':'is-setup'}" ${app.configured?`data-assistant-remove="${esc(app.assistant)}"`:`data-assistant-confirm="${esc(app.assistant)}"`} ${state.assistantBusy?'disabled':''}>${t(app.configured?(state.assistantBusy?'Removing…':'Remove setup'):state.assistantBusy?'Connecting…':'Confirm setup')}</button>`:''}</li>`;
+ const visual=logo?`<img class="local-app-logo" src="${logo}" alt="" width="128" height="128" loading="${app.detected?'eager':'lazy'}">`:`<span class="local-app-mark" aria-hidden="true">${esc(mark)}</span>`;
+ const status=app.configured?`<span class="local-app-state">${icon('check')}${t('Configured')}</span>`:
+  app.detected&&!selected?`<span class="local-app-add">${icon('plus')}</span>`:'';
+ const action=app.configured?(state.assistantBusy?'Removing…':'Remove setup'):(state.assistantBusy?'Connecting…':'Confirm setup');
+ return `<li class="local-app-item${selected?' is-selected':''}${app.configured?' is-ready':''}">
+  <button class="local-app-card" data-local-assistant="${esc(app.assistant)}" aria-pressed="${selected}" ${!app.detected||state.assistantBusy||localAssistants.scanning?'disabled':''}>
+   ${visual}<span class="local-app-name"${selected?' id="local-selected-name"':''}>${esc(app.name)}</span>${status}
+  </button>
+  ${selected?`<button class="local-inline-action ${app.configured?'is-remove':'is-setup'}" data-assistant-${app.configured?'remove':'confirm'}="${esc(app.assistant)}" aria-describedby="local-selected-name" ${state.assistantBusy?'disabled':''}>${t(action)}</button>`:''}
+ </li>`;
 }
 function localAppsScreen(){
  const items=localAssistants.items||[],found=items.filter(app=>app.detected),missing=items.filter(app=>!app.detected);
- return `<section class="local-apps" aria-labelledby="local-apps-title"><header class="local-apps-head"><h2 id="local-apps-title" class="section-label">${t('Detected apps')}</h2><button class="local-scan" data-assistant-scan ${state.assistantBusy||localAssistants.scanning?'disabled':''}>${icon('refresh')}<span>${t(localAssistants.scanning?'Scanning…':'Scan again')}</span></button></header><div role="status" aria-live="polite">${localAssistants.scanning?`<p class="busy">${t('Scanning…')}</p>`:''}${localAssistants.error?`<p class="local-scan-error" role="alert">${esc(localAssistants.error)}</p>`:''}${!localAssistants.scanning&&localAssistants.items&&!found.length?`<p class="local-note">${t('No supported local app was found.')}</p>`:''}</div><ul class="local-app-list">${found.map(localAppCard).join('')}</ul>${missing.length?`<details class="other-apps"><summary>${t('Not detected apps')} (${missing.length})</summary><ul class="local-app-list is-muted">${missing.map(localAppCard).join('')}</ul></details>`:''}</section>`;
+ const {scanning,error}=localAssistants,scanLabel=t(scanning?'Scanning…':'Scan again');
+ const empty=!scanning&&!error&&localAssistants.items&&!found.length;
+ const expanded=document.querySelector('.other-apps')?.open;
+ return `<section class="local-apps" aria-labelledby="local-apps-title">
+  <header class="local-apps-head">
+   <img src="${tutoFaces.curieux}" alt="" width="56" height="56">
+   <h2 id="local-apps-title">${t('Detected apps')}</h2>
+   <button class="local-scan" data-assistant-scan title="${scanLabel}" aria-label="${scanLabel}" ${scanning?'aria-disabled="true"':''} ${state.assistantBusy?'disabled':''}>${icon('refresh')}<span>${scanLabel}</span></button>
+  </header>
+  ${error?`<p class="local-scan-error" role="alert">${esc(error)}</p>`:''}
+  <div role="status">${scanning?`<span class="sr-only">${scanLabel}</span>`:''}${empty?`<p class="local-note">${t('No supported local app was found.')}</p>`:''}</div>
+  ${found.length?`<ul class="local-app-list">${found.map(localAppCard).join('')}</ul>`:''}
+  ${missing.length?`<details class="other-apps"${expanded?' open':''}><summary id="other-apps-title">${t('Not detected apps')} (${missing.length})${icon('chevron')}</summary><ul class="local-app-list is-muted">${missing.map(localAppCard).join('')}</ul></details>`:''}
+ </section>`;
 }
 
 async function scanAssistants(){if(localAssistants.scanning||state.assistantBusy)return;localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;render();try{const result=await api('/assistants');localAssistants.items=result.assistants}catch(error){localAssistants.error=error.message}finally{localAssistants.scanning=false;if(state.screen==='assistant')render()}}
@@ -578,7 +598,7 @@ function assistantGuide(id){
 function assistantScreen(){
   const id=state.assistant,info=assistantInfo[id],step=assistantJourney.step;
   const heading=`<header class="assistant-heading">${pageNav('home','Back to services')}<h1>${t('Set up an assistant')}</h1></header>`;
-  if(localAssistants.mode==='local')return `<section style="--accent:var(--accent-local);--accent-strong:var(--accent-local-strong)">${heading}${assistantModes()}${localAppsScreen()}${notice()}</section>`;
+  if(localAssistants.mode==='local')return `<section class="local-setup"><div class="local-toolbar">${heading}${assistantModes()}</div>${localAppsScreen()}${notice()}</section>`;
  const guide=assistantGuide(id);
   return `<section style="--accent:var(--accent-${id});--accent-strong:var(--accent-${id}-strong)">${heading}<div class="assistant-toolbar">${assistantModes()}${assistantSwitcher()}${guideOpen(id)}</div><div class="assistant-workspace assistant-journey"><article class="setup-stage" id="setup-stage"><h2 class="sr-only" id="setup-title" tabindex="-1">${t(guide.title)}</h2><div class="setup-content">${guide.content}</div><nav class="video-steps" aria-label="${t('Setup steps')}">
    <button class="icon-button" type="button" data-guide-previous aria-label="${t('Previous')}" ${step===0?'disabled':''}>${icon('back')}</button>
@@ -587,7 +607,23 @@ function assistantScreen(){
   </nav></article></div>${notice()}</section>`;
 }
 async function openAssistant(id){if(!assistantInfo[id]||state.assistantBusy)return;localAssistants.mode='web';state.assistant=id;assistantJourney.step=0;state.assistantStatus=null;state.assistantConfirm=false;state.assistantRemoveConfirm=false;state.notice=null;state.screen='assistant';render()}
-async function configureAssistant(id){if(state.assistantBusy||localAssistants.selected!==id||localAssistants.items.find(app=>app.assistant===id)?.configured)return;state.assistantBusy=true;state.notice=null;render();try{const status=await api('/action',{action:'assistant_setup',assistant:id});state.assistantStatus=status;state.assistantConfirm=false;localAssistants.items=localAssistants.items.map(app=>app.assistant===id?{...app,...status}:app)}catch(error){state.notice={text:error.message,error:true}}finally{state.assistantBusy=false;if(state.screen==='assistant'){render();if(localAssistants.mode==='local')document.querySelector('.local-inline-action')?.focus({preventScroll:true})}}}
+async function configureAssistant(id){
+ if(state.assistantBusy||localAssistants.selected!==id||localAssistants.items.find(app=>app.assistant===id)?.configured)return;
+ state.assistantBusy=true;state.notice=null;render();
+ try{
+  const status=await api('/action',{action:'assistant_setup',assistant:id});
+  state.assistantStatus=status;state.assistantConfirm=false;
+  localAssistants.items=localAssistants.items.map(app=>app.assistant===id?{...app,...status}:app);
+ }catch(error){state.notice={text:error.message,error:true}}
+ finally{
+  state.assistantBusy=false;
+  if(state.screen==='assistant'){
+   render();
+   // Announce the configured app without moving keyboard focus to Remove.
+   document.querySelector(state.notice?.error?'[data-assistant-confirm]':'.is-selected .local-app-card')?.focus({preventScroll:true});
+  }
+ }
+}
 async function removeAssistant(id){
  if(state.assistantBusy||localAssistants.selected!==id||!localAssistants.items.find(app=>app.assistant===id)?.configured)return;
  state.assistantBusy=true;state.notice=null;render();
@@ -911,6 +947,7 @@ function icon(name){
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/><circle cx="12" cy="12" r="8"/>',
   copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
+  chevron:'<path d="m6 9 6 6 6-6"/>',
   back:'<path d="m12 5-7 7 7 7M5 12h14"/>',
   info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v6M12 7.5v.25"/>',
   refresh:'<path d="M19 8a8 8 0 1 0 1 7M19 3v5h-5"/>',
@@ -1588,7 +1625,7 @@ function render(){
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
  const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
-  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
+  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
  if(focus?.attr)focus.value=active.getAttribute(focus.attr);
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
   screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();

@@ -35,7 +35,8 @@ try{
    if(path==='/update')return route.fulfill({json:{available:false,current:'0.8.1'}});
   if(path.startsWith('/assets/')){
    const file=path.split('/').at(-1),name=file.replace(/\.png$/,'');
-   if(assetNames[name])return route.fulfill({contentType:'image/png',body:readFileSync(new URL(`../src/resources/assets/${assetNames[name]}.png`,import.meta.url))});
+    if(assetNames[name])return route.fulfill({contentType:'image/png',body:readFileSync(new URL(`../src/resources/assets/${assetNames[name]}.png`,import.meta.url))});
+    if(['local-opencode','local-omp','local-pi'].includes(name))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources/assets/'+file,import.meta.url))});
    if(['livres.webp','crayon.webp'].includes(file))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/'+file,import.meta.url))});
    if(path.startsWith('/assets/tuto/')){
     const face=file.replace('.webp','-256.webp');
@@ -242,14 +243,18 @@ try{
    await page.locator('[data-assistant-mode="local"]').click();
    await page.locator('[data-local-assistant="claude"]').waitFor();
    assert.equal(await page.locator('.assistant-workspace').count(),0,'The local view must not show web instructions');
-   assert.equal(await page.locator('.local-app-row').count(),0,'Local apps use the compact gallery, not list rows');
+   await page.getByRole('button',{name:'Relancer le scan',exact:true}).waitFor();
+   assert.equal(await page.locator('.local-apps-head img').evaluate(async img=>{await img.decode();return img.naturalWidth}),256);
    assert.equal(await page.locator('.local-app-card').count(),3);
    assert.equal(await page.locator('.local-app-card .local-app-logo').count(),3,'Known apps use their bundled logos');
    assert.equal(await page.locator('.local-app-card .local-app-mark').count(),0,'Bundled logos replace monogram marks');
-   await page.locator('[data-local-assistant="claude"]').click();
+   await page.locator('[data-local-assistant="claude"]').press('Enter');
+  assert.equal(await page.locator('[data-assistant-confirm="claude"]').evaluate(button=>button===document.activeElement),true);
  assert.equal(actions.length,0,'The first setup click must not write configuration');
  await page.getByRole('button',{name:'Confirmer la configuration',exact:true}).click();
-  await page.locator('[data-assistant-remove="claude"]').waitFor();
+   await page.locator('[data-assistant-remove="claude"]').waitFor();
+   assert.equal(await page.locator('[data-local-assistant="claude"]').evaluate(button=>button===document.activeElement),true,'After setup, focus the configured app, not its removal action');
+   assert.equal(await page.locator('[data-local-assistant="claude"] .local-app-state').innerText(),'Configuré');
   assert.deepEqual(actions,[{action:'assistant_setup',assistant:'claude'}]);
  await snapshot('claude-local-configured');
    await page.locator('[data-local-assistant="claude"]').click();
@@ -258,8 +263,40 @@ try{
   await page.setViewportSize({width:320,height:568});
   await page.locator('.other-apps summary').click();
   await noPageScroll('local apps expanded on a 320×568 screen');
-  await page.locator('[data-local-assistant="claude"]').click();
-  await noPageScroll('selected local app on a 320×568 screen');
+   await page.locator('[data-local-assistant="claude"]').click();
+   await noPageScroll('selected local app on a 320×568 screen');
+   assert.equal(await page.locator('.other-apps').evaluate(details=>details.open),true,'Selecting an app keeps the disclosure open');
+   assert.ok((await page.locator('[data-assistant-remove="claude"]').boundingBox()).height>=44);
+   // A typical installation, including the monochrome logos that also need to work in dark mode.
+   await page.evaluate(()=>{
+    localAssistants.selected=null;
+    localAssistants.items=[
+     ['codex','Codex / ChatGPT Desktop'],['gemini','Gemini CLI'],['opencode','OpenCode'],
+     ['grok-build','Grok Build (CLI)'],['pi','Pi'],['omp','Oh My Pi'],
+    ].map(([assistant,name])=>({assistant,name,detected:assistant!=='omp',configured:assistant==='opencode'}));
+    document.querySelector('.other-apps').open=false;
+    render();
+   });
+   for(const theme of ['dark','light']){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    for(const [width,height] of [[1440,900],[768,800],[390,844],[320,568]]){
+     await page.setViewportSize({width,height});
+     await noOverflow();await noPageScroll(`${theme} local setup at ${width}×${height}`);
+     await verticallyCentered(`${theme} local setup at ${width}×${height}`);
+     const controls=page.locator('.local-setup button:visible,.local-setup summary');
+     assert.ok(await controls.evaluateAll(els=>els.every(el=>el.offsetWidth>=44&&el.offsetHeight>=44)),'Local controls keep 44px touch targets');
+     const rows=page.locator('.local-app-list:not(.is-muted) .local-app-card');
+     assert.ok(await rows.evaluateAll(els=>els.every((el,i)=>!i||el.getBoundingClientRect().top>=els[i-1].getBoundingClientRect().bottom)),'One detected app per row');
+     assert.ok(await rows.locator('img').evaluateAll(async logos=>{
+      await Promise.all(logos.map(img=>img.decode()));
+      return logos.length===5&&logos.every(img=>!getComputedStyle(img).filter.includes('invert'));
+     }),'The logos on white backgrounds stay visible in both themes');
+    }
+   }
+   await page.locator('[data-local-assistant="codex"]').press('Enter');
+   await noOverflow();
+   assert.ok((await page.locator('[data-assistant-confirm="codex"]').boundingBox()).height>=44);
+   assert.equal(actions.length,1,'Selecting another app still requires a separate confirmation');
   await page.locator('[data-assistant-mode="web"]').click();
    assert.equal(await page.locator('.video-steps span').innerText(),'2 / 3','Switching views preserves the web step');
   await page.locator('[data-guide-next]').click();
