@@ -376,7 +376,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 /* Notebook shortcut and full-screen editor. */
 .personal-entry{background:transparent;border-radius:var(--radius-sm)}
 .personal-entry{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;padding:0}
-.personal-entry:focus-visible,.personal-entry[aria-expanded="true"]{outline:2px solid var(--blue);outline-offset:2px}
+.personal-entry:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .personal-entry[data-state="saved"]{background:var(--pastel-mint)}
 .personal-entry[data-state="saved"]::after{content:"";position:absolute;right:4px;bottom:5px;width:4px;height:8px;border:solid var(--active-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .personal-entry[data-state="draft"]{background:var(--pastel-apricot)}
@@ -385,9 +385,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .personal-entry .personal-book{width:32px}
 .personal-book svg{display:block;width:100%}
 .personal-book::after{content:"";position:absolute;inset:15% 0 0 51%;background:url(/assets/crayon.webp) center/contain no-repeat;transform:rotate(-8deg);transform-origin:bottom left}
-@media(hover:hover) and (pointer:fine){
- .personal-entry:hover:not(:focus-visible,[aria-expanded="true"]){outline:1px solid var(--branch);outline-offset:-1px}
-}
 @media(prefers-reduced-motion:no-preference){
  .personal-book::after{transition:transform 180ms ease-out}
  .personal-entry:is(:hover,:focus-visible) .personal-book::after{transform:translate(-.25rem,-.125rem) rotate(6deg)}
