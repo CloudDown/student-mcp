@@ -19,7 +19,7 @@ try {
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
   const update={available:false,current:'0.9.0',error:'No network connection'};
-  let rejectRename=false,rejectAccess=false,rejectPersonal=false,checkError=null,checkGate;
+  let rejectRename=false,rejectAccess=false,rejectPersonal=false,personalGate,checkError=null,checkGate;
   await page.route(/^http:\/\/student(?:-restart)?\.test\//,async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
@@ -38,6 +38,7 @@ try {
       const action=route.request().postDataJSON();actions.push(action);
       if(action.action==='language'){state.language=action.language;return route.fulfill({json:{}})}
       if(action.action==='personal_instructions'){
+        if(personalGate)await personalGate;
         if(rejectPersonal)return route.fulfill({status:400,json:{error:'Personal instructions could not be saved'}});
         if(typeof action.text!=='string'||action.text.trim().length>2000)return route.fulfill({status:400,json:{error:'Personal instructions must be at most 2000 characters.'}});
         state.personal_instructions=action.text.trim();
@@ -114,15 +115,20 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
-  // Personal instructions stay local, are escaped and keep an unsaved draft across polling.
+  // The notebook shows save state without exposing the contents of the draft.
   const personalInput=page.locator('#personal-input'),personalSave=page.locator('#personal-save'),personalStatus=page.locator('#personal-status');
+  const personalButton=page.getByRole('button',{name:'Personal instructions',exact:true});
+  const personalSummary=page.locator('#personal-summary');
   const personalViewport=page.viewportSize();
   await page.locator('#settings-button').click();
-  await page.locator('#personal-button').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-button');
+  assert.equal(await personalSummary.innerText(),'For your assistants');
+  assert.ok((await personalButton.boundingBox()).y<(await page.locator('#language-button').boundingBox()).y);
+  await page.keyboard.press('Enter');
   assert.equal(await page.locator('#personal-menu').isVisible(),true);
   assert.equal(await page.locator('#language-button').isHidden(),true,'Personal instructions replace the other settings rows');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-input');
-  assert.equal(await page.locator('#personal-hint').innerText(),'Shared by all accounts. Do not include passwords or sensitive data.');
+  assert.equal(await page.locator('#personal-hint').innerText(),'Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
   assert.equal(await personalSave.isDisabled(),true);
   const [panelBox,menuBox]=await Promise.all([page.locator('#personal-menu').boundingBox(),page.locator('#settings-menu').boundingBox()]);
   assert.ok(panelBox.x>=menuBox.x&&panelBox.x+panelBox.width<=menuBox.x+menuBox.width+1,'Personal panel stays inside the settings popover');
@@ -138,12 +144,27 @@ try {
   assert.equal(await page.locator('#personal-menu img').count(),0,'Instruction text stays escaped literal text');
   assert.equal(await page.evaluate(()=>window.personalXss),undefined);
   assert.equal(await personalSave.isDisabled(),true,'Unchanged text does not save twice');
+  await page.locator('#personal-back').click();
+  assert.equal(await personalSummary.innerText(),'Instructions saved');
+  assert.equal(await personalButton.getAttribute('data-state'),'saved');
+  assert.ok(!(await personalButton.innerText()).includes('Toujours citer'));
+  await personalButton.click();
+  let finishSave;
+  personalGate=new Promise(resolve=>{finishSave=resolve});
+  await personalInput.fill('Previous version');
+  await personalSave.click();
+  await page.locator('#personal-button[data-state="saving"]').waitFor({state:'attached'});
   await personalInput.fill('Brouillon non enregistré');
+  finishSave();
+  await page.locator('#personal-button[data-state="draft"]').waitFor({state:'attached'});
+  assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Typing during a save keeps the new draft');
+  assert.equal(await personalStatus.innerText(),'');
   await page.evaluate(()=>refresh(true));
   assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Polling keeps the active draft');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#personal-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-button');
+  assert.equal(await personalSummary.innerText(),'Unsaved draft');
   await page.locator('#personal-button').click();
   assert.equal(await personalInput.inputValue(),'Brouillon non enregistré','Reopening keeps the draft');
   rejectPersonal=true;
@@ -166,6 +187,7 @@ try {
   assert.equal(actions.at(-1).text,'');
   assert.equal(await personalInput.inputValue(),'');
   assert.equal(await personalInput.evaluate(el=>el===document.activeElement),true,'Focus returns to the textarea after saving');
+  assert.equal(await page.locator('#personal-button').getAttribute('data-state'),'empty');
   for(const [width,height] of [[320,568],[390,844]]){
     await page.setViewportSize({width,height});
     await page.locator('#personal-input').focus();

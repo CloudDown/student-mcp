@@ -3,7 +3,7 @@ const languages=['fr','es','en'];
 let language='en';
 let languageVersion=0,languageLoaded=false,languageSave=Promise.resolve();
 const MAX_PERSONAL_INSTRUCTIONS=2000;
-const personalInstructions={saved:'',draft:'',loaded:false,busy:false,status:'',error:false};
+const personalInstructions={saved:'',draft:'',version:0,busy:false,status:'',error:false};
 // Theme is a local display preference: light by default, dark when chosen.
 let theme='light';try{if(localStorage.getItem('student-mcp.theme')==='dark')theme='dark'}catch{}
 if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
@@ -40,7 +40,11 @@ const translations={
  'Student MCP':['MCP étudiant','MCP estudiante'],
  'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'], 'Preferences':['Préférences','Preferencias'], 'Appearance':['Apparence','Apariencia'], 'Light':['Clair','Claro'], 'Dark':['Sombre','Oscuro'], 'Dark mode':['Mode sombre','Modo oscuro'], 'Back to settings':['Retour aux réglages','Volver a ajustes'], 'Activate dark mode':['Activer le mode sombre','Activar el modo oscuro'], 'Activate light mode':['Activer le mode clair','Activar el modo claro'],
  'Personal instructions':['Consignes personnelles','Instrucciones personales'],
- 'Shared by all accounts. Do not include passwords or sensitive data.':['Partagées par tous les comptes. N’inclus pas de mots de passe ni de données sensibles.','Compartidas por todas las cuentas. No incluyas contraseñas ni datos sensibles.'],
+ 'For your assistants':['Pour tes assistants','Para tus asistentes'],
+ 'Instructions saved':['Enregistrées','Guardadas'],
+ 'Unsaved draft':['Brouillon non enregistré','Borrador sin guardar'],
+ 'Sent to your assistants for all accounts. Leave out passwords and sensitive data.':['Tes assistants reçoivent ces consignes pour tous tes comptes. Évite les mots de passe et les données sensibles.','Tus asistentes reciben estas instrucciones para todas tus cuentas. No incluyas contraseñas ni datos sensibles.'],
+ 'Example: Keep answers short and cite the page for each source.':['Exemple : Réponds en quelques lignes et cite la page de chaque source.','Ejemplo: Responde en pocas líneas y cita la página de cada fuente.'],
  'Saved':['Enregistré','Guardado'], 'Saving…':['Enregistrement…','Guardando…'],
  'Personal instructions must be at most 2000 characters.':['Les consignes personnelles doivent contenir au maximum 2 000 caractères.','Las instrucciones personales deben tener como máximo 2000 caracteres.'],
  'Personal instructions cannot contain control characters other than line breaks and tabs.':['Les consignes personnelles ne peuvent pas contenir de caractères de contrôle autres que les retours à la ligne et les tabulations.','Las instrucciones personales no pueden contener caracteres de control distintos de los saltos de línea y las tabulaciones.'],
@@ -452,10 +456,8 @@ function updateLanguageControl(){
  $('theme-label').textContent=t('Appearance');$('theme-value').textContent=t(theme==='dark'?'Dark':'Light');
  const themeToggle=$('theme-toggle');themeToggle.setAttribute('aria-label',t('Dark mode'));themeToggle.checked=theme==='dark';
  $('personal-label').textContent=t('Personal instructions');$('personal-heading').textContent=t('Personal instructions');
- $('personal-button').setAttribute('aria-label',t('Personal instructions'));$('personal-button').title=t('Personal instructions');
- $('personal-hint').textContent=t('Shared by all accounts. Do not include passwords or sensitive data.');
- $('personal-input-label').textContent=t('Personal instructions');$('personal-input').setAttribute('aria-label',t('Personal instructions'));
- $('personal-menu').setAttribute('aria-label',t('Personal instructions'));
+ $('personal-hint').textContent=t('Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
+ $('personal-input').placeholder=t('Example: Keep answers short and cite the page for each source.');
  const personalBack=$('personal-back');personalBack.setAttribute('aria-label',t('Back to settings'));personalBack.title=t('Back to settings');
  updatePersonalControl(false);
  for(const label of document.querySelectorAll('[data-tuto-label]'))label.textContent=t('Tour with Milo');
@@ -484,28 +486,33 @@ function personalText(raw){
 }
 function updatePersonalControl(forceValue=false){
  const input=$('personal-input');if(!input)return;
- if(forceValue)input.value=personalInstructions.draft;
+ if(forceValue&&input.value!==personalInstructions.draft)input.value=personalInstructions.draft;
  const raw=input.value??'',count=$('personal-count');
  if(count){count.textContent=`${raw.length} / ${MAX_PERSONAL_INSTRUCTIONS}`;count.classList.toggle('is-over',raw.length>MAX_PERSONAL_INSTRUCTIONS)}
  const {value,error}=personalText(raw);
  const tooLong=value!==undefined&&value.length>MAX_PERSONAL_INSTRUCTIONS;
  const invalid=tooLong?'Personal instructions must be at most 2000 characters.':error||'';
+ const changed=!!invalid||value!==personalInstructions.saved;
+ const entryState=personalInstructions.busy?'saving':changed?'draft':personalInstructions.saved?'saved':'empty';
+ $('personal-button').dataset.state=entryState;
+ $('personal-summary').textContent=t({saving:'Saving…',draft:'Unsaved draft',saved:'Instructions saved',empty:'For your assistants'}[entryState]);
+ input.setAttribute('aria-invalid',String(!!invalid));
  const status=$('personal-status');
  if(status){
-  const message=personalInstructions.status||invalid;
+  const message=invalid||personalInstructions.status;
   status.textContent=message?t(message):'';
   status.classList.toggle('is-error',!!invalid||personalInstructions.error);
   status.classList.toggle('is-saved',!invalid&&!personalInstructions.error&&personalInstructions.status==='Saved');
  }
  const save=$('personal-save');
- if(save){save.textContent=t(personalInstructions.busy?'Saving…':'Save');save.disabled=personalInstructions.busy||!!invalid||value===personalInstructions.saved}
+ if(save){save.textContent=t(personalInstructions.busy?'Saving…':'Save');save.disabled=personalInstructions.busy||!!invalid||!changed}
 }
 function updatePersonalFromState(value){
  const next=typeof value==='string'?value:'';
- if(!personalInstructions.loaded||(personalInstructions.draft===personalInstructions.saved&&personalInstructions.draft!==next)){
-  personalInstructions.saved=next;personalInstructions.draft=next;personalInstructions.loaded=true;
-  updatePersonalControl(true);
- }
+ if(personalInstructions.busy||next===personalInstructions.saved)return;
+ if(personalInstructions.draft===personalInstructions.saved)personalInstructions.draft=next;
+ personalInstructions.saved=next;personalInstructions.status='';personalInstructions.error=false;
+ updatePersonalControl(true);
 }
 function closePersonalMenu(restoreFocus=false){
  const menu=$('personal-menu');
@@ -523,18 +530,20 @@ async function savePersonalInstructions(){
  const input=$('personal-input'),{value,error}=personalText(input.value);
  if(error||value.length>MAX_PERSONAL_INSTRUCTIONS){updatePersonalControl(false);return}
  if(value===personalInstructions.saved)return;
- const saveFocused=document.activeElement===$('personal-save');
- personalInstructions.draft=input.value;personalInstructions.busy=true;personalInstructions.status='';personalInstructions.error=false;
+ if(document.activeElement===$('personal-save'))input.focus({preventScroll:true});
+ const submitted=input.value;
+ personalInstructions.draft=submitted;personalInstructions.busy=true;personalInstructions.status='';personalInstructions.error=false;
  updatePersonalControl(false);
  try{
   const result=await api('/action',{action:'personal_instructions',text:value});
   personalInstructions.saved=typeof result.personal_instructions==='string'?result.personal_instructions:value;
-  personalInstructions.draft=personalInstructions.saved;personalInstructions.loaded=true;
-  personalInstructions.status='Saved';personalInstructions.error=false;
+  personalInstructions.version++;
+  if(personalInstructions.draft===submitted){
+   personalInstructions.draft=personalInstructions.saved;personalInstructions.status='Saved';
+  }
  }catch(err){personalInstructions.status=err.message;personalInstructions.error=true}
  finally{
   personalInstructions.busy=false;updatePersonalControl(true);
-  if(saveFocused)$('personal-input')?.focus({preventScroll:true});
  }
 }
 function closeSettings(restoreFocus=false){
@@ -544,7 +553,7 @@ function closeSettings(restoreFocus=false){
 }
 function openSettings(){
  closeLanguageMenu();closePersonalMenu();
- $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('language-button').focus();
+ $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('personal-button').focus();
 }
 function applyTheme(){
  if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
@@ -1747,9 +1756,9 @@ function render(){
 async function refresh(background=false){
   if(refreshing)return;refreshing=true;const linkRequestVersion=linksVersion;
  try{
-  const version=languageVersion,d=await api('/state');
+  const version=languageVersion,personalVersion=personalInstructions.version,d=await api('/state');
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
-  updatePersonalFromState(d.personal_instructions);
+  if(personalVersion===personalInstructions.version)updatePersonalFromState(d.personal_instructions);
    updateState=await api('/update').catch(()=>updateState);renderUpdate();
   // Polling may update status, but must never replace an active form or pending settings.
   const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart,state.public,state.local])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart,d.public,d.local]);

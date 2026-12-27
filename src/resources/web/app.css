@@ -338,7 +338,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .update-label[hidden]{display:none}
 /* One settings popover: preferences, then help. Language reuses the same panel. */
 .settings-menu{right:0;top:calc(100% + .5rem);width:min(16.5rem,calc(100vw - 1.5rem));overflow:visible;padding:.5rem;border-radius:var(--radius-md);z-index:30}
-.settings-main{min-width:0;max-height:calc(100dvh - 5rem);overflow:auto;overscroll-behavior:contain}
+/* Reserve the gear (44px), menu border, padding and space above and below. */
+.settings-main{min-width:0;max-height:calc(100dvh - max(1rem,env(safe-area-inset-top)) - 46px - 2rem - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
 .settings-heading{margin:0;padding:.5rem .625rem .375rem;font-size:.75rem;font-weight:650;line-height:1.3;color:var(--subtle)}
 .settings-row{display:flex;align-items:center;gap:.5rem;width:100%;min-height:44px;padding:.4375rem .5rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink);font-size:.875rem;font-weight:550;line-height:1.3;text-align:left;text-decoration:none}
 .settings-row[hidden]{display:none}
@@ -348,9 +349,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .settings-icon--startup{--icon-bg:var(--pastel-mint);--icon-ink:#08724d}
 .settings-icon--help{--icon-bg:var(--pastel-sky);--icon-ink:var(--sky-ink)}
 .settings-icon--report{--icon-bg:var(--pastel-rose);--icon-ink:var(--rose-ink)}
-.settings-icon--personal{--icon-bg:var(--pastel-mint);--icon-ink:#08724d}
 .settings-icon--language circle{fill:#fff;fill-opacity:.62}
-[data-theme="dark"] .settings-icon--startup,[data-theme="dark"] .settings-icon--personal{--icon-ink:#8fe3c2}
+[data-theme="dark"] .settings-icon--startup{--icon-ink:#8fe3c2}
 [data-theme="dark"] .settings-icon--language circle{fill-opacity:.14}
 .settings-label{flex:1;min-width:0}
 .settings-value{flex:none;color:var(--subtle);font-size:.8125rem;font-weight:500}
@@ -373,28 +373,53 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .language-head{gap:.375rem;padding:0 0 .25rem}
 .language-head .settings-heading{padding:.25rem 0}
 .language-menu [data-language]{min-height:44px}
-.personal-menu{left:auto;right:0;top:0;width:100%;min-width:0;max-height:calc(100dvh - 5rem);overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+/* A notebook at the top of Preferences. The cover reflects the save state. */
+.settings-row.personal-entry,.personal-head{background:var(--coach-bg);border-radius:var(--radius-sm)}
+.personal-entry{min-height:4.25rem;margin-bottom:.375rem;padding:.625rem .5rem;gap:.375rem}
+.personal-entry .settings-label{display:grid;gap:.1875rem;overflow-wrap:anywhere}
+.personal-entry strong{font-weight:650;letter-spacing:-.02em}
+.personal-entry .settings-chevron{color:inherit}
+#personal-summary{font-size:.75rem;font-weight:500;color:var(--subtle)}
+.personal-entry[data-state="saved"]{background:var(--pastel-mint)}
+.personal-entry[data-state="saved"] #personal-summary{color:var(--active-ink)}
+.personal-entry[data-state="saved"] #personal-summary::before{content:"";display:inline-block;width:.3rem;height:.55rem;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(.125rem,-.0625rem) rotate(45deg);margin-right:.5rem}
+.personal-entry[data-state="draft"]{background:var(--pastel-apricot)}
+.personal-entry[data-state="draft"] #personal-summary{color:var(--ink)}
+.personal-book{display:block;position:relative;width:2.75rem;aspect-ratio:1;flex:none}
+.personal-book svg{display:block;width:100%}
+.personal-book::after{content:"";position:absolute;inset:15% 0 0 51%;background:url(/assets/crayon.webp) center/contain no-repeat;transform:rotate(-8deg);transform-origin:bottom left}
+@media(hover:hover) and (pointer:fine){
+ .personal-entry:hover:not(:focus-visible){outline:1px solid var(--branch);outline-offset:-1px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .personal-book::after,.personal-entry .settings-chevron{transition:transform 180ms ease-out}
+ .personal-entry:is(:hover,:focus-visible) .personal-book::after{transform:translate(-.25rem,-.125rem) rotate(6deg)}
+ .personal-entry:is(:hover,:focus-visible) .settings-chevron{transform:translateX(.125rem)}
+ .personal-entry:active{transform:scale(.985)}
+}
 .settings-menu.show-personal{width:min(24rem,calc(100vw - 1.5rem));overflow:visible;max-height:none}
 .settings-menu.show-personal .settings-main>:not(#personal-menu){display:none}
-.settings-menu.show-personal .personal-menu{position:static;max-height:calc(100dvh - 5rem)}
-.personal-head{display:flex;align-items:center;gap:.375rem;padding:0 0 .25rem}
-.personal-head .settings-heading{padding:.25rem 0}
-.personal-back{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--subtle)}
-.personal-back svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.personal-hint{margin:.125rem .25rem .5rem;color:var(--subtle);font-size:.75rem;line-height:1.4}
-.personal-input{display:block;width:100%;min-height:8.5rem;resize:vertical;padding:.625rem .75rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--canvas);color:var(--ink);font:inherit;font-size:.875rem;line-height:1.45}
-.personal-input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.personal-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.375rem}
-.personal-count{color:var(--subtle);font-size:.75rem;font-variant-numeric:tabular-nums}
+.personal-menu{padding:0 .5rem .5rem}
+.personal-head{display:flex;align-items:center;gap:.25rem;padding:.5rem .75rem .5rem .25rem;margin-inline:-.5rem}
+.personal-head label{flex:1;font-size:1rem;font-weight:650;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
+.personal-back{width:44px;height:44px;color:var(--ink)}
+.personal-hint{margin:.875rem 0;color:var(--subtle);font-size:.8125rem;line-height:1.45}
+.personal-input{display:block;width:100%;min-height:7rem;resize:vertical;padding:.75rem;border:1px solid var(--branch);border-radius:var(--radius-sm);background:var(--canvas);color:var(--ink);font:inherit;font-size:.9375rem;line-height:1.5}
+.personal-input::placeholder{color:var(--subtle);opacity:1}
+.personal-input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.personal-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.875rem;font-size:.8125rem;color:var(--subtle)}
+.personal-count{font-variant-numeric:tabular-nums}
 .personal-count.is-over{color:var(--red)}
-.personal-save{min-height:44px;padding:.5rem .875rem;border:0;border-radius:999px;background:var(--blue-strong);color:var(--on-accent);font-size:.8125rem;font-weight:600}
-.personal-save:disabled{opacity:.55;cursor:default}
+.personal-save{min-height:44px;margin-left:auto;padding:.5rem 1.25rem;border:0;border-radius:999px;background:var(--blue-strong);color:var(--on-accent);font-size:.875rem;font-weight:600}
+.personal-save:disabled{opacity:1;background:var(--disabled-bg);color:var(--subtle)}
+.header-menu .personal-save:focus-visible{outline-offset:2px}
 @media(hover:hover) and (pointer:fine){.personal-save:not(:disabled):hover{background:var(--blue-hover)}}
-.personal-status{min-height:1.125rem;margin:.375rem .25rem 0;font-size:.75rem;line-height:1.4;color:var(--subtle)}
+.personal-status{margin:0;line-height:1.4;overflow-wrap:anywhere}
 .personal-status.is-error{color:var(--red)}
 .personal-status.is-saved{color:var(--green)}
 @media(max-width:40rem){
  .settings-menu{width:min(18rem,calc(100vw - 1.5rem))}
+ .personal-input{font-size:1rem}
 }
 @media(max-width:40rem){
  .app,.app.home-view,.app.tools-view,.app.assistant-view{padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
@@ -425,7 +450,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 :root[data-theme="dark"] .update-control>.icon-button{border-color:var(--border);background:var(--surface);box-shadow:var(--shadow)}
 :root[data-theme="dark"] .settings-control>.icon-button{color:var(--subtle)}
 :root[data-theme="dark"] .header-menu{background:#1b2130f2;border-color:var(--border);box-shadow:0 16px 40px #00000080}
-:root[data-theme="dark"] .header-menu :is(a,button){color:var(--ink)}
+:root[data-theme="dark"] .header-menu :is(a,button):not(.personal-save){color:var(--ink)}
 :root[data-theme="dark"] .full-button.primary:disabled,:root[data-theme="dark"] .primary:disabled{background:var(--disabled-bg);color:var(--muted)}
 :root[data-theme="dark"] :is(.full-button.secondary,.setup-footer .setup-previous){background:var(--surface);color:var(--ink);border-color:var(--border)}
 :root[data-theme="dark"] .copy-pill.copy-confirmed{color:var(--green);border-color:var(--success-border);background:var(--success-surface)}
