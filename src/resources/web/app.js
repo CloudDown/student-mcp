@@ -44,7 +44,6 @@ const translations={
  'For your assistants':['Pour tes assistants','Para tus asistentes'],
  'Instructions saved':['Enregistrées','Guardadas'],
  'Unsaved draft':['Brouillon non enregistré','Borrador sin guardar'],
- 'Sent to your assistants for all accounts. Leave out passwords and sensitive data.':['Tes assistants reçoivent ces consignes pour tous tes comptes. Évite les mots de passe et les données sensibles.','Tus asistentes reciben estas instrucciones para todas tus cuentas. No incluyas contraseñas ni datos sensibles.'],
  'Example: Keep answers short and cite the page for each source.':['Exemple : Réponds en quelques lignes et cite la page de chaque source.','Ejemplo: Responde en pocas líneas y cita la página de cada fuente.'],
  'Saved':['Enregistré','Guardado'], 'Saving…':['Enregistrement…','Guardando…'],
  'Personal instructions must be at most 2000 characters.':['Les consignes personnelles doivent contenir au maximum 2 000 caractères.','Las instrucciones personales deben tener como máximo 2000 caracteres.'],
@@ -457,7 +456,6 @@ function updateLanguageControl(){
  $('theme-label').textContent=t('Appearance');$('theme-value').textContent=t(theme==='dark'?'Dark':'Light');
  const themeToggle=$('theme-toggle');themeToggle.setAttribute('aria-label',t('Dark mode'));themeToggle.checked=theme==='dark';
  $('personal-label').textContent=t('Personal instructions');$('personal-heading').textContent=t('Personal instructions');
- $('personal-hint').textContent=t('Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
  $('personal-input').placeholder=t('Example: Keep answers short and cite the page for each source.');
  const personalBack=$('personal-back');personalBack.setAttribute('aria-label',t('Back'));personalBack.title=t('Back');
  updatePersonalControl(false);

@@ -374,7 +374,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .language-head .settings-heading{padding:.25rem 0}
 .language-menu [data-language]{min-height:44px}
 /* Notebook shortcut and full-screen editor. */
-.personal-entry{background:var(--coach-bg);border-radius:var(--radius-sm)}
+.personal-entry{background:transparent;border-radius:var(--radius-sm)}
 .personal-entry{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;padding:0}
 .personal-entry:focus-visible,.personal-entry[aria-expanded="true"]{outline:2px solid var(--blue);outline-offset:2px}
 .personal-entry[data-state="saved"]{background:var(--pastel-mint)}
@@ -398,7 +398,7 @@ body:has(.personal-menu[open]){overflow:hidden}
 .personal-page{--pad:clamp(.875rem,4vw,2.5rem);width:min(100%,58rem);min-height:100%;margin:auto;display:flex;flex-direction:column;padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
 .personal-head{display:flex;align-items:center;gap:clamp(.625rem,2vw,1rem)}
 .personal-head label{flex:1;font-size:clamp(1.125rem,4vw,2rem);font-weight:650;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}
-.personal-hint{margin:clamp(.875rem,2vw,1.25rem) 0;color:var(--subtle);font-size:.875rem;line-height:1.55;text-wrap:pretty}
+.personal-head{margin-bottom:clamp(.875rem,2vw,1.25rem)}
 .personal-sheet{--inset:clamp(1rem,3vw,1.75rem);display:flex;flex-direction:column;flex:1 0 auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
 .personal-input{flex:1 0 8rem;min-height:8rem;width:100%;resize:none;padding:var(--inset);border:0;background:transparent;color:var(--ink);font:inherit;font-size:1rem;line-height:1.7}
 .personal-input::placeholder{color:var(--subtle);opacity:1}

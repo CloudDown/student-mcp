@@ -132,7 +132,7 @@ try {
   assert.equal(await personalButton.getAttribute('aria-expanded'),'true');
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-input');
-  assert.equal(await page.locator('#personal-hint').innerText(),'Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
+  assert.equal(await personalButton.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
   assert.equal(await personalSave.isDisabled(),true);
   await page.locator('#personal-back').click();
   await gear.click();
