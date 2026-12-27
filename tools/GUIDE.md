@@ -385,7 +385,7 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   Oh My Pi, GitHub Copilot / VS Code, Windsurf, Pi, Qwen Code, Kiro (including
   CLI), Amp, Crush, Devin CLI, Hermes Agent / Desktop, Google Antigravity,
   Command Code, Kilo Code CLI, Kimi Code CLI, OpenClaw, Ori (OpenRouter),
-  MiniMax Code, DeepSeek Harness, Muse Code and Freebuff.
+  MiniMax Code, DeepSeek Harness, Muse Code, Freebuff and T3 Code.
   It merges only `student-mcp` into the native JSON, JSONC, TOML or YAML
   configuration, keeps other settings and MCP servers, and backs up existing files.
   OpenCode uses `mcp.servers` and retains JSONC comments; Codex and Grok Build use
@@ -425,6 +425,10 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   [Freebuff](https://github.com/CodebuffAI/freebuff/blob/main/sdk/src/agents/load-mcp-config.ts)
   uses the shared `~/.agents/mcp.json`; that file alone does not make Freebuff
   appear installed.
+  [T3 Code](https://t3.codes/docs/tools) stores `mcpServers` in
+  `~/.t3/userdata/settings.json` (or `$T3CODE_HOME/userdata/settings.json`), reads
+  `{command, args}` entries and reloads the file as soon as it is saved. Student
+  MCP also recognizes T3 Code's rewritten `transport` entries.
   Grok, ChatGPT, Claude on the web and Gemini on the web use the public HTTPS link
   instead; the same pages show the official steps and a copy button.
 - Automatic setup refuses invalid native configuration, invalid MCP containers,

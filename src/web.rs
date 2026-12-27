@@ -533,6 +533,10 @@ fn serve_requests(
                     include_bytes!("resources/assets/local-ori.png"),
                     "image/png",
                 )),
+                "/assets/local-t3code.png" => Some((
+                    include_bytes!("resources/assets/local-t3code.png"),
+                    "image/png",
+                )),
                 _ => None,
             };
             if let Some((image, mime)) = image {

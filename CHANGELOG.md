@@ -12,6 +12,8 @@ Notable changes, newest first. Downloads for each release are on the
   reaches the logs.
 - **Cleaner link settings and guide dismissal.** Each link switch and its URL sit
   in one card. Hiding Milo’s guide stays hidden when the setup stage changes.
+- **T3 Code and visible scan feedback.** Local assistant detection and setup now
+  include T3 Code, and Scan again keeps its spinner visible long enough to read.
 
 ## 0.8.9 — 2026-12-26
 

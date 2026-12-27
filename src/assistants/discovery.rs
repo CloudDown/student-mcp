@@ -307,6 +307,21 @@ pub(super) const ASSISTANTS: &[Assistant] = &[
         windows_apps: &["muse/muse.cmd"],
     },
     Assistant {
+        id: "t3code",
+        name: "T3 Code",
+        format: Format::Json,
+        config: ".t3/userdata/settings.json",
+        commands: &["t3", "t3code"],
+        marker: ".t3/userdata",
+        apps: &["T3 Code", "T3 Code (Beta)", "T3 Code (Nightly)"],
+        windows_apps: &[
+            "T3 Code/T3 Code.exe",
+            "T3 Code (Beta)/T3 Code (Beta).exe",
+            "T3 Code (Nightly)/T3 Code (Nightly).exe",
+            "t3code/t3code.exe",
+        ],
+    },
+    Assistant {
         id: "freebuff",
         name: "Freebuff",
         format: Format::Json,
@@ -517,6 +532,11 @@ impl Computer {
             }),
         ));
         overrides.push(("openclaw", openclaw_config(&home)));
+        match user_path_env(&home, "T3CODE_HOME") {
+            Ok(Some(dir)) => overrides.push(("t3code", Ok(dir.join("userdata/settings.json")))),
+            Err(error) => overrides.push(("t3code", Err(error))),
+            Ok(None) => {}
+        }
         let hermes_base = if platform == Platform::Windows {
             local.clone().unwrap_or_else(|| home.join("AppData/Local"))
         } else {
@@ -643,6 +663,7 @@ impl Computer {
                 "minimax-code" => path
                     .parent()
                     .is_some_and(|directory| directory.join("config.yaml").is_file()),
+                "t3code" => path.parent().is_some_and(Path::is_dir),
                 _ => false,
             }
             || (matches!(

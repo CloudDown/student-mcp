@@ -56,6 +56,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         "pi": (root / '.pi/agent/mcp.json', '// Keep this comment\n{"mcpServers":{"other":{"command":"other"}}}'),
         "amp": (root / '.config/amp/settings.jsonc', '// Keep this comment\n{"amp.mcpServers":{"other":{"command":"other"}},"amp.showCosts":true}'),
         "crush": (root / '.config/crush/crush.json', '{"mcp":{"other":{"command":"other","type":"stdio"}},"permissions":{"allowed_tools":[]}}'),
+        "t3code": (root / '.t3/userdata/settings.json', '{"mcpServers":{"other":{"command":"other"}}}'),
     }
     for path, text in assistant_files.values():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -69,6 +70,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
                STUDENT_MCP_BROWSER=str(root / 'missing-chrome'),
                PATH=f"{root}:{os.environ['PATH']}")
     env.pop('PI_CODING_AGENT_DIR', None)
+    env.pop('T3CODE_HOME', None)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -233,7 +235,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         local_apps = {app['assistant']: app for app in json.loads(scan_body)['assistants']}
         assert set(assistant_files) <= local_apps.keys() and 'omp' in local_apps
         assert {'pi', 'qwen', 'kiro', 'amp', 'crush', 'devin'} <= local_apps.keys()
-        assert 't3code' not in local_apps
+        assert 't3code' in local_apps
         logos = js.split(b'const localLogos={', 1)[1].split(b'function localAppCard', 1)[0]
         shared_logos = {'claude', 'codex', 'gemini', 'grok-build'}
         for app in local_apps.keys() - shared_logos:

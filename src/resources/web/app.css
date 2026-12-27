@@ -993,7 +993,7 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
  .local-app-card,.local-app-add,.local-scan,.other-apps summary{transition:background-color 140ms ease-out}
  .other-apps summary svg{transition:rotate 140ms ease-out}
- .local-scan[aria-disabled="true"] svg{animation:local-scan 1s linear infinite}
+ .local-scan[aria-disabled="true"] svg{animation:local-scan 900ms linear infinite}
  @keyframes local-scan{to{rotate:360deg}}
 }
 /* Keep the global controls clear of the list when it fills the available width. */

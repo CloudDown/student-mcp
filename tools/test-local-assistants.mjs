@@ -18,7 +18,7 @@ const response=(ok,value)=>({ok,text:async()=>JSON.stringify(value)});
 const context=vm.createContext({
  document:{documentElement:{},body:node,getElementById:()=>node,querySelector:()=>null,querySelectorAll:()=>[],addEventListener:(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn)}},
  window:{addEventListener(){}},location:{hash:'#fixture',pathname:'/'},history:{replaceState(){}},
- sessionStorage:{getItem(){return null},setItem(){}},localStorage:{getItem(){return 'fr'},setItem(){}},navigator:{language:'fr'},
+ sessionStorage:{getItem(){return null},setItem(){}},localStorage:{getItem(){return 'fr'},setItem(){}},navigator:{language:'fr'},setTimeout,clearTimeout,
  fetch:async(path,options)=>{
   const body=options.body?JSON.parse(options.body):null;requests.push({path,body});
    if(path==='/assistants')return response(!scanError,scanError?{error:'Fixture scan failed'}:{assistants:structuredClone(apps)});
@@ -82,6 +82,11 @@ scanError=true;await click('assistant-mode','local');await ui.scanAssistants();
 assert.equal(ui.localAssistants.scanning,false);
 assert.match(ui.assistantScreen(),/role="alert">Fixture scan failed/);
 scanError=false;
+const scanStart=Date.now(),quickScan=ui.scanAssistants();
+await new Promise(resolve=>setTimeout(resolve,60));
+assert.equal(ui.localAssistants.scanning,true,'Fast local scans keep their loading state visible');
+await quickScan;
+assert.ok(Date.now()-scanStart>=850,'Scan feedback completes one visible rotation');
 const newlyInstalled=apps.find(app=>app.assistant==='opencode');
 newlyInstalled.detected=false;
 await ui.scanAssistants();

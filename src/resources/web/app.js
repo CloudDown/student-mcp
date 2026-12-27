@@ -652,7 +652,7 @@ function guideOpen(id){return `<a class="full-button primary guide-link" href="$
   ...Object.fromEntries([
    'claude-code','opencode','cursor','vscode','windsurf','qwen','pi','omp','kiro','amp','crush','devin',
    'hermes','antigravity','command-code','deepseek-harness','freebuff','kilo','kimi','minimax-code',
-   'muse','openclaw','ori'
+   'muse','openclaw','ori','t3code'
   ].map(id=>[id,`/assets/local-${id}.png`]))
  };
 function localAppCard(app){
@@ -685,7 +685,19 @@ function localAppsScreen(){
  </section>`;
 }
 
-async function scanAssistants(){if(localAssistants.scanning||state.assistantBusy)return;localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;render();try{const result=await api('/assistants');localAssistants.items=result.assistants}catch(error){localAssistants.error=error.message}finally{localAssistants.scanning=false;if(state.screen==='assistant')render()}}
+async function scanAssistants(){
+ if(localAssistants.scanning||state.assistantBusy)return;
+ // Local scans finish in milliseconds; keep one visible turn so feedback never flashes.
+ const started=Date.now(),minimumScanMs=900;
+ localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;render();
+ try{const result=await api('/assistants');localAssistants.items=result.assistants}catch(error){localAssistants.error=error.message}
+ finally{
+  const remaining=minimumScanMs-(Date.now()-started);
+  if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+  localAssistants.scanning=false;
+  if(state.screen==='assistant')render();
+ }
+}
 function assistantGuide(id){
  const step=assistantJourney.step,part=['menu','form','chat'][step];
  const captions={menu:{grok:'Grok · + → Connectors → Manage connectors',claude:'Claude · Add → Add custom connector',chatgpt:'ChatGPT · Add → Add custom MCP server',gemini:'Gemini · Connectors → + Custom'},form:{grok:'Grok · Add MCP Server',claude:'Claude · Add custom connector',chatgpt:'ChatGPT · Add custom MCP server',gemini:'Gemini · Connect to an MCP server'},chat:{grok:'Write in the message field',claude:'Write in the message field',chatgpt:'Write in the message field',gemini:'Write in the message field'}};

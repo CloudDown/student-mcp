@@ -87,6 +87,14 @@ fn configured(path: &Path, executable: &Path, assistant: &Assistant) -> bool {
     let list_command = assistant.format == Format::OpenCode || assistant.id == "kilo";
     let command_matches = if list_command {
         server["type"] == "local" && server["command"] == json!([executable])
+    } else if assistant.id == "t3code" && server["transport"].is_object() {
+        // T3 Code rewrites file snippets into {enabled, transport:{type, command, args}}.
+        let transport = &server["transport"];
+        transport["type"] == "stdio"
+            && transport["command"] == json!(executable)
+            && transport
+                .get("args")
+                .is_none_or(|args| args.as_array().is_some_and(Vec::is_empty))
     } else {
         server["command"] == json!(executable)
             && server.get("type").is_none_or(|kind| kind == "stdio")
@@ -596,7 +604,38 @@ mod tests {
             );
             remove_config(&path, assistant).unwrap();
         }
-        assert!(configure("t3code").is_err());
+        assert!(configure("unknown-local-assistant").is_err());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn t3code_recognizes_rewritten_transport_and_enabled_flags() {
+        let root = workspace("t3code");
+        let path = root.join(".t3/userdata/settings.json");
+        let executable = Path::new("/opt/student-mcp/student-mcp");
+        let assistant = find("t3code").unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        for (body, expected) in [
+            (
+                json!({"mcpServers":{"student-mcp":{"command":executable,"args":[]}}}),
+                true,
+            ),
+            (
+                json!({"mcpServers":{"student-mcp":{"enabled":true,"transport":{"type":"stdio","command":executable,"args":[],"env":[]}}}}),
+                true,
+            ),
+            (
+                json!({"mcpServers":{"student-mcp":{"enabled":false,"transport":{"type":"stdio","command":executable}}}}),
+                false,
+            ),
+            (
+                json!({"mcpServers":{"student-mcp":{"transport":{"type":"http","url":"https://example.invalid/mcp"}}}}),
+                false,
+            ),
+        ] {
+            std::fs::write(&path, body.to_string()).unwrap();
+            assert_eq!(configured(&path, executable, assistant), expected, "{body}");
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 

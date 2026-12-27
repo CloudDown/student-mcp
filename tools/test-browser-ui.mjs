@@ -676,6 +676,13 @@ try {
   await page.locator('[data-assistant-choose]').click();
   await page.getByRole('button',{name:'Set up Claude',exact:true}).click();
   await page.locator('[data-assistant-mode="local"]').click();
+  await page.locator('.local-scan[aria-disabled="true"]').waitFor({state:'detached'});
+  await page.locator('[data-assistant-scan]').click();
+  await page.locator('.local-scan[aria-disabled="true"] svg').waitFor();
+  assert.equal(await page.locator('.local-scan[aria-disabled="true"] svg').evaluate(el=>getComputedStyle(el).animationName),'local-scan');
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.local-scan[aria-disabled="true"]').count(),1,'Scan icon keeps spinning after a fast local scan');
+  await page.locator('.local-scan[aria-disabled="true"]').waitFor({state:'detached'});
   await page.locator('[data-local-assistant="claude"]').click();
   await page.locator('[data-assistant-confirm="claude"]').waitFor();
   await page.getByRole('button',{name:'Confirm setup',exact:true}).click();

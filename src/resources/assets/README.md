@@ -85,6 +85,7 @@ reuse `claude-icon.png`, `chatgpt-icon.png` and `gemini-icon.png`:
 - amp: https://ampcode.com/app-icon.svg (press kit)
 - crush: crop of https://stuff.charm.sh/crush/charm-crush.png
 - devin: https://devin.ai/icon.png
+- t3code: https://raw.githubusercontent.com/pingdotgg/t3code/main/assets/prod/t3-black-web-icon-512x512.png
 
 These marks belong to their respective owners and only identify the app that
 student-mcp can configure.
