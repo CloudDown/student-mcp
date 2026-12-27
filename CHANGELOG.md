@@ -10,6 +10,8 @@ Notable changes, newest first. Downloads for each release are on the
   delimited student-authored block. Fixed rules, account isolation and required
   confirmations take precedence; no MCP tool can modify the text and it never
   reaches the logs.
+- **Cleaner link settings and guide dismissal.** Each link switch and its URL sit
+  in one card. Hiding Milo’s guide stays hidden when the setup stage changes.
 
 ## 0.8.9 — 2026-12-26
 

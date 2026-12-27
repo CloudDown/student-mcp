@@ -1037,3 +1037,34 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  .local-app-name{font-size:.875rem}
  .other-apps{margin-top:0;padding-top:0}
 }
+
+/* Links: two unified sheets, matching the personal instructions editor. */
+.app.links-view{width:min(100%,46rem);padding-top:max(5.5rem,calc(env(safe-area-inset-top) + 4.5rem))}
+.links-view .screen{width:min(100%,40rem);margin-inline:auto}
+.links-view .links-heading{display:flex;align-items:center;gap:.75rem;width:100%;max-width:none;margin:0 0 1.5rem}
+.links-view .links-heading .back{margin:0;flex:none}
+.links-view .links-heading h1{font-size:clamp(1.75rem,4.5vw,2.25rem)}
+.links-view .links-heading~.notice{max-width:none;margin-top:1rem}
+.links-view .link-settings{gap:1.25rem;max-width:none}
+.links-view .link-setting{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.links-view .link-setting-head{display:flex;align-items:center;gap:.75rem;padding:.875rem 1.125rem}
+.links-view .link-setting-icon{display:grid;place-items:center;width:2.75rem;height:2.75rem;flex:none;border-radius:.875rem}
+.links-view .link-setting-icon svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.links-view .link-setting--mint .link-setting-icon{background:var(--pastel-mint);color:#08724d}
+.links-view .link-setting--sky .link-setting-icon{background:var(--pastel-sky);color:var(--sky-ink)}
+:root[data-theme="dark"] .links-view .link-setting--mint .link-setting-icon{color:#8fe3c2}
+.links-view .link-setting .section-label{flex:1;min-width:0;margin:0;min-height:44px;display:flex;align-items:center;font-size:1rem;font-weight:600;letter-spacing:-.01em;color:var(--ink);cursor:pointer}
+.links-view .link-setting .switch{flex:none;margin:0}
+.links-view .link-setting .switch:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.links-view .link-sheet-body{padding:1rem 1.125rem 1.25rem;border-top:1px solid var(--border)}
+.links-view .status-row{min-height:44px}
+.links-view .status-row>span{font-size:.875rem;font-weight:550;color:var(--ink)}
+.links-view .status-row .node-state{color:var(--subtle);font-weight:500}
+.links-view .link-detail{margin-top:.875rem;padding:.875rem 1rem;border-radius:.875rem;background:var(--canvas);color:var(--ink);font:.8125rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;text-wrap:pretty;user-select:all}
+.links-view .copy-pill{min-height:44px;padding:0 1rem;border-radius:999px}
+@media(max-width:40rem){
+ .app.links-view{padding-top:max(5rem,calc(env(safe-area-inset-top) + 4rem))}
+ .links-view .links-heading{margin-bottom:1.25rem}
+ .links-view .link-setting-head{padding:.75rem 1rem;gap:.625rem}
+ .links-view .link-sheet-body{padding:.875rem 1rem 1rem}
+}

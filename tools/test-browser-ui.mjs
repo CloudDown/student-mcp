@@ -37,6 +37,7 @@ try {
     if(path==='/action'){
       const action=route.request().postDataJSON();actions.push(action);
       if(action.action==='language'){state.language=action.language;return route.fulfill({json:{}})}
+      if(action.action==='links'){state.local=action.local;state.public=action.public;state.tunnel=state.public?'Ready(fixture)':'Stopped';state.link=state.public?'https://student.example/mcp/fixture':'';return route.fulfill({json:{}})}
       if(action.action==='personal_instructions'){
         if(personalGate)await personalGate;
         if(rejectPersonal)return route.fulfill({status:400,json:{error:'Personal instructions could not be saved'}});
@@ -741,6 +742,44 @@ try {
   await page.locator('.copy-home:disabled').waitFor();
   assert.match(await page.locator('.link-value').innerText(),/^Off/);
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2');
+  // Links share the notebook direction: back + title row, switches and URLs inside one card each.
+  state.local=true;state.local_link='http://127.0.0.1:8420/mcp/test-local-link';
+  await page.evaluate(()=>refresh());
+  await page.locator('.link-open[data-screen="links"]').click();
+  await page.locator('.links-heading h1').waitFor();
+  assert.equal(await page.locator('.links-heading .back').isVisible(),true);
+  assert.equal(await page.locator('.link-setting .section-label').count(),2);
+  assert.equal(await page.locator('[data-link-card="local"][data-state="active"] .link-detail').count(),1);
+  assert.equal(await page.locator('[data-link-card="public"] .link-detail').count(),0,'Public link URL stays hidden while off');
+  await page.locator('#link-local').focus();
+  await page.keyboard.press('Space');
+  await page.locator('[data-link-card="local"][data-state="off"]').waitFor();
+  await page.waitForFunction(()=>document.activeElement?.id==='link-local');
+  assert.equal(await page.locator('#link-local').isChecked(),false);
+  await page.keyboard.press('Space');
+  await page.locator('[data-link-card="local"][data-state="active"] .link-detail').waitFor();
+  assert.equal(await page.locator('#link-local').isChecked(),true);
+  assert.equal(await page.locator('[data-link-card="local"] .copy-pill').isVisible(),true);
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('.link-settings').waitFor();
+  const linksBox=await page.evaluate(()=>document.querySelector('.link-settings').getBoundingClientRect().toJSON());
+  assert.ok(linksBox.x>=0&&linksBox.x+linksBox.width<=321);
+  // Dismissing Milo stays dismissed across stages, reloads and legacy saved stages.
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  state.public=true;state.tunnel='Ready(fixture)';state.link='https://student.example/mcp/fixture';
+  await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');render()});
+  await page.locator('.home-coach[data-step="3"] [data-coach-dismiss]').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('student-mcp.coach-hidden')),'1');
+  assert.equal(await page.locator('.home-coach').count(),0);
+  await page.evaluate(()=>{state.public=false;state.tunnel='Stopped';render();state.public=true;state.tunnel='Ready(fixture)';render()});
+  assert.equal(await page.locator('.home-coach').count(),0);
+  await page.reload();
+  await page.waitForSelector('.app');
+  assert.equal(await page.locator('.home-coach').count(),0,'Hidden coach stays hidden after reload');
+  await page.evaluate(()=>{localStorage.setItem('student-mcp.coach-hidden','2');state.screen='home';render()});
+  assert.equal(await page.locator('.home-coach').count(),0,'Legacy stage-2 dismissal also hides stage 3');
+  await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');render()});
+  assert.equal(await page.locator('.home-coach').count(),1);
   assert.deepEqual(errors,[]);
   console.log('Browser UI passed: sign-in, account selection and access, connection checks, keyboard, tour and assistant setup.');
 } finally {await browser.close()}

@@ -1074,6 +1074,8 @@ function icon(name){
   logout:'<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/>',
   robot:'<path d="M12 7V4M1 12v4m22-4v4"/><circle cx="12" cy="3" r="1.25"/><rect x="3" y="7" width="18" height="14" rx="5"/><path d="M8 12v1.5m2 3q2 1.8 4 0"/><path class="robot-eye" d="M16 12v1.5"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  laptop:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M2 19.5h20"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.3 3 13.7 0 17M12 3.5c-3 3.3-3 13.7 0 17"/>',
   down:'<path d="M12 5v14m-5.5-5.5L12 19l5.5-5.5"/>',
  };
  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.back}</svg>`;
@@ -1126,7 +1128,7 @@ function homeCoach(stage,paused){
    <button class="icon-button coach-close" data-end-practice aria-label="${t('Close')}">×</button>
   </div>
  </div>`;
- let hidden=false;try{hidden=localStorage.getItem('student-mcp.coach-hidden')===String(stage)}catch{}
+ let hidden=false;try{const saved=localStorage.getItem('student-mcp.coach-hidden');hidden=saved==='1'||saved==='2'||saved==='3'}catch{}
  if(stage>1&&hidden)return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
  const [face,title,text]=paused?['reflechi','Your services are paused','Open a service and turn on an account.']
   :stage===1?['sourire','Find your school','Enter its name or choose a platform below.']
@@ -1306,16 +1308,19 @@ function serviceScreen(){
  return show(a?'edit':'signin',loginScreenContent());
 }
 function verifyScreenContent(){return `<h2>Identity verification</h2><p class="subtitle" data-server-text lang="${messageLang(state.verification)}">${esc(t(state.verification))}</p><form id="verify-form">${input('code','Security code (6 digits)','000000','text','','one-time-code')}${notice()}<button class="full-button primary" ${state.busy?'disabled':''}>${state.busy?'Verifying…':'Verify and connect'}</button></form><button class="full-button secondary" data-action="resend" ${state.busy?'disabled':''}>Send a new code</button><button class="full-button secondary" data-action="cancel" ${state.busy?'disabled':''}>Cancel verification</button>`}
-function localCard(){const live=state.local&&!!state.localLink;return `<div class="card" data-link-card="local"><div class="status-row">${live?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('local')}`:`<span class="node-state"><i class="node-dot idle"></i>${t('Off')}</span>`}</div>${live?`<div class="link-detail">${esc(state.localLink)}</div>`:''}</div>`}
-function publicCard(){const ready=publicLinkReady();const message=publicMessage(),dot=message==='Unavailable'?'bad':message==='Off'?'idle':'wait';return `<div class="card" data-link-card="public"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(message))}</span>`}</div>${ready?`<div class="link-detail">${esc(state.link)}</div>`:''}</div>`}
+function localCard(){const live=state.local&&!!state.localLink;return `<div class="link-sheet-body" data-link-card="local" data-state="${live?'active':'off'}"><div class="status-row">${live?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('local')}`:`<span class="node-state"><i class="node-dot idle"></i>${t('Off')}</span>`}</div>${live?`<div class="link-detail" dir="ltr">${esc(state.localLink)}</div>`:''}</div>`}
+function publicCard(){const ready=publicLinkReady();const message=publicMessage(),dot=message==='Unavailable'?'bad':message==='Off'?'idle':'wait';return `<div class="link-sheet-body" data-link-card="public" data-state="${ready?'active':dot}"><div class="status-row">${ready?`<span><i class="status-dot"></i>${t('Active')}</span>${copyLinkButton('public')}`:`<span class="node-state"><i class="node-dot ${dot}"></i>${esc(t(message))}</span>`}</div>${ready?`<div class="link-detail" dir="ltr">${esc(state.link)}</div>`:''}</div>`}
+function linkSetting(name,label,tone,iconName,card){
+ const id=`link-${name}`;
+ return `<div class="link-setting link-setting--${tone}"><div class="link-setting-head"><span class="link-setting-icon" aria-hidden="true">${icon(iconName)}</span><label class="section-label" for="${id}">${t(label)}</label><input class="switch" id="${id}" type="checkbox" name="${name}" ${state[name]?'checked':''}></div>${card}</div>`;
+}
 function linkScreen(){return `
- ${pageNav('home','Back to services')}
-  <header class="links-heading"><h1>${t('Your links')}</h1></header>
+  <header class="links-heading"><button class="back" data-screen="home" aria-label="${t('Back to services')}" title="${t('Back to services')}">${icon('back')}</button><h1>${t('Your links')}</h1></header>
   <section class="link-settings" aria-label="${t('Your links')}">
-  <div class="link-setting"><label class="section-label">${t('On this computer')}<input class="switch" type="checkbox" name="local" ${state.local?'checked':''}></label>${localCard()}</div>
-  <div class="link-setting"><label class="section-label">${t('From the web')}<input class="switch" type="checkbox" name="public" ${state.public?'checked':''}></label>${publicCard()}</div>
- </section>
- ${notice()}`}
+   ${linkSetting('local','On this computer','mint','laptop',localCard())}
+   ${linkSetting('public','From the web','sky','globe',publicCard())}
+  </section>
+  ${notice()}`}
 function publicMessage(){
  if(!state.public||state.tunnel==='Stopped')return 'Off';
  if(publicLinkReady())return 'Active';
@@ -1735,7 +1740,7 @@ function render(){
  renderUpdate();
  if(state.screen!=='home')tour.searching=false;
  const startup=$('app-startup'),startupSwitch=startup.querySelector('input');startup.hidden=false;$('app-startup-label').textContent=t('Launch at startup');startupSwitch.checked=state.autostart;startupSwitch.disabled=state.busy;
- const app=document.querySelector('.app');app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',state.screen==='home');app.classList.toggle('assistant-view',state.screen==='assistant');app.classList.toggle('service-view',state.screen==='service');
+ const app=document.querySelector('.app');app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',state.screen==='home');app.classList.toggle('links-view',state.screen==='links');app.classList.toggle('assistant-view',state.screen==='assistant');app.classList.toggle('service-view',state.screen==='service');
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
  const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
@@ -1904,7 +1909,7 @@ document.addEventListener('click',async e=>{
    if(state.notice?.error)render();return;
  }
  const coachClose=e.target.closest('[data-coach-dismiss]');
- if(coachClose){try{localStorage.setItem('student-mcp.coach-hidden',coachClose.dataset.coachDismiss)}catch{}render();$('school-find')?.focus({preventScroll:true});return}
+ if(coachClose){try{localStorage.setItem('student-mcp.coach-hidden','1')}catch{}render();$('school-find')?.focus({preventScroll:true});return}
  const screen=e.target.closest('[data-screen]');
  if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
