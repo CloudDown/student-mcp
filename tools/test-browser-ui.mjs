@@ -120,18 +120,28 @@ try {
   const personalButton=page.getByRole('button',{name:'Personal instructions',exact:true});
   const personalSummary=page.locator('#personal-summary');
   const personalViewport=page.viewportSize();
-  await page.locator('#settings-button').click();
+  const gear=page.locator('#settings-button'),personalMenu=page.locator('#personal-menu');
+  assert.equal(await page.locator('#settings-menu #personal-button').count(),0);
+  const [bookBox,gearBox]=await Promise.all([personalButton.boundingBox(),gear.boundingBox()]);
+  assert.ok(bookBox.width>=44&&bookBox.height>=44&&bookBox.x+bookBox.width<=gearBox.x&&bookBox.y===gearBox.y);
+  await page.keyboard.press('Shift+Tab');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-button');
   assert.equal(await personalSummary.innerText(),'For your assistants');
-  assert.ok((await personalButton.boundingBox()).y<(await page.locator('#language-button').boundingBox()).y);
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#personal-menu').isVisible(),true);
-  assert.equal(await page.locator('#language-button').isHidden(),true,'Personal instructions replace the other settings rows');
+  assert.equal(await personalMenu.isVisible(),true);
+  assert.equal(await personalButton.getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#settings-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-input');
   assert.equal(await page.locator('#personal-hint').innerText(),'Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
   assert.equal(await personalSave.isDisabled(),true);
-  const [panelBox,menuBox]=await Promise.all([page.locator('#personal-menu').boundingBox(),page.locator('#settings-menu').boundingBox()]);
-  assert.ok(panelBox.x>=menuBox.x&&panelBox.x+panelBox.width<=menuBox.x+menuBox.width+1,'Personal panel stays inside the settings popover');
+  await gear.click();
+  assert.equal(await personalMenu.isHidden(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'language-button');
+  await page.locator('#language-button').click();
+  await personalButton.click();
+  assert.equal(await gear.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('#language-menu').isHidden(),true);
+  assert.equal(await personalMenu.isVisible(),true);
   const personalPayload='<img src=x onerror="window.personalXss=1">\nToujours citer les pages.';
   await personalInput.fill(personalPayload);
   assert.equal(await personalSave.isDisabled(),false);
@@ -144,7 +154,9 @@ try {
   assert.equal(await page.locator('#personal-menu img').count(),0,'Instruction text stays escaped literal text');
   assert.equal(await page.evaluate(()=>window.personalXss),undefined);
   assert.equal(await personalSave.isDisabled(),true,'Unchanged text does not save twice');
-  await page.locator('#personal-back').click();
+  await page.locator('#personal-close').click();
+  assert.equal(await personalButton.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-button');
   assert.equal(await personalSummary.innerText(),'Instructions saved');
   assert.equal(await personalButton.getAttribute('data-state'),'saved');
   assert.ok(!(await personalButton.innerText()).includes('Toujours citer'));
@@ -188,17 +200,20 @@ try {
   assert.equal(await personalInput.inputValue(),'');
   assert.equal(await personalInput.evaluate(el=>el===document.activeElement),true,'Focus returns to the textarea after saving');
   assert.equal(await page.locator('#personal-button').getAttribute('data-state'),'empty');
-  for(const [width,height] of [[320,568],[390,844]]){
+  for(const [width,height] of [[320,568],[390,844],[640,360]]){
     await page.setViewportSize({width,height});
     await page.locator('#personal-input').focus();
-    const box=await page.locator('#settings-menu').boundingBox();
+    const box=await personalMenu.boundingBox();
     assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,`Personal panel stays in the ${width}×${height} viewport: ${JSON.stringify(box)}`);
-    const saveBox=await personalSave.boundingBox(),backBox=await page.locator('#personal-back').boundingBox();
-    assert.ok(saveBox.width>=44&&saveBox.height>=44&&backBox.width>=44&&backBox.height>=44,'Personal panel controls keep 44px touch targets');
+    const saveBox=await personalSave.boundingBox(),closeBox=await page.locator('#personal-close').boundingBox();
+    assert.ok(saveBox.width>=44&&saveBox.height>=44&&closeBox.width>=44&&closeBox.height>=44,'Personal panel controls keep 44px touch targets');
   }
   await page.setViewportSize(personalViewport);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  assert.equal(await personalMenu.isHidden(),true);
+  await personalButton.click();
+  await page.mouse.click(4,4);
+  assert.equal(await personalMenu.isHidden(),true);
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
   actions.length=0;
   // The modal reveals the actual control and never forwards a click to a setting.
@@ -515,7 +530,7 @@ try {
     const problems=await page.evaluate(()=>{
       const failures=[];
       if(document.documentElement.scrollWidth>innerWidth+1)failures.push('page overflow');
-      const settings=document.getElementById('settings-button').getBoundingClientRect();
+      const settings=document.getElementById('settings-control').getBoundingClientRect();
       const tools=document.querySelector('[data-tools]').getBoundingClientRect();
       if(tools.right>settings.left&&tools.top<settings.bottom)failures.push('settings overlap');
       for(const el of document.querySelectorAll('.service-banner,.form-screen,.account-row,.manage-actions,#screen button,.account-enabled')){

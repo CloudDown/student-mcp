@@ -84,16 +84,16 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .update-control>.icon-button svg{width:1.125rem;height:1.125rem}
 .update-control>.icon-button[hidden]{display:none}
 .update-status{position:absolute;right:0;bottom:calc(100% + .5rem);width:min(18rem,calc(100vw - 2rem));padding:.75rem 1rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface);box-shadow:var(--shadow);font-size:.875rem}
-.settings-control{position:relative;z-index:20}
+.settings-control{position:relative;z-index:20;display:flex;align-items:center;gap:.5rem}
 .settings-control>.icon-button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:var(--radius-sm);background:none;box-shadow:none;color:var(--subtle)}
 .settings-control>.icon-button svg{display:block;width:1.375rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .settings-control>.icon-button[aria-expanded="true"]{color:var(--blue)}
 .settings-control>.icon-button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(hover:hover) and (pointer:fine){.settings-control>.icon-button:hover{color:var(--ink)}}
 .header-menu{position:absolute;right:0;top:calc(100% + .5rem);width:11rem;padding:.375rem;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);backdrop-filter:blur(20px) saturate(150%);box-shadow:0 8px 32px #20203418}
-.header-menu :is(a,button):not(.settings-row):not(.language-back):not(.personal-save){display:flex;align-items:center;gap:.625rem;width:100%;min-height:40px;padding:.375rem .625rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink);font-size:.875rem;font-weight:500;text-align:left;text-decoration:none}
+.language-menu>button{display:flex;align-items:center;gap:.625rem;width:100%;min-height:40px;padding:.375rem .625rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--ink);font-size:.875rem;font-weight:500;text-align:left;text-decoration:none}
 .header-menu :is(a,button):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
-@media(pointer:coarse){.header-menu :is(a,button):not(.settings-row):not(.language-back):not(.personal-save){min-height:var(--button-height)}}
+@media(pointer:coarse){.language-menu>button{min-height:var(--button-height)}}
 .language-menu .language-flag{display:grid;place-items:center;width:1.5rem;height:1.0625rem;flex:none;overflow:hidden;border:1px solid #00000012;border-radius:.25rem;box-shadow:0 1px 2px #20203412}
 .language-menu .language-flag svg{display:block;width:100%;height:100%;fill:initial;stroke:none}
 .language-menu .language-check{visibility:hidden;margin-left:auto;color:var(--blue);width:.5rem;height:.875rem;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(-.25rem,-.125rem) rotate(45deg)}
@@ -108,7 +108,7 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .tool-card{min-width:0;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin:0 0 1rem;padding:1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:1.25rem;box-shadow:var(--shadow)}
 .tool-card h2{font:600 .875rem/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;margin:0}
 .tool-card p{font-size:.875rem;line-height:1.6;color:var(--subtle);margin:.625rem 0 0;overflow-wrap:anywhere}
-@media(hover:hover){.header-menu :is(a,button):not(.settings-row):not(.language-back):not(.personal-save):hover{background:var(--hover)}}
+@media(hover:hover){.language-menu>button:hover{background:var(--hover)}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.header-menu{background:var(--surface);backdrop-filter:none}}
 /* Keep the existing look, but give controls one consistent hierarchy and shape. */
 .full-button{min-height:3rem;padding:.75rem 1rem;border-radius:.75rem;font-size:.9375rem;font-weight:600;line-height:1.25}
@@ -373,36 +373,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .language-head{gap:.375rem;padding:0 0 .25rem}
 .language-head .settings-heading{padding:.25rem 0}
 .language-menu [data-language]{min-height:44px}
-/* A notebook at the top of Preferences. The cover reflects the save state. */
-.settings-row.personal-entry,.personal-head{background:var(--coach-bg);border-radius:var(--radius-sm)}
-.personal-entry{min-height:4.25rem;margin-bottom:.375rem;padding:.625rem .5rem;gap:.375rem}
-.personal-entry .settings-label{display:grid;gap:.1875rem;overflow-wrap:anywhere}
-.personal-entry strong{font-weight:650;letter-spacing:-.02em}
-.personal-entry .settings-chevron{color:inherit}
-#personal-summary{font-size:.75rem;font-weight:500;color:var(--subtle)}
+/* The notebook and gear share a right edge for their respective popovers. */
+.personal-entry,.personal-head{background:var(--coach-bg);border-radius:var(--radius-sm)}
+.personal-entry{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;padding:0}
+.personal-entry:focus-visible,.personal-entry[aria-expanded="true"]{outline:2px solid var(--blue);outline-offset:2px}
 .personal-entry[data-state="saved"]{background:var(--pastel-mint)}
-.personal-entry[data-state="saved"] #personal-summary{color:var(--active-ink)}
-.personal-entry[data-state="saved"] #personal-summary::before{content:"";display:inline-block;width:.3rem;height:.55rem;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(.125rem,-.0625rem) rotate(45deg);margin-right:.5rem}
+.personal-entry[data-state="saved"]::after{content:"";position:absolute;right:4px;bottom:5px;width:4px;height:8px;border:solid var(--active-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .personal-entry[data-state="draft"]{background:var(--pastel-apricot)}
-.personal-entry[data-state="draft"] #personal-summary{color:var(--ink)}
+.personal-entry[data-state="draft"]::after{content:"";position:absolute;right:3px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--apricot-ink)}
 .personal-book{display:block;position:relative;width:2.75rem;aspect-ratio:1;flex:none}
+.personal-entry .personal-book{width:32px}
 .personal-book svg{display:block;width:100%}
 .personal-book::after{content:"";position:absolute;inset:15% 0 0 51%;background:url(/assets/crayon.webp) center/contain no-repeat;transform:rotate(-8deg);transform-origin:bottom left}
 @media(hover:hover) and (pointer:fine){
- .personal-entry:hover:not(:focus-visible){outline:1px solid var(--branch);outline-offset:-1px}
+ .personal-entry:hover:not(:focus-visible,[aria-expanded="true"]){outline:1px solid var(--branch);outline-offset:-1px}
 }
 @media(prefers-reduced-motion:no-preference){
- .personal-book::after,.personal-entry .settings-chevron{transition:transform 180ms ease-out}
+ .personal-book::after{transition:transform 180ms ease-out}
  .personal-entry:is(:hover,:focus-visible) .personal-book::after{transform:translate(-.25rem,-.125rem) rotate(6deg)}
- .personal-entry:is(:hover,:focus-visible) .settings-chevron{transform:translateX(.125rem)}
  .personal-entry:active{transform:scale(.985)}
 }
-.settings-menu.show-personal{width:min(24rem,calc(100vw - 1.5rem));overflow:visible;max-height:none}
-.settings-menu.show-personal .settings-main>:not(#personal-menu){display:none}
-.personal-menu{padding:0 .5rem .5rem}
-.personal-head{display:flex;align-items:center;gap:.25rem;padding:.5rem .75rem .5rem .25rem;margin-inline:-.5rem}
+.personal-menu{width:min(24rem,calc(100vw - 1.5rem));max-height:calc(100dvh - max(1rem,env(safe-area-inset-top)) - 44px - 1rem - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:.5rem 1rem 1rem}
+.personal-head{display:flex;align-items:center;gap:.5rem;padding:.5rem .25rem .5rem .75rem;margin-inline:-.5rem}
 .personal-head label{flex:1;font-size:1rem;font-weight:650;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
-.personal-back{width:44px;height:44px;color:var(--ink)}
+.personal-head .icon-button{color:var(--ink)}
 .personal-hint{margin:.875rem 0;color:var(--subtle);font-size:.8125rem;line-height:1.45}
 .personal-input{display:block;width:100%;min-height:7rem;resize:vertical;padding:.75rem;border:1px solid var(--branch);border-radius:var(--radius-sm);background:var(--canvas);color:var(--ink);font:inherit;font-size:.9375rem;line-height:1.5}
 .personal-input::placeholder{color:var(--subtle);opacity:1}
@@ -713,8 +707,13 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 @media(min-width:52rem){
  .app.service-view{padding-bottom:max(1rem,env(safe-area-inset-bottom))}
 }
-@media(max-width:48rem) and (max-height:51rem),(max-width:36rem){
- .service-head .page-nav{padding-right:3.5rem}
+@media(max-width:55rem) and (max-height:51rem),(max-width:36rem){
+ .service-head .page-nav{padding-right:calc(88px + 1rem);gap:.5rem}
+ .service-head .tools-entry{flex-shrink:1;min-width:44px;min-height:44px;height:auto;overflow-wrap:anywhere}
+}
+@media(max-width:22rem){
+ .service-head .tools-entry{padding-inline:.5rem}
+ .service-head .tools-entry svg{display:none}
 }
 .service-head{padding:0;margin:0 0 1.25rem;text-align:left}
 .service-head .page-nav{margin-bottom:1rem}
@@ -921,7 +920,8 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 @media(max-width:40rem){
  .assistant-heading{gap:.625rem;margin-bottom:.5rem}
  .assistant-heading h1{font-size:1.625rem;line-height:1.1}
- .app.assistant-view{padding-top:max(3.25rem,calc(env(safe-area-inset-top) + 2.25rem));padding-bottom:max(.5rem,env(safe-area-inset-bottom))}
+ body:has(.assistant-view) .global-bar{padding-top:max(.5rem,env(safe-area-inset-top))}
+ .app.assistant-view{padding-top:calc(max(.5rem,env(safe-area-inset-top)) + 44px);padding-bottom:max(.5rem,env(safe-area-inset-bottom))}
  .assistant-modes{padding:.1875rem;gap:.1875rem;border-radius:.75rem}
  .assistant-modes button{padding:.3125rem .5rem;font-size:.8125rem;line-height:1.15;border-radius:.5625rem}
 }

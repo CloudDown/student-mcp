@@ -5,8 +5,8 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
-- **Personal instructions.** Preferences in **Preferences** are shared by every
-  account and appended to the MCP initial instructions inside a clearly
+- **Personal instructions.** Open the notebook beside Settings to set instructions
+  for all accounts. Student MCP appends them to its initial instructions inside a clearly
   delimited student-authored block. Fixed rules, account isolation and required
   confirmations take precedence; no MCP tool can modify the text and it never
   reaches the logs.

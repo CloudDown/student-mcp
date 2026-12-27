@@ -458,7 +458,7 @@ function updateLanguageControl(){
  $('personal-label').textContent=t('Personal instructions');$('personal-heading').textContent=t('Personal instructions');
  $('personal-hint').textContent=t('Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
  $('personal-input').placeholder=t('Example: Keep answers short and cite the page for each source.');
- const personalBack=$('personal-back');personalBack.setAttribute('aria-label',t('Back to settings'));personalBack.title=t('Back to settings');
+ const personalClose=$('personal-close');personalClose.setAttribute('aria-label',t('Close'));personalClose.title=t('Close');
  updatePersonalControl(false);
  for(const label of document.querySelectorAll('[data-tuto-label]'))label.textContent=t('Tour with Milo');
  $('tuto-dialog').querySelector('[data-tuto-close]').setAttribute('aria-label',t('Close'));
@@ -475,7 +475,6 @@ function closeLanguageMenu(restoreFocus=false){
  if(restoreFocus)$('language-button')?.focus();
 }
 function openLanguageMenu(){
- closePersonalMenu();
  $('language-menu').hidden=false;$('language-button').setAttribute('aria-expanded','true');$('settings-menu').classList.add('show-language');
  $('language-menu').querySelector('[aria-pressed="true"]')?.focus();
 }
@@ -496,6 +495,7 @@ function updatePersonalControl(forceValue=false){
  const entryState=personalInstructions.busy?'saving':changed?'draft':personalInstructions.saved?'saved':'empty';
  $('personal-button').dataset.state=entryState;
  $('personal-summary').textContent=t({saving:'Saving…',draft:'Unsaved draft',saved:'Instructions saved',empty:'For your assistants'}[entryState]);
+ $('personal-button').title=`${t('Personal instructions')} · ${$('personal-summary').textContent}`;
  input.setAttribute('aria-invalid',String(!!invalid));
  const status=$('personal-status');
  if(status){
@@ -516,12 +516,12 @@ function updatePersonalFromState(value){
 }
 function closePersonalMenu(restoreFocus=false){
  const menu=$('personal-menu');
- if(menu&&!menu.hidden){menu.hidden=true;$('personal-button').setAttribute('aria-expanded','false');$('settings-menu').classList.remove('show-personal')}
+ if(menu&&!menu.hidden){menu.hidden=true;$('personal-button').setAttribute('aria-expanded','false')}
  if(restoreFocus)$('personal-button')?.focus();
 }
 function openPersonalMenu(){
- closeLanguageMenu();
- $('personal-menu').hidden=false;$('personal-button').setAttribute('aria-expanded','true');$('settings-menu').classList.add('show-personal');
+ closeSettings();
+ $('personal-menu').hidden=false;$('personal-button').setAttribute('aria-expanded','true');
  updatePersonalControl(true);
  $('personal-input').focus();
 }
@@ -547,13 +547,17 @@ async function savePersonalInstructions(){
  }
 }
 function closeSettings(restoreFocus=false){
- closeLanguageMenu();closePersonalMenu();
- const menu=$('settings-menu');if(menu&&!menu.hidden){menu.hidden=true;menu.classList.remove('show-language','show-personal');$('settings-button').setAttribute('aria-expanded','false')}
+ closeLanguageMenu();
+ const menu=$('settings-menu');if(menu&&!menu.hidden){menu.hidden=true;$('settings-button').setAttribute('aria-expanded','false')}
  if(restoreFocus)$('settings-button')?.focus();
 }
 function openSettings(){
- closeLanguageMenu();closePersonalMenu();
- $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('personal-button').focus();
+ closePersonalMenu();
+ $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('language-button').focus();
+}
+function closeOutsideMenus(target){
+ if(!target.closest('#personal-button,#personal-menu'))closePersonalMenu();
+ if(!target.closest('#settings-button,#settings-menu'))closeSettings();
 }
 function applyTheme(){
  if(document.documentElement){document.documentElement.dataset=document.documentElement.dataset||{};document.documentElement.dataset.theme=theme;}
@@ -569,7 +573,7 @@ $('personal-input').addEventListener('input',()=>{
 document.addEventListener('click',e=>{
  if(e.target.closest('#settings-button')){if($('settings-menu').hidden)openSettings();else closeSettings(true);return}
  if(e.target.closest('#language-back')){closeLanguageMenu(true);return}
- if(e.target.closest('#personal-back')){closePersonalMenu(true);return}
+ if(e.target.closest('#personal-close')){closePersonalMenu(true);return}
  if(e.target.closest('#personal-button')){if($('personal-menu').hidden)openPersonalMenu();else closePersonalMenu(true);return}
  if(e.target.closest('#personal-save')){savePersonalInstructions();return}
  const choice=e.target.closest('[data-language]');
@@ -577,7 +581,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#language-button')){if($('language-menu').hidden)openLanguageMenu();else closeLanguageMenu(true);return}
  const tutoEntry=e.target.closest('[data-tuto-open]');if(tutoEntry){closeSettings();openTuto(tutoEntry);return}
  const helpLink=e.target.closest('#settings-menu a');if(helpLink){closeSettings();return}
- if(!e.target.closest('#settings-control')){closeSettings();return}
+ closeOutsideMenus(e.target);
  if(!e.target.closest('#language-menu')&&!e.target.closest('#language-button')&&!$('language-menu').hidden)closeLanguageMenu();
 });
 $('lightbox').addEventListener('close',()=>{
@@ -592,7 +596,7 @@ document.addEventListener('keydown',e=>{
  else if(!$('language-menu').hidden){e.preventDefault();closeLanguageMenu(true)}
  else if(!$('settings-menu').hidden){e.preventDefault();closeSettings(true)}
 });
-document.addEventListener('focusin',e=>{if(!e.target.closest('#settings-control'))closeSettings()});
+document.addEventListener('focusin',e=>closeOutsideMenus(e.target));
 updateLanguageControl();
 const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,otherSchool:false,copied:false,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
 const toolCatalogs={};

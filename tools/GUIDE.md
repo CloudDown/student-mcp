@@ -189,7 +189,7 @@ error. Several accounts may share one platform and one MCP link. When more than
 one account of a platform is enabled, those tools require `account_id` (`enum`
 of the live ids). `initialize` instructions list the enabled accounts (name,
 platform, host, id) and, when set, the student's **Personal instructions**
-(Preferences in the local window, shared by every account, up to 2,000
+(notebook beside Settings in the local window, shared by every account, up to 2,000
 characters). They are appended after the fixed rules in a delimited
 student-authored block in `initialize` and `server/discover`. They apply only
 when compatible with the fixed rules, account isolation, required confirmations
