@@ -22,7 +22,7 @@ Notable changes, newest first. Downloads for each release are on the
 - **Shared UI foundations.** One light/dark token palette, one back-button shape,
   shared page titles and icons, and verified dead CSS/JS removed.
 
-## 0.8.10 — 2026-12-27
+## 0.9.0 — 2026-12-27
 
 - **Milo guide and school account setup.** The website now has refreshed
   branding and a guided tour. School sign-in groups status and actions with each
