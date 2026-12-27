@@ -1060,7 +1060,9 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .links-view .status-row{min-height:44px}
 .links-view .status-row>span{font-size:.875rem;font-weight:550;color:var(--ink)}
 .links-view .status-row .node-state{color:var(--subtle);font-weight:500}
-.links-view .link-detail{margin-top:.875rem;padding:.875rem 1rem;border-radius:.875rem;background:var(--canvas);color:var(--ink);font:.8125rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;text-wrap:pretty;user-select:all}
+.links-view .link-detail{margin-top:.875rem;padding:.875rem 1rem;border-radius:.875rem;background:var(--canvas);color:var(--ink);font:.8125rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;user-select:all}
+.links-view .link-detail{text-wrap:pretty}
+.links-view .link-origin{color:var(--subtle)}
 .links-view .copy-pill{min-height:44px;padding:0 1rem;border-radius:999px}
 @media(max-width:40rem){
  .app.links-view{padding-top:max(5rem,calc(env(safe-area-inset-top) + 4rem))}
