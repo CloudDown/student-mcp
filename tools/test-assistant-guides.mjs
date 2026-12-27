@@ -57,7 +57,15 @@ try{
   const snapshot=async name=>{if(shots){await page.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode().catch(()=>{})})));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.screenshot({path:join(shots,name+'.png'),fullPage:true})}};
  const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Page overflows horizontally');
  const noPageScroll=async label=>{const overflow=await page.evaluate(()=>Math.max(0,document.documentElement.scrollHeight-innerHeight));assert.ok(overflow<=1,`${label} must fit without page scroll (${overflow}px overflow)`)};
- const verticallyCentered=async label=>{const gaps=await page.evaluate(()=>{const screen=document.querySelector('.screen').getBoundingClientRect(),section=document.querySelector('.screen>section').getBoundingClientRect();return {above:section.top-screen.top,below:screen.bottom-section.bottom}});assert.ok(Math.abs(gaps.above-gaps.below)<=1,`${label} must stay vertically centered when it fits (${gaps.above}px above, ${gaps.below}px below)`)};
+  const verticallyCentered=async label=>{const gaps=await page.evaluate(()=>{const screen=document.querySelector('.screen').getBoundingClientRect(),section=document.querySelector('.screen>section').getBoundingClientRect();return {above:section.top-screen.top,below:screen.bottom-section.bottom}});assert.ok(Math.abs(gaps.above-gaps.below)<=1,`${label} must stay vertically centered when it fits (${gaps.above}px above, ${gaps.below}px below)`)};
+  const assistantHeader=()=>page.evaluate(()=>{
+   const geometry=selector=>{
+    const node=document.querySelector(selector),{x,y,width,height}=node.getBoundingClientRect();
+    const {borderRadius,padding,fontSize}=getComputedStyle(node);
+    return {x,y,width,height,borderRadius,padding,fontSize};
+   };
+   return ['.assistant-heading .back','.assistant-heading h1','.assistant-modes','[data-assistant-mode="web"]','[data-assistant-mode="local"]'].map(geometry);
+  });
  const openGeneral=()=>page.locator('[data-assistant-choose]').click();
  const home=()=>page.getByRole('button',{name:'Retour aux services',exact:true}).click();
  await page.goto('http://student.test/#fixture-only');
@@ -240,11 +248,13 @@ try{
   await openGeneral();
  await page.getByRole('button',{name:'Configurer Claude',exact:true}).click();
    await page.locator('[data-guide-next]').click();
+   const webHeader=await assistantHeader();
    await page.locator('[data-assistant-mode="local"]').click();
    await page.locator('[data-local-assistant="claude"]').waitFor();
+   assert.deepEqual(await assistantHeader(),webHeader,'Opening the local view keeps the web header in place');
    assert.equal(await page.locator('.assistant-workspace').count(),0,'The local view must not show web instructions');
    await page.getByRole('button',{name:'Relancer le scan',exact:true}).waitFor();
-   assert.equal(await page.locator('.local-apps-head img').evaluate(async img=>{await img.decode();return img.naturalWidth}),256);
+   assert.equal(await page.locator('.local-apps-head img').count(),0,'The local header has no mascot');
    assert.equal(await page.locator('.local-app-card').count(),3);
    assert.equal(await page.locator('.local-app-card .local-app-logo').count(),3,'Known apps use their bundled logos');
    assert.equal(await page.locator('.local-app-card .local-app-mark').count(),0,'Bundled logos replace monogram marks');
@@ -253,15 +263,26 @@ try{
  assert.equal(actions.length,0,'The first setup click must not write configuration');
  await page.getByRole('button',{name:'Confirmer la configuration',exact:true}).click();
    await page.locator('[data-assistant-remove="claude"]').waitFor();
+   assert.deepEqual(await assistantHeader(),webHeader,'An inline action must not move the header');
    assert.equal(await page.locator('[data-local-assistant="claude"]').evaluate(button=>button===document.activeElement),true,'After setup, focus the configured app, not its removal action');
    assert.equal(await page.locator('[data-local-assistant="claude"] .local-app-state').innerText(),'Configuré');
   assert.deepEqual(actions,[{action:'assistant_setup',assistant:'claude'}]);
  await snapshot('claude-local-configured');
    await page.locator('[data-local-assistant="claude"]').click();
-  for(const width of [1440,768,390,320]){await page.setViewportSize({width,height:1000});await noOverflow();await noPageScroll(`local apps at ${width}×1000`);await verticallyCentered(`local apps at ${width}×1000`);await snapshot('local-apps-'+width)}
-  for(const [width,height] of knownSizes){await page.setViewportSize({width,height});await noPageScroll(`local apps at ${width}×${height}`);await verticallyCentered(`local apps at ${width}×${height}`)}
+  for(const [width,height] of [...[1440,768,390,320].map(w=>[w,1000]),...knownSizes,[695,640],[540,760]]){
+   await page.setViewportSize({width,height});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+   const label=`local apps at ${width}×${height}`;
+   await noOverflow();await noPageScroll(label);
+   const localHeader=await assistantHeader();
+   await page.locator('[data-assistant-mode="web"]').click();
+   assert.deepEqual(await assistantHeader(),localHeader,`The selector stays put after resizing: ${label}`);
+   await page.locator('[data-assistant-mode="local"]').click();
+   assert.deepEqual(await assistantHeader(),localHeader,`The selector stays put on return: ${label}`);
+   if(height===1000)await snapshot('local-apps-'+width);
+  }
   await page.setViewportSize({width:320,height:568});
-  await page.locator('.other-apps summary').click();
+   await page.locator('.other-apps summary').click();
   await noPageScroll('local apps expanded on a 320×568 screen');
    await page.locator('[data-local-assistant="claude"]').click();
    await noPageScroll('selected local app on a 320×568 screen');
@@ -281,12 +302,15 @@ try{
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     for(const [width,height] of [[1440,900],[768,800],[390,844],[320,568]]){
      await page.setViewportSize({width,height});
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
      await noOverflow();await noPageScroll(`${theme} local setup at ${width}×${height}`);
-     await verticallyCentered(`${theme} local setup at ${width}×${height}`);
      const controls=page.locator('.local-setup button:visible,.local-setup summary');
      assert.ok(await controls.evaluateAll(els=>els.every(el=>el.offsetWidth>=44&&el.offsetHeight>=44)),'Local controls keep 44px touch targets');
      const rows=page.locator('.local-app-list:not(.is-muted) .local-app-card');
-     assert.ok(await rows.evaluateAll(els=>els.every((el,i)=>!i||el.getBoundingClientRect().top>=els[i-1].getBoundingClientRect().bottom)),'One detected app per row');
+     const columns=width>640?2:1;
+     const cards=await rows.evaluateAll(els=>els.map(el=>el.getBoundingClientRect()));
+     assert.equal(new Set(cards.map(card=>card.left)).size,columns);
+     assert.ok(cards.every((card,i)=>card.top===cards[i-i%columns].top&&(i<columns||card.top>=cards[i-columns].bottom)),`Apps fill ${columns} column(s) in reading order at ${width}px`);
      assert.ok(await rows.locator('img').evaluateAll(async logos=>{
       await Promise.all(logos.map(img=>img.decode()));
       return logos.length===5&&logos.every(img=>!getComputedStyle(img).filter.includes('invert'));

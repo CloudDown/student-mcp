@@ -578,7 +578,6 @@ function localAppsScreen(){
  const expanded=document.querySelector('.other-apps')?.open;
  return `<section class="local-apps" aria-labelledby="local-apps-title">
   <header class="local-apps-head">
-   <img src="${tutoFaces.curieux}" alt="" width="56" height="56">
    <h2 id="local-apps-title">${t('Detected apps')}</h2>
    <button class="local-scan" data-assistant-scan title="${scanLabel}" aria-label="${scanLabel}" ${scanning?'aria-disabled="true"':''} ${state.assistantBusy?'disabled':''}>${icon('refresh')}<span>${scanLabel}</span></button>
   </header>
@@ -595,17 +594,35 @@ function assistantGuide(id){
  const captions={menu:{grok:'Grok · + → Connectors → Manage connectors',claude:'Claude · Add → Add custom connector',chatgpt:'ChatGPT · Add → Add custom MCP server',gemini:'Gemini · Connectors → + Custom'},form:{grok:'Grok · Add MCP Server',claude:'Claude · Add custom connector',chatgpt:'ChatGPT · Add custom MCP server',gemini:'Gemini · Connect to an MCP server'},chat:{grok:'Write in the message field',claude:'Write in the message field',chatgpt:'Write in the message field',gemini:'Write in the message field'}};
  return {title:['Open the connector settings','Add student-mcp','Ask your first question'][step],content:guideMedia({video:`guide-${id}-${part}`},captions[part][id])};
 }
+function assistantHeader(local){
+ return `<header class="assistant-heading">${pageNav('home','Back to services')}<h1>${t('Set up an assistant')}</h1></header>
+  <div class="assistant-toolbar">${assistantModes()}${local?'':assistantSwitcher()+guideOpen(state.assistant)}</div>`;
+}
 function assistantScreen(){
-  const id=state.assistant,info=assistantInfo[id],step=assistantJourney.step;
-  const heading=`<header class="assistant-heading">${pageNav('home','Back to services')}<h1>${t('Set up an assistant')}</h1></header>`;
-  if(localAssistants.mode==='local')return `<section class="local-setup"><div class="local-toolbar">${heading}${assistantModes()}</div>${localAppsScreen()}${notice()}</section>`;
+ const id=state.assistant,step=assistantJourney.step,local=localAssistants.mode==='local',heading=assistantHeader(local);
+ if(local)return `<section class="local-setup">${heading}${localAppsScreen()}${notice()}</section>`;
  const guide=assistantGuide(id);
-  return `<section style="--accent:var(--accent-${id});--accent-strong:var(--accent-${id}-strong)">${heading}<div class="assistant-toolbar">${assistantModes()}${assistantSwitcher()}${guideOpen(id)}</div><div class="assistant-workspace assistant-journey"><article class="setup-stage" id="setup-stage"><h2 class="sr-only" id="setup-title" tabindex="-1">${t(guide.title)}</h2><div class="setup-content">${guide.content}</div><nav class="video-steps" aria-label="${t('Setup steps')}">
+  return `<section style="--accent:var(--accent-${id});--accent-strong:var(--accent-${id}-strong)">${heading}<div class="assistant-workspace assistant-journey"><article class="setup-stage" id="setup-stage"><h2 class="sr-only" id="setup-title" tabindex="-1">${t(guide.title)}</h2><div class="setup-content">${guide.content}</div><nav class="video-steps" aria-label="${t('Setup steps')}">
    <button class="icon-button" type="button" data-guide-previous aria-label="${t('Previous')}" ${step===0?'disabled':''}>${icon('back')}</button>
    <span aria-live="polite">${step+1} / 3</span>
    <button class="icon-button" type="button" data-guide-next aria-label="${t('Continue')}" ${step===2?'disabled':''}>${icon('back')}</button>
   </nav></article></div>${notice()}</section>`;
 }
+// Use the centered web guide as the reference even when its toolbar wraps.
+// Measure only the header and the 16:9 frame, without loading a second video.
+function alignLocalSetup(){
+ const local=document.querySelector('.local-setup');
+ if(!local)return;
+ const guide=document.createElement('section');
+ guide.className='assistant-measure';
+ guide.inert=true;
+ guide.innerHTML=assistantHeader(false)+'<div class="assistant-journey"></div>';
+ local.before(guide);
+ const offset=guide.getBoundingClientRect().top-local.parentElement.getBoundingClientRect().top;
+ guide.remove();
+ local.style.marginTop=`${offset}px`;
+}
+window.addEventListener('resize',alignLocalSetup);
 async function openAssistant(id){if(!assistantInfo[id]||state.assistantBusy)return;localAssistants.mode='web';state.assistant=id;assistantJourney.step=0;state.assistantStatus=null;state.assistantConfirm=false;state.assistantRemoveConfirm=false;state.notice=null;state.screen='assistant';render()}
 async function configureAssistant(id){
  if(state.assistantBusy||localAssistants.selected!==id||localAssistants.items.find(app=>app.assistant===id)?.configured)return;
@@ -1630,6 +1647,7 @@ function render(){
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
   screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
   localize(screen);
+  if(state.screen==='assistant'&&localAssistants.mode==='local')alignLocalSetup();
  mindMapObserver?.disconnect();const mindMap=screen.querySelector('.mind-map');if(mindMap){mindMapObserver?.observe(mindMap);scheduleMindMap()}
  if(route!==renderedScreen){const heading=screen.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}window.scrollTo(0,0)}
  else if(focus){

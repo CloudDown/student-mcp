@@ -844,16 +844,18 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 }
 
 /* Center the assistant setup when the window is taller than its content. */
-.app.assistant-view>.screen{justify-content:center}
+.app.assistant-view>.screen{position:relative;justify-content:center}
 /* Assistant setup fits the window: compact heading row, shorter margins and whole page height. */
 .assistant-heading{display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem}
 .assistant-heading .page-nav{width:auto;min-height:44px;margin:0;flex:none}
-.assistant-heading h1{flex:1;min-width:0;font-size:2rem}
+.assistant-heading h1{min-width:0;font-size:2rem}
+.assistant-toolbar .assistant-modes{align-self:flex-start}
+.assistant-modes button{min-width:44px}
 .app.assistant-view{padding-top:max(3.5rem,calc(env(safe-area-inset-top) + 2.5rem));padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
 @media(min-width:52rem) and (max-height:46rem){
  .app.assistant-view{padding-top:max(2.75rem,calc(env(safe-area-inset-top) + 1.75rem));padding-bottom:max(.5rem,env(safe-area-inset-bottom))}
  .assistant-heading,.assistant-toolbar{margin-bottom:.375rem}
- .assistant-workspace.assistant-journey{width:min(100%,calc((100svh - 10.5rem)*16/9));margin-left:auto;margin-right:auto}
+ .assistant-journey{width:min(100%,calc((100svh - 10.5rem)*16/9));margin-left:auto;margin-right:auto}
 }
 @media(min-width:40.01rem) and (max-width:52rem){
  .assistant-toolbar{gap:.375rem}
@@ -868,7 +870,7 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  .assistant-heading,.assistant-toolbar{margin-bottom:.375rem}
 }
 @media(min-width:40.01rem) and (max-height:42rem){
- .assistant-workspace.assistant-journey{width:min(100%,calc((100svh - 10.5rem)*16/9));margin-left:auto;margin-right:auto}
+ .assistant-journey{width:min(100%,calc((100svh - 10.5rem)*16/9));margin-left:auto;margin-right:auto}
 }
 @media(max-width:40rem){
  .assistant-heading{gap:.625rem;margin-bottom:.5rem}
@@ -878,21 +880,19 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  .assistant-modes button{padding:.3125rem .5rem;font-size:.8125rem;line-height:1.15;border-radius:.5625rem}
 }
 
+/* Use the web guide's centered position, independent of the number of local apps. */
+.assistant-measure{visibility:hidden}
+.assistant-measure .assistant-journey{border:1px solid transparent}
+.assistant-measure .assistant-journey::after{content:"";display:block;aspect-ratio:16/9}
+.assistant-measure+.local-setup{position:absolute;inset:0 0 auto}
+.app.assistant-view>.screen:has(.local-setup:only-child){justify-content:flex-start}
 /* Local setup: keep each app, its status and its confirmation together. */
-.local-setup{width:min(100%,42rem);margin-inline:auto}
-.local-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
-.local-toolbar :is(.assistant-heading,.assistant-modes){margin:0}
-.local-toolbar .assistant-heading h1{font-size:clamp(1.375rem,4vw,1.75rem);font-weight:700}
-.local-toolbar :is(.back,.assistant-modes,.assistant-modes button){border-radius:999px}
-.local-toolbar .assistant-modes button{font-size:.875rem;padding:.5rem .875rem}
-.local-toolbar .assistant-modes button[aria-pressed="true"]{box-shadow:none}
 .local-apps{--inset:1rem;border:1px solid var(--border);border-radius:1.75rem;background:var(--surface);padding-bottom:var(--inset)}
 .local-apps-head{
- display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.875rem;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.875rem;
  background:var(--coach-bg);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;
- padding:.75rem 1.25rem;
+ padding:.75rem 1.25rem .75rem 1.875rem;
 }
-.local-apps-head img{display:block;width:3.5rem;height:auto}
 .local-apps-head h2{margin:0;font-size:1.1875rem;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
 .local-apps svg{width:1.125rem;height:1.125rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .local-scan{
@@ -902,8 +902,8 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .local-scan[aria-disabled="true"]{cursor:progress;color:var(--subtle)}
 .local-note,.local-scan-error{margin:var(--inset) calc(var(--inset) + .5rem) 0;color:var(--subtle);font-size:.9375rem;overflow-wrap:anywhere}
 .local-scan-error{color:var(--red)}
-.local-app-list{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;margin:var(--inset) var(--inset) 0;padding:0;list-style:none}
-.local-app-item{display:flex;align-items:center;min-width:0;border-radius:1rem}
+.local-app-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem 1rem;margin:var(--inset) var(--inset) 0;padding:0;list-style:none}
+.local-app-item{display:flex;flex-direction:column;align-self:start;min-width:0;border-radius:1rem}
 .local-app-card{
  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;
  min-width:0;width:100%;min-height:3.5rem;padding:.5rem .875rem;border:0;border-radius:inherit;
@@ -920,7 +920,7 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .local-app-item.is-selected.is-ready{outline-color:var(--active-line)}
 .local-app-state{display:flex;align-items:center;gap:.25rem;font-size:.875rem;font-weight:650;white-space:nowrap}
 .local-app-state svg{stroke-width:2.5}
-.local-inline-action{flex:none;min-height:44px;margin:.375rem .5rem .375rem 0;padding:.5rem 1rem;border:0;border-radius:999px;font-size:.875rem;line-height:1.25;font-weight:600}
+.local-inline-action{flex:none;min-height:44px;margin:0 .5rem .5rem;padding:.5rem 1rem;border:0;border-radius:999px;font-size:.875rem;line-height:1.25;font-weight:600}
 .local-inline-action.is-remove{background:var(--pastel-rose);color:var(--rose-ink)}
 .local-apps :is(.local-inline-action,.local-app-card,summary):focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .other-apps{margin:.75rem var(--inset) 0;padding-top:.5rem;border-top:1px solid var(--border)}
@@ -930,12 +930,12 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 }
 .other-apps summary::-webkit-details-marker{display:none}
 .other-apps[open] summary svg{rotate:180deg}
-.other-apps .local-app-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .5rem;margin:.5rem 0 0}
+.other-apps .local-app-list{row-gap:0;margin:.5rem 0 0}
 .other-apps .local-app-card{min-height:44px;padding-block:.375rem;color:var(--subtle);opacity:1}
 .other-apps .local-app-name{font-size:.875rem;font-weight:500}
 .other-apps :is(.local-app-logo,.local-app-mark){filter:grayscale(1);opacity:.65;width:1.875rem;height:1.875rem}
 @media(hover:hover) and (pointer:fine){
- .local-scan:not(:disabled,[aria-disabled="true"]):hover,.local-toolbar .assistant-modes button[aria-pressed="false"]:hover{background:var(--pressed)}
+ .local-scan:not(:disabled,[aria-disabled="true"]):hover{background:var(--pressed)}
  .local-app-item:not(.is-selected,.is-ready) .local-app-card:enabled:hover,.other-apps summary:hover{background:var(--hover)}
  .local-app-item:not(.is-selected).is-ready .local-app-card:enabled:hover{background:var(--active-tile)}
  .local-app-card:enabled:hover .local-app-add{background:var(--pastel-sky)}
@@ -947,42 +947,43 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  @keyframes local-scan{to{rotate:360deg}}
 }
 /* Keep the global controls clear of the list when it fills the available width. */
-@media(max-width:58rem){
- body:has(.local-setup) .global-bar{position:absolute;padding-top:max(.5rem,env(safe-area-inset-top))}
- .app.assistant-view:has(.local-setup){padding-top:max(3.25rem,calc(env(safe-area-inset-top) + 2.75rem))}
- .app:has(.local-setup) .update-control{position:relative;right:auto;bottom:auto;align-self:flex-end;margin-top:.25rem}
+@media(max-width:76rem){
+ body:has(.assistant-view) .global-bar{position:absolute}
+ .app:has(.local-setup:only-child) .update-control{position:relative;right:auto;bottom:auto;align-self:flex-end;margin-top:.25rem}
 }
 @media(max-width:40rem){
- .local-toolbar{gap:.625rem;margin-bottom:.75rem}
- .local-toolbar .assistant-modes button{flex:auto;padding-inline:.5rem}
+ .local-app-list{grid-template-columns:minmax(0,1fr)}
  .local-apps{--inset:.625rem;border-radius:var(--radius-lg)}
- .local-apps-head{padding:.625rem .875rem;gap:.625rem}
- .local-apps-head img{width:2.75rem}
+ .local-apps-head{padding:.625rem .875rem .625rem 1.25rem;gap:.625rem}
  .local-apps-head h2{font-size:1rem}
  .local-app-card{gap:.625rem;min-height:3.25rem;padding:.375rem .625rem}
  .local-app-name{font-size:.9375rem}
  .local-app-state{font-size:.8125rem}
- .local-app-item.is-selected{flex-direction:column;align-items:stretch}
- .local-inline-action{margin:0 .5rem .5rem}
  .other-apps{margin-top:.5rem;padding-top:.25rem}
  .other-apps summary{padding-inline:.625rem;font-size:.8125rem}
- .other-apps .local-app-list{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:30rem){
- .app.assistant-view:has(.local-setup){padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right))}
  .local-scan{width:44px;padding:0}
  .local-scan span{display:none}
  .local-scan svg{width:1.25rem;height:1.25rem}
 }
 @media(max-width:24rem){
- .local-toolbar{gap:.375rem;margin-bottom:.5rem}
- .local-apps-head{padding:.5rem .625rem;gap:.5rem}
+ .assistant-heading h1{font-size:1.375rem}
+ .local-apps-head{padding:.5rem .625rem .5rem 1rem;gap:.5rem}
  .local-app-card{gap:.5rem;padding-inline:.5rem}
  .local-app-logo,.local-app-mark{width:2.125rem;height:2.125rem}
 }
-@media(max-height:40rem){
+@media(max-height:40rem),(max-width:40rem) and (max-height:44rem){
  .local-apps{--inset:.5rem}
- .local-app-list{gap:.125rem}
+ .local-app-list{row-gap:.125rem}
  .local-app-card{min-height:44px;padding-block:.1875rem}
  .other-apps{margin-top:.375rem;padding-top:.125rem}
+}
+@media(max-width:24rem) and (max-height:37rem){
+ .local-apps{padding-bottom:0}
+ .local-apps-head{padding-block:.3125rem}
+ .local-app-list{margin-top:.125rem;row-gap:0}
+ .local-app-logo,.local-app-mark{width:2rem;height:2rem}
+ .local-app-name{font-size:.875rem}
+ .other-apps{margin-top:0;padding-top:0}
 }
