@@ -373,7 +373,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .language-head{gap:.375rem;padding:0 0 .25rem}
 .language-head .settings-heading{padding:.25rem 0}
 .language-menu [data-language]{min-height:44px}
-/* The notebook and gear share a right edge for their respective popovers. */
+/* Notebook shortcut and full-screen editor. */
 .personal-entry,.personal-head{background:var(--coach-bg);border-radius:var(--radius-sm)}
 .personal-entry{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;padding:0}
 .personal-entry:focus-visible,.personal-entry[aria-expanded="true"]{outline:2px solid var(--blue);outline-offset:2px}
@@ -393,10 +393,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
  .personal-entry:is(:hover,:focus-visible) .personal-book::after{transform:translate(-.25rem,-.125rem) rotate(6deg)}
  .personal-entry:active{transform:scale(.985)}
 }
-.personal-menu{width:min(24rem,calc(100vw - 1.5rem));max-height:calc(100dvh - max(1rem,env(safe-area-inset-top)) - 44px - 1rem - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:.5rem 1rem 1rem}
-.personal-head{display:flex;align-items:center;gap:.5rem;padding:.5rem .25rem .5rem .75rem;margin-inline:-.5rem}
-.personal-head label{flex:1;font-size:1rem;font-weight:650;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
-.personal-head .icon-button{color:var(--ink)}
+body:has(.personal-menu[open]){overflow:hidden}
+.personal-menu{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;background:var(--canvas);color:var(--ink)}
+.personal-page{--pad:clamp(.875rem,4vw,2.5rem);width:min(100%,58rem);min-height:100%;margin:auto;display:flex;flex-direction:column;padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
+.personal-head{display:flex;align-items:center;gap:clamp(.5rem,2vw,1rem);padding:clamp(.5rem,2vw,1.25rem);border-radius:var(--radius-lg)}
+.personal-head label{flex:1;font-size:clamp(1.125rem,4vw,2rem);font-weight:650;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}
+.personal-page .personal-input{flex:1 0 7rem;resize:none;background:var(--surface);font-size:1rem;padding:clamp(.875rem,2vw,1.5rem);line-height:1.65}
+.personal-page .personal-hint{font-size:.875rem;margin:clamp(.75rem,2vw,1.25rem) 0}
+.personal-page .personal-save:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .personal-hint{margin:.875rem 0;color:var(--subtle);font-size:.8125rem;line-height:1.45}
 .personal-input{display:block;width:100%;min-height:7rem;resize:vertical;padding:.75rem;border:1px solid var(--branch);border-radius:var(--radius-sm);background:var(--canvas);color:var(--ink);font:inherit;font-size:.9375rem;line-height:1.5}
 .personal-input::placeholder{color:var(--subtle);opacity:1}
@@ -406,7 +410,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .personal-count.is-over{color:var(--red)}
 .personal-save{min-height:44px;margin-left:auto;padding:.5rem 1.25rem;border:0;border-radius:999px;background:var(--blue-strong);color:var(--on-accent);font-size:.875rem;font-weight:600}
 .personal-save:disabled{opacity:1;background:var(--disabled-bg);color:var(--subtle)}
-.header-menu .personal-save:focus-visible{outline-offset:2px}
 @media(hover:hover) and (pointer:fine){.personal-save:not(:disabled):hover{background:var(--blue-hover)}}
 .personal-status{margin:0;line-height:1.4;overflow-wrap:anywhere}
 .personal-status.is-error{color:var(--red)}

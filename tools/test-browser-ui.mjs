@@ -134,6 +134,7 @@ try {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-input');
   assert.equal(await page.locator('#personal-hint').innerText(),'Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
   assert.equal(await personalSave.isDisabled(),true);
+  await page.locator('#personal-back').click();
   await gear.click();
   assert.equal(await personalMenu.isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'language-button');
@@ -154,7 +155,7 @@ try {
   assert.equal(await page.locator('#personal-menu img').count(),0,'Instruction text stays escaped literal text');
   assert.equal(await page.evaluate(()=>window.personalXss),undefined);
   assert.equal(await personalSave.isDisabled(),true,'Unchanged text does not save twice');
-  await page.locator('#personal-close').click();
+  await page.getByRole('button',{name:'Back',exact:true}).click();
   assert.equal(await personalButton.getAttribute('aria-expanded'),'false');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'personal-button');
   assert.equal(await personalSummary.innerText(),'Instructions saved');
@@ -204,8 +205,8 @@ try {
     await page.setViewportSize({width,height});
     await page.locator('#personal-input').focus();
     const box=await personalMenu.boundingBox();
-    assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=height+1,`Personal panel stays in the ${width}×${height} viewport: ${JSON.stringify(box)}`);
-    const saveBox=await personalSave.boundingBox(),closeBox=await page.locator('#personal-close').boundingBox();
+    assert.deepEqual(box,{x:0,y:0,width,height});
+    const saveBox=await personalSave.boundingBox(),closeBox=await page.locator('#personal-back').boundingBox();
     assert.ok(saveBox.width>=44&&saveBox.height>=44&&closeBox.width>=44&&closeBox.height>=44,'Personal panel controls keep 44px touch targets');
   }
   await page.setViewportSize(personalViewport);
@@ -213,6 +214,8 @@ try {
   assert.equal(await personalMenu.isHidden(),true);
   await personalButton.click();
   await page.mouse.click(4,4);
+  assert.equal(await personalMenu.isVisible(),true);
+  await page.locator('#personal-back').click();
   assert.equal(await personalMenu.isHidden(),true);
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
   actions.length=0;

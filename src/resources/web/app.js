@@ -40,6 +40,7 @@ const translations={
  'Student MCP':['MCP étudiant','MCP estudiante'],
  'Change language':['Changer de langue','Cambiar idioma'], 'Language':['Langue','Idioma'], 'Preferences':['Préférences','Preferencias'], 'Appearance':['Apparence','Apariencia'], 'Light':['Clair','Claro'], 'Dark':['Sombre','Oscuro'], 'Dark mode':['Mode sombre','Modo oscuro'], 'Back to settings':['Retour aux réglages','Volver a ajustes'], 'Activate dark mode':['Activer le mode sombre','Activar el modo oscuro'], 'Activate light mode':['Activer le mode clair','Activar el modo claro'],
  'Personal instructions':['Consignes personnelles','Instrucciones personales'],
+ 'Back':['Retour','Volver'],
  'For your assistants':['Pour tes assistants','Para tus asistentes'],
  'Instructions saved':['Enregistrées','Guardadas'],
  'Unsaved draft':['Brouillon non enregistré','Borrador sin guardar'],
@@ -458,7 +459,7 @@ function updateLanguageControl(){
  $('personal-label').textContent=t('Personal instructions');$('personal-heading').textContent=t('Personal instructions');
  $('personal-hint').textContent=t('Sent to your assistants for all accounts. Leave out passwords and sensitive data.');
  $('personal-input').placeholder=t('Example: Keep answers short and cite the page for each source.');
- const personalClose=$('personal-close');personalClose.setAttribute('aria-label',t('Close'));personalClose.title=t('Close');
+ const personalBack=$('personal-back');personalBack.setAttribute('aria-label',t('Back'));personalBack.title=t('Back');
  updatePersonalControl(false);
  for(const label of document.querySelectorAll('[data-tuto-label]'))label.textContent=t('Tour with Milo');
  $('tuto-dialog').querySelector('[data-tuto-close]').setAttribute('aria-label',t('Close'));
@@ -516,15 +517,16 @@ function updatePersonalFromState(value){
 }
 function closePersonalMenu(restoreFocus=false){
  const menu=$('personal-menu');
- if(menu&&!menu.hidden){menu.hidden=true;$('personal-button').setAttribute('aria-expanded','false')}
+ if(menu.open){menu.close();$('personal-button').setAttribute('aria-expanded','false')}
  if(restoreFocus)$('personal-button')?.focus();
 }
 function openPersonalMenu(){
  closeSettings();
- $('personal-menu').hidden=false;$('personal-button').setAttribute('aria-expanded','true');
  updatePersonalControl(true);
- $('personal-input').focus();
+ $('personal-button').setAttribute('aria-expanded','true');
+ $('personal-menu').showModal();
 }
+$('personal-menu').addEventListener('cancel',e=>{e.preventDefault();closePersonalMenu(true)});
 async function savePersonalInstructions(){
  if(personalInstructions.busy)return;
  const input=$('personal-input'),{value,error}=personalText(input.value);
@@ -556,7 +558,6 @@ function openSettings(){
  $('settings-menu').hidden=false;$('settings-button').setAttribute('aria-expanded','true');$('language-button').focus();
 }
 function closeOutsideMenus(target){
- if(!target.closest('#personal-button,#personal-menu'))closePersonalMenu();
  if(!target.closest('#settings-button,#settings-menu'))closeSettings();
 }
 function applyTheme(){
@@ -573,8 +574,8 @@ $('personal-input').addEventListener('input',()=>{
 document.addEventListener('click',e=>{
  if(e.target.closest('#settings-button')){if($('settings-menu').hidden)openSettings();else closeSettings(true);return}
  if(e.target.closest('#language-back')){closeLanguageMenu(true);return}
- if(e.target.closest('#personal-close')){closePersonalMenu(true);return}
- if(e.target.closest('#personal-button')){if($('personal-menu').hidden)openPersonalMenu();else closePersonalMenu(true);return}
+ if(e.target.closest('#personal-back')){closePersonalMenu(true);return}
+ if(e.target.closest('#personal-button')){openPersonalMenu();return}
  if(e.target.closest('#personal-save')){savePersonalInstructions();return}
  const choice=e.target.closest('[data-language]');
  if(choice){language=choice.dataset.language;languageVersion++;const selected=language;try{localStorage.setItem('student-mcp.language',language)}catch{}updateLanguageControl();render();closeSettings(true);languageSave=languageSave.catch(()=>{}).then(()=>api('/action',{action:'language',language:selected})).catch(error=>{state.notice={text:error.message,error:true};render()});return}
@@ -592,7 +593,7 @@ $('lightbox').addEventListener('close',()=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- if(!$('personal-menu').hidden){e.preventDefault();closePersonalMenu(true)}
+ if($('personal-menu').open){e.preventDefault();closePersonalMenu(true)}
  else if(!$('language-menu').hidden){e.preventDefault();closeLanguageMenu(true)}
  else if(!$('settings-menu').hidden){e.preventDefault();closeSettings(true)}
 });
