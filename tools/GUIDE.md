@@ -56,7 +56,7 @@ For Claude web, wait for a public HTTPS link; a localhost link only works locall
 **Set up an assistant** under **Your link** opens the assistant guides; see
 [Local AI assistant](#3-local-ai-assistant).
 
-Choose **Guided tour** on the home screen or **⚙ Settings → Tour with Milo** on any
+Choose **Guided tour** on the home screen or **⚙ Settings → Help** on any
 screen. **Try it** lets you search for your school and continues the
 tour on its sign-in page. Use the left and right arrow keys to revisit or
 advance a step, and Escape to leave the tour. Exploring the highlighted

@@ -459,7 +459,6 @@ function updateLanguageControl(){
  $('personal-input').placeholder=t('Example: Keep answers short and cite the page for each source.');
  const personalBack=$('personal-back');personalBack.setAttribute('aria-label',t('Back'));personalBack.title=t('Back');
  updatePersonalControl(false);
- for(const label of document.querySelectorAll('[data-tuto-label]'))label.textContent=t('Tour with Milo');
  $('tuto-dialog').querySelector('[data-tuto-close]').setAttribute('aria-label',t('Close'));
  $('tuto-prev').setAttribute('aria-label',t('Previous'));
  for(const label of document.querySelectorAll('[data-help-label]'))label.textContent=t(label.dataset.helpLabel);

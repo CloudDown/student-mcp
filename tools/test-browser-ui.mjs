@@ -97,7 +97,8 @@ try {
   await page.locator('#settings-menu').waitFor();
   assert.equal(await page.locator('#settings-button').getAttribute('aria-expanded'),'true');
   assert.equal(await page.locator('#settings-button').getAttribute('aria-label'),'Settings');
-  assert.equal(await page.locator('.settings-divider + .settings-row[data-tuto-open]').count(),1,'Tour with Milo comes before Help');
+  assert.equal(await page.locator('.settings-divider + .settings-row[data-tuto-open]').count(),1,'Milo tour comes before Report a problem');
+  assert.equal(await page.locator('#settings-menu a[href*="#readme"]').count(),0,'No separate Help link');
   assert.deepEqual(await page.locator('#settings-menu [data-help-label]').allTextContents(),['Help','Report a problem']);
   assert.equal(await page.locator('#language-value').innerText(),'English');
   assert.equal(await page.locator('#theme-value').innerText(),'Light');

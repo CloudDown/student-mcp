@@ -374,7 +374,7 @@ try{
  await page.getByRole('button',{name:'Español'}).click();
  assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Activo','En pausa','Conectar','Conectar']);
  await page.locator('#settings-button').click();
- await page.getByRole('button',{name:'Visita con Milo'}).click();
+ await page.getByRole('button',{name:'Ayuda'}).click();
  await page.keyboard.press('ArrowRight');
  assert.equal(await page.locator('#tuto-title').innerText(),'Tu servicio activo');
  assert.equal(await page.locator('#tuto-face').evaluate(img=>img.getAnimations().length),0);
