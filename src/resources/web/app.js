@@ -1124,7 +1124,9 @@ function findRows(matches){
  const service=state.screen==='service';
  const row=(index,id,content)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
  const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
- return (rows||(service?'':`<p class="find-empty">${t('No school found')}</p>`))+row(matches.length,'custom',t('My school isn’t listed'));
+ if(matches.length)return rows;
+ const custom=row(0,'custom',t('My school isn’t listed'));
+ return service?custom:`<p class="find-empty">${t('No school found')}</p>${custom}`;
 }
 function findField(school){
  const service=state.screen==='service';
@@ -1137,10 +1139,10 @@ function renderFindList(){
  const input=$('school-find');if(!input)return;
  const service=state.screen==='service',query=input.value.trim(),list=$('find-list');
  const matches=schoolMatches(query,service?state.service:'');
- const open=(service||query.length>=2)&&(!service||!loginSchool())&&(!tour.searching||matches.length>0);
+ const open=query.length>=2&&(!service||!loginSchool())&&(!tour.searching||matches.length>0);
  list.hidden=!open;list.innerHTML=open?findRows(matches):'';
  input.setAttribute('aria-expanded',String(open));
- const active=list.children[state.schoolIndex];
+ const active=list.querySelectorAll('[role="option"]')[state.schoolIndex];
  if(active){input.setAttribute('aria-activedescendant',active.id);active.scrollIntoView({block:'nearest'})}
  else input.removeAttribute('aria-activedescendant');
  updateCoachFace();
@@ -1228,7 +1230,6 @@ function homeFallback(){
  const open=state.homePlatforms===true;
  return `${open?homePlatforms():''}
   <div class="home-fallback">
-   <button type="button" class="home-text-link" data-home-missing>${t('My school isn’t listed')}</button>
    <button type="button" class="home-text-link" data-home-platforms aria-expanded="${open}"${open?' aria-controls="home-platforms"':''}>${t(open?'Hide platforms':'Choose a platform')}</button>
   </div>`;
 }
@@ -1489,9 +1490,9 @@ function tutoTips(context){
     'Escribe al menos dos letras y elige tu institución. Rellenaré la dirección de inicio de sesión por ti.'),
    say('Try it','Essayer','Probar'),startGuidedSearch);
   step('.home-fallback','curieux',say('School not listed?','École introuvable ?','¿No aparece tu institución?'),
-   say('If the search does not find your school, choose its platform here and enter its address.',
-    'Si la recherche ne trouve pas ton école, choisis sa plateforme ici et saisis son adresse.',
-    'Si la búsqueda no encuentra tu institución, elige su plataforma aquí e introduce su dirección.'));
+   say('If the search returns no school, select “My school isn’t listed” in the results. You can also choose a platform here.',
+    'Si la recherche ne trouve rien, sélectionne « Mon établissement n’est pas dans la liste » dans les résultats. Tu peux aussi choisir une plateforme ici.',
+    'Si la búsqueda no encuentra tu institución, selecciona «Mi institución no aparece en la lista» en los resultados. También puedes elegir una plataforma aquí.'));
   const active=state.accounts.find(a=>a.enabled!==false);
   const service=(active||state.accounts[0])?.service||'moodle';
   const title=active?say('Your active service','Ton service actif','Tu servicio activo'):state.accounts.length?t('Paused'):say('School not listed?','École introuvable ?','¿No aparece tu institución?');
@@ -2016,7 +2017,6 @@ document.addEventListener('click',async e=>{
  if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
  if(e.target.closest('[data-home-platforms]')){state.homePlatforms=!state.homePlatforms;state.homeMissing=false;render();return}
- if(e.target.closest('[data-home-missing]')){state.homePlatforms=true;state.homeMissing=true;render();document.querySelector('.home-platforms .tile')?.focus({preventScroll:true});return}
  const opener=e.target.closest('[data-open]');if(opener){
   const guided=tour.searching,missing=state.homeMissing===true;
   openService(opener.dataset.open,undefined,missing);

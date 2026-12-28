@@ -85,7 +85,7 @@ try {
   assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
   assert.equal(await page.locator('.home-first-run .tile,.home-first-run .link-card,.home-first-run .assistant-entry,.home-first-run .mind-map').count(),0,'First-run home only offers school search');
   assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).isVisible(),true);
-  assert.equal(await page.getByRole('button',{name:'My school isn’t listed',exact:true}).isVisible(),true);
+  assert.equal(await page.getByRole('button',{name:'My school isn’t listed',exact:true}).count(),0,'Unlisted school is offered from search results, not a permanent button');
   const search=page.locator('#school-find'),face=page.locator('.coach-face img');
   await search.focus();
   assert.match(await face.getAttribute('src'),/milo-curieux/);
@@ -280,8 +280,16 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.deepEqual(actions,[],'Exploring search never connects a school or changes settings');
   assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).getAttribute('aria-expanded'),'false');
-  await page.getByRole('button',{name:'My school isn’t listed',exact:true}).click();
-  assert.equal(await page.locator('.home-platforms .tile').count(),4);
+  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0);
+  await search.fill('hec');
+  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0,'Matched schools hide the unlisted option');
+  await search.fill('zzzz-no-school');
+  assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
+  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),1);
+  await search.press('ArrowDown');
+  assert.equal(await search.getAttribute('aria-activedescendant'),'find-opt-0');
+  await search.press('Enter');
+  assert.equal(await page.locator('.home-platforms .tile').count(),4,'Unlisted option in home search opens the platform chooser');
   assert.equal(await page.locator('.home-platforms-hint').innerText(),'Choose the platform for your school.');
   assert.equal(await page.locator('.home-platforms .tile').first().evaluate(el=>el===document.activeElement),true,'Missing school opens the platform chooser');
   assert.equal(await page.locator('.home-platforms .link-card,.home-platforms .assistant-entry').count(),0);
@@ -311,15 +319,6 @@ try {
   assert.equal(await page.locator('.home-platforms .tile').count(),4);
   await page.getByRole('button',{name:'Hide platforms',exact:true}).click();
   assert.equal(await page.locator('.home-platforms .tile').count(),0);
-  await search.fill('zzzz-no-school');
-  assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
-  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),1);
-  await search.press('Enter');
-  assert.equal(await page.locator('.home-platforms .tile').count(),4,'Unlisted option in home search opens the platform chooser');
-  assert.equal(await page.locator('.home-platforms-hint').innerText(),'Choose the platform for your school.');
-  assert.equal(await page.locator('.home-platforms .tile').first().evaluate(el=>el===document.activeElement),true);
-  await page.getByRole('button',{name:'Hide platforms',exact:true}).click();
-  await search.fill('');
   // Version sits bottom-right; appearance and language live inside settings.
   const geometry=await page.locator('#update-label').boundingBox();
   const viewport=page.viewportSize();
@@ -435,11 +434,13 @@ try {
   await page.locator('.home-platforms .tile[data-open="brightspace"]').click();
   assert.equal(await signIn.isDisabled(),true);
   await search.focus();
-  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),1,'An empty platform search offers the unlisted-school option');
+  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0,'Unlisted option waits for a failed search');
   await search.fill('mcgill');
+  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0,'Matched schools hide the unlisted option');
   await page.getByRole('option',{name:'McGill University'}).click();
   assert.equal(await page.evaluate(()=>state.draft.url),'https://mycourses2.mcgill.ca');
   await search.fill('no-such-school');
+  assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),1);
   await page.getByRole('option',{name:'My school isn’t listed'}).click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
   assert.equal(await signIn.isDisabled(),true);
@@ -655,7 +656,7 @@ try {
   assert.equal(state.accounts.length,1);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Canvas connect',exact:true}).click();
-  await search.fill('hec');
+  await search.fill('missing');
   await search.press('ArrowUp');
   await search.press('Enter');
   await page.getByRole('button',{name:'Search by name'}).click();
@@ -915,7 +916,7 @@ try {
       language=lang;theme=mode;applyTheme();updateLanguageControl();openService('moodle','');
     },[lang,mode]);
     const picker=page.getByRole('combobox',{name:label,exact:true});
-    await picker.fill('universite');
+    await picker.fill('zzzz-introuvable');
     assert.ok(await page.getByRole('option',{name:missing}).count());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await picker.fill('concordia');

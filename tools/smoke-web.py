@@ -175,7 +175,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert b'name="autostart"' not in home
         assert b'name="autostart"' not in links
         assert b'mapLines()' in home and b'class="mind-map"' in home and b'class="ais"' in home and b'link-open' in home
-        assert b'homeFallback()' in home and b'data-home-missing' in js and b'data-home-platforms' in js
+        assert b'homeFallback()' in home and b'data-home-platforms' in js
         assert b'findField()' in home and b'id="school-find"' in js and b'schoolMatches' in js and b'const schools=[' in js
         assert b'name="advanced"' not in home and b'Allow changes' not in manage
         assert b"Mail transfer" not in js and b"/assets/outlook.png" not in js

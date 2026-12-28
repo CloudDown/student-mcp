@@ -14,7 +14,7 @@ The builds are unsigned, so Windows or macOS may warn. Do not turn off system pr
 
 ## 1. Open
 
-<p align="center"><img src="tools/screens/home.png" width="100%" alt="student-mcp first-run home screen with school search and fallback links for unlisted schools or choosing a platform" /></p>
+<p align="center"><img src="tools/screens/home.png" width="100%" alt="student-mcp first-run home screen with school search and a Choose a platform link" /></p>
 
 A local page opens. Closing the tab leaves a tray icon.
 
@@ -22,10 +22,11 @@ A local page opens. Closing the tab leaves a tray icon.
 
 On first launch, search your school by name and choose it from the results. The
 platform tiles and setup controls appear after your first account is connected.
-If your school is not listed, choose its platform, then enter its site address
-from the links below the search. Select **Sign in** and complete sign-in and MFA
-in your browser. Only a token or a private browser profile is saved — never your
-password.
+If your school is not listed, choose **My school isn’t listed** in the empty
+search results, pick its platform, then enter its site address. **Choose a
+platform** below the search opens the platform picker directly. Select
+**Sign in** and complete sign-in and MFA in your browser. Only a token or a private
+browser profile is saved — never your password.
 
 <p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle with Université de Montréal selected and the Sign in button" /></p>
 
