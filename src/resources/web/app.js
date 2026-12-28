@@ -1074,9 +1074,14 @@ function selectSchool(school){
  if(state.screen==='service'){
   if(state.busy||school&&school.s!==state.service)return;
   state.schoolIndex=-1;state.notice=null;
-  state.draft=school?{url:school.u}:{customSite:true};
-  render();
-  (school?$('browser-connect-form').querySelector('[type="submit"]'):$('f-url')).focus();
+  if(!school){state.draft={customSite:true};render();$('f-url')?.focus();return}
+  state.draft={url:school.u};render();
+  $('browser-connect-form').querySelector('[type="submit"]').focus();
+  return;
+ }
+ if(!school){
+  state.schoolIndex=-1;state.draft={};state.homePlatforms=true;state.homeMissing=true;
+  render();document.querySelector('.home-platforms .tile')?.focus({preventScroll:true});
   return;
  }
  const account=state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));
@@ -1119,8 +1124,7 @@ function findRows(matches){
  const service=state.screen==='service';
  const row=(index,id,content)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
  const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
- if(service)return rows+row(matches.length,'custom',t('My school isn’t listed'));
- return rows||`<p class="find-empty">${t('No school found')}</p>`;
+ return (rows||(service?'':`<p class="find-empty">${t('No school found')}</p>`))+row(matches.length,'custom',t('My school isn’t listed'));
 }
 function findField(school){
  const service=state.screen==='service';
@@ -1133,7 +1137,7 @@ function renderFindList(){
  const input=$('school-find');if(!input)return;
  const service=state.screen==='service',query=input.value.trim(),list=$('find-list');
  const matches=schoolMatches(query,service?state.service:'');
- const open=query.length>=2&&(!service||!loginSchool())&&(!tour.searching||matches.length>0);
+ const open=(service||query.length>=2)&&(!service||!loginSchool())&&(!tour.searching||matches.length>0);
  list.hidden=!open;list.innerHTML=open?findRows(matches):'';
  input.setAttribute('aria-expanded',String(open));
  const active=list.children[state.schoolIndex];
@@ -1155,7 +1159,7 @@ function updateCoachFace(){
  const face=document.querySelector('.coach-face img');
  if(!face)return;
  const searching=document.activeElement===$('school-find');
- const missing=searching&&$('school-find').value.trim().length>=2&&!document.querySelector('.find-row');
+ const missing=searching&&$('school-find').value.trim().length>=2&&!document.querySelector('.find-row:not([data-school="custom"])');
  const expression=searching?(missing?'reflechi':'curieux'):face.dataset.rest;
  if(face.getAttribute('src')!==tutoFaces[expression])face.src=tutoFaces[expression];
 }
