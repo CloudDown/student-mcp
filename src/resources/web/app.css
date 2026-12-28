@@ -133,6 +133,13 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 /* Home: a radial mind map, with measured branches that stay attached at every size. */
 .app.home-view{width:min(100%,64rem)}
 .home>.find{width:min(100%,32rem);align-self:center;flex:none}
+.home-fallback{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.125rem .25rem;width:min(100%,32rem);align-self:center}
+.home-text-link{min-height:44px;padding:.5rem .75rem;border:0;border-radius:999px;background:none;color:var(--subtle);font-size:.875rem;font-weight:500;text-align:center}
+.home-text-link:hover,.home-text-link:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.home-platforms{width:min(100%,36rem);align-self:center;margin:0 auto 1rem}
+.home-platforms-hint{margin:0 0 .75rem;text-align:center;font-size:.875rem;color:var(--subtle)}
+.home-platforms .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;width:100%}
+.home-platforms .tile{width:100%;aspect-ratio:auto;min-height:6.5rem}
 /* Desktop: two 8rem services + 22rem link card + two equal branches. */
 .mind-map{position:relative;width:min(100%,56rem);margin:0 auto;display:grid;grid-template-columns:8rem minmax(16rem,22rem) 8rem;grid-template-rows:repeat(2,auto) auto;column-gap:clamp(3rem,8vw,9rem);row-gap:1.5rem;justify-content:center;align-items:center;padding:1rem 0 .5rem;isolation:isolate}
 .mind-map .tiles{display:contents}
@@ -151,6 +158,8 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .mind-map .ais{grid-column:2;grid-row:3;z-index:1;margin-top:.25rem}
 @media(max-width:44rem){
  .app.home-view{width:min(100%,34rem)}
+ .home-platforms{width:100%}
+ .home-platforms .tiles{gap:.5rem}
  .mind-map{width:min(100%,32rem);display:flex;flex-direction:column;gap:0;padding:0}
  .mind-map .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;width:100%;position:relative;z-index:1}
  .mind-map .tile{width:100%;aspect-ratio:auto;min-height:6rem}
@@ -531,7 +540,7 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 }
 @media(max-width:25rem){
  .app.home-view,.global-bar{padding-inline:max(.75rem,env(safe-area-inset-left)) max(.75rem,env(safe-area-inset-right))}
- .mind-map .tiles{gap:.375rem}
+ .mind-map .tiles,.home-platforms .tiles{gap:.375rem}
 }
 @media(max-width:22rem){
  .tile span{white-space:normal;overflow-wrap:anywhere}

@@ -63,10 +63,9 @@ async function shot(name){
 }
 await page.goto('http://student.test/#readme-capture');
 await page.waitForSelector('#school-find');
-await page.getByRole('button',{name:'Canvas connect',exact:true}).waitFor();
+await page.waitForSelector('.home-fallback');
 await shot('home.png');
-await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
-await page.getByRole('combobox',{name:'School',exact:true}).fill('studium');
+await page.locator('#school-find').fill('studium');
 await page.getByRole('option',{name:'Université de Montréal'}).click();
 await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
 await shot('moodle.png');

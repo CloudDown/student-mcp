@@ -283,6 +283,9 @@ Object.assign(translations,{
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'School':['Établissement','Institución'],
  'My school isn’t listed':['Mon établissement n’est pas dans la liste','Mi institución no aparece en la lista'],
+ 'Choose a platform':['Choisir une plateforme','Elegir una plataforma'],
+ 'Hide platforms':['Masquer les plateformes','Ocultar las plataformas'],
+ 'Choose the platform for your school.':['Choisis la plateforme de ton établissement.','Elige la plataforma de tu institución.'],
  'Search by name':['Rechercher par nom','Buscar por nombre'],
  'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
  'Your school’s site will open in your browser.':['Le site de ton établissement s’ouvrira dans ton navigateur.','El sitio de tu institución se abrirá en el navegador.'],
@@ -597,7 +600,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>closeOutsideMenus(e.target));
 updateLanguageControl();
-const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
+const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],homePlatforms:false,homeMissing:false,draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
 const toolCatalogs={};
 async function loadTools(service){
  if(toolCatalogs[service]?.loading||toolCatalogs[service]?.tools)return;
@@ -1211,13 +1214,27 @@ function homeLinkText(ready){
  if(state.tunnel.startsWith('Reconnecting'))return t('Reconnecting your public link…');
  return t('Creating your public link…');
 }
+function homePlatforms(){
+ return `<div class="home-platforms" id="home-platforms">
+  <p class="home-platforms-hint">${t('Choose the platform for your school.')}</p>
+  <div class="tiles">${['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('')}</div>
+ </div>`;
+}
+function homeFallback(){
+ const open=state.homePlatforms===true;
+ return `${open?homePlatforms():''}
+  <div class="home-fallback">
+   <button type="button" class="home-text-link" data-home-missing>${t('My school isn’t listed')}</button>
+   <button type="button" class="home-text-link" data-home-platforms aria-expanded="${open}"${open?' aria-controls="home-platforms"':''}>${t(open?'Hide platforms':'Choose a platform')}</button>
+  </div>`;
+}
 function home(){
- const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
  const ready=publicLinkReady(),active=state.accounts.some(a=>a.enabled!==false);
- const stage=active?(ready?3:2):1;
- return `<section class="home">
-  ${homeCoach(stage,!active&&state.accounts.length>0)}
-  ${findField()}
+ const stage=active?(ready?3:2):1,firstRun=!state.accounts.length;
+ const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
+ const content=firstRun
+  ? `${homeCoach(1,false)}${findField()}${homeFallback()}`
+  : `${homeCoach(stage,!active)}${findField()}
   <div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div>
    <div class="link-card">
     <button class="link-open" data-screen="links" aria-label="${t('Open link settings')}" aria-describedby="home-link-value">
@@ -1226,8 +1243,8 @@ function home(){
     </button>${copyLinkButton('home',{disabled:!ready})}
    </div>
    <div class="ais"><button class="assistant-entry" data-assistant-choose>${icon('robot')}<span>${t('Set up an assistant')}</span><span class="assistant-entry-arrow" aria-hidden="true">›</span></button></div>
-  </div>${notice()}
- </section>`;
+  </div>`;
+ return `<section class="home${firstRun?' home-first-run':''}">${content}${notice()}</section>`;
 }
 let mindMapFrame=0;
 function scheduleMindMap(){cancelAnimationFrame(mindMapFrame);mindMapFrame=requestAnimationFrame(drawMindMap)}
@@ -1467,6 +1484,10 @@ function tutoTips(context){
     'Tape au moins deux lettres, puis choisis ton école dans la liste. Je remplirai son adresse de connexion pour toi.',
     'Escribe al menos dos letras y elige tu institución. Rellenaré la dirección de inicio de sesión por ti.'),
    say('Try it','Essayer','Probar'),startGuidedSearch);
+  step('.home-fallback','curieux',say('School not listed?','École introuvable ?','¿No aparece tu institución?'),
+   say('If the search does not find your school, choose its platform here and enter its address.',
+    'Si la recherche ne trouve pas ton école, choisis sa plateforme ici et saisis son adresse.',
+    'Si la búsqueda no encuentra tu institución, elige su plataforma aquí e introduce su dirección.'));
   const active=state.accounts.find(a=>a.enabled!==false);
   const service=(active||state.accounts[0])?.service||'moodle';
   const title=active?say('Your active service','Ton service actif','Tu servicio activo'):state.accounts.length?t('Paused'):say('School not listed?','École introuvable ?','¿No aparece tu institución?');
@@ -1820,7 +1841,7 @@ function render(){
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
  const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
-  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
+  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-home-platforms','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
  if(focus?.attr)focus.value=active.getAttribute(focus.attr);
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
   screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
@@ -1883,10 +1904,10 @@ async function checkSelected(){
   if(current()&&state.screen==='service'&&!state.editing)render();
  }
 }
-function openService(service,accountId){
- state.schoolIndex=-1;
+function openService(service,accountId,customSite=false){
+ state.schoolIndex=-1;state.homePlatforms=false;state.homeMissing=false;
  state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;
- state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};
+ state.editing=false;state.renaming=false;state.draft=customSite?{customSite:true}:{};state.visible={};state.help={};
  state.notice=null;state.health=null;
  const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));
  state.accountId=a?.id||'';
@@ -1990,10 +2011,13 @@ document.addEventListener('click',async e=>{
  const screen=e.target.closest('[data-screen]');
  if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
+ if(e.target.closest('[data-home-platforms]')){state.homePlatforms=!state.homePlatforms;state.homeMissing=false;render();return}
+ if(e.target.closest('[data-home-missing]')){state.homePlatforms=true;state.homeMissing=true;render();document.querySelector('.home-platforms .tile')?.focus({preventScroll:true});return}
  const opener=e.target.closest('[data-open]');if(opener){
-  const guided=tour.searching;
-  openService(opener.dataset.open);
+  const guided=tour.searching,missing=state.homeMissing===true;
+  openService(opener.dataset.open,undefined,missing);
   if(guided)openTuto($('settings-button'));
+  else if(missing)$('f-url')?.focus({preventScroll:true});
   return;
  }
   const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;checkSelected();render();return}

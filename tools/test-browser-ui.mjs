@@ -83,6 +83,9 @@ try {
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'1');
   assert.match(await page.locator('.home-coach').innerText(),/Step 1 of 3/);
   assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
+  assert.equal(await page.locator('.home-first-run .tile,.home-first-run .link-card,.home-first-run .assistant-entry,.home-first-run .mind-map').count(),0,'First-run home only offers school search');
+  assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).isVisible(),true);
+  assert.equal(await page.getByRole('button',{name:'My school isn’t listed',exact:true}).isVisible(),true);
   const search=page.locator('#school-find'),face=page.locator('.coach-face img');
   await search.focus();
   assert.match(await face.getAttribute('src'),/milo-curieux/);
@@ -250,10 +253,10 @@ try {
   await tourFromHelp();
   assert.equal(await page.locator('#tuto-title').innerText(),'Find your school');
   assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-sourire/);
-  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 4');
+  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 2');
   await spotlight('#screen .find');
   await page.keyboard.press('ArrowRight');
-  await spotlight('[data-open="moodle"]');
+  await spotlight('.home-fallback');
   assert.equal(await page.locator('#tuto-title').innerText(),'School not listed?');
   assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-curieux/);
   await page.locator('#tuto-prev').click();
@@ -262,36 +265,6 @@ try {
   assert.equal(await tour.evaluate(d=>d.open),false);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
   const originalViewport=page.viewportSize();
-  await page.locator('.coach-tour').click();
-  await next.click();
-  await tryIt.click();
-  await spotlight('#browser-connect-form .find');
-  await page.keyboard.press('ArrowLeft');
-  await spotlight('[data-open="moodle"]');
-  await next.click();
-  for(const [width,height] of [[320,568],[640,360],[390,844],[768,1024],[1440,900]]){
-    await page.setViewportSize({width,height});
-    await spotlight('.link-card');
-  }
-  await page.setViewportSize(originalViewport);
-  await tryIt.click();
-  assert.equal(await page.locator('.links-lead,.link-setting-note').count(),0,'Link settings keep only labels, controls and addresses');
-  await spotlight('.link-setting:first-child .section-label');
-  await next.click();
-  await spotlight('.link-setting:last-child .section-label');
-  await page.locator('#tuto-spot').click();
-  assert.equal(await page.locator('[name="public"]').isChecked(),false);
-  await next.click();
-  await next.click();
-  await spotlight('.assistant-entry');
-  await tryIt.click();
-  for(const target of ['.assistant-modes','.assistant-switcher','.guide-link','.video-steps']){
-    await spotlight(target);
-    await next.click();
-  }
-  assert.equal(await tour.evaluate(d=>d.open),false);
-  await page.getByRole('button',{name:'Back to services',exact:true}).click();
-  assert.deepEqual(actions,[],'Exploring the whole tour never connects a school or changes settings');
   await page.locator('.coach-tour').click();
   await tryIt.click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'school-find');
@@ -305,6 +278,28 @@ try {
   await tryIt.click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'school-find');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  assert.deepEqual(actions,[],'Exploring search never connects a school or changes settings');
+  assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).getAttribute('aria-expanded'),'false');
+  await page.getByRole('button',{name:'My school isn’t listed',exact:true}).click();
+  assert.equal(await page.locator('.home-platforms .tile').count(),4);
+  assert.equal(await page.locator('.home-platforms-hint').innerText(),'Choose the platform for your school.');
+  assert.equal(await page.locator('.home-platforms .tile').first().evaluate(el=>el===document.activeElement),true,'Missing school opens the platform chooser');
+  assert.equal(await page.locator('.home-platforms .link-card,.home-platforms .assistant-entry').count(),0);
+  for(const [width,height] of [[320,568],[390,844],[768,1024],[1440,900]]){
+    await page.setViewportSize({width,height});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`First-run platform chooser fits ${width}px`);
+  }
+  await page.setViewportSize(originalViewport);
+  await page.locator('.home-platforms .tile[data-open="moodle"]').click();
+  await page.getByLabel('Site address',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url','Unlisted school opens the address field for the chosen platform');
+  assert.equal(await signIn.isDisabled(),true);
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  assert.equal(await page.locator('.home-platforms .tile,.home-first-run .link-card,.home-first-run .assistant-entry').count(),0,'Returning home restores the search-only first run');
+  await page.getByRole('button',{name:'Choose a platform',exact:true}).click();
+  assert.equal(await page.locator('.home-platforms .tile').count(),4);
+  await page.getByRole('button',{name:'Hide platforms',exact:true}).click();
+  assert.equal(await page.locator('.home-platforms .tile').count(),0);
   // Version sits bottom-right; appearance and language live inside settings.
   const geometry=await page.locator('#update-label').boundingBox();
   const viewport=page.viewportSize();
@@ -416,7 +411,8 @@ try {
   await page.getByRole('combobox').fill('zzz');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
   await page.getByRole('combobox').fill('');
-  await page.getByRole('button',{name:'Brightspace connect',exact:true}).click();
+  await page.getByRole('button',{name:'Choose a platform',exact:true}).click();
+  await page.locator('.home-platforms .tile[data-open="brightspace"]').click();
   assert.equal(await signIn.isDisabled(),true);
   await search.fill('mcgill');
   await page.getByRole('option',{name:'McGill University'}).click();
@@ -737,6 +733,11 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2','After connecting an account, the home coach points to the assistant step');
   assert.match(await page.locator('.home-coach').innerText(),/Step 2 of 3/);
+  assert.equal(await page.locator('.home-first-run').count(),0);
+  assert.equal(await page.locator('.tile').count(),4,'Connected home brings services and setup controls back');
+  assert.equal(await page.locator('.link-card').count(),1);
+  assert.equal(await page.locator('.assistant-entry').count(),1);
+  assert.equal(await page.locator('.home-fallback').count(),0);
   await page.locator('[data-assistant-choose]').click();
   await page.getByRole('button',{name:'Set up Claude',exact:true}).click();
   await page.locator('[data-assistant-mode="local"]').click();

@@ -78,10 +78,14 @@ the startup entry.
 
 ## 2. Connecting a service
 
-Type at least two letters and choose your school. Searching from home opens
-the matching platform with the school selected. Searching from a platform
-shows only its schools. If yours is missing, choose **My school isn’t listed**
-at the end of the platform results and enter the site address.
+On first launch the home page shows only the school search plus two secondary
+links: **Choose a platform** to reveal the four platform tiles, and **My school
+isn’t listed** to reveal them and open the address field after a platform is
+chosen. Type at least two letters and choose your school. Searching from home opens the matching platform with the school
+selected; searching from a platform shows only its schools. If yours is still
+missing, choose **My school isn’t listed** at the end of the platform results
+and enter the site address. Once an account is connected, the home page keeps
+the platform tiles, link settings and assistant setup visible.
 
 **Canvas.** Choose your school and select **Sign in**. Canvas only supports
 browser sign-in. student-mcp stores a private browser profile, not a personal
