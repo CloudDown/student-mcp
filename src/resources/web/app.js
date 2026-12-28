@@ -271,7 +271,7 @@ Object.assign(translations,{
  'Find your school':['Cherche ton école','Busca tu institución'],
  'Choose your assistant':['Choisis ton assistant','Elige tu asistente'],
  'Your web link is ready':['Ton lien web est prêt','Tu enlace web está listo'],
- 'Enter its name or choose a platform below.':['Tape son nom ou choisis ta plateforme ci-dessous.','Escribe su nombre o elige una plataforma abajo.'],
+ 'Enter its name to find your school.':['Tape son nom pour trouver ton école.','Escribe su nombre para encontrar tu institución.'],
  'Open the guide for the web or an app on this computer.':['Ouvre le guide pour le web ou une appli sur cet ordinateur.','Abre la guía para la web o una aplicación de este ordenador.'],
  'Copy it into the settings of a trusted assistant.':['Copie-le dans les réglages d’un assistant de confiance.','Cópialo en los ajustes de un asistente de confianza.'],
  'Your services are paused':['Tes services sont en pause','Tus servicios están en pausa'],
@@ -283,8 +283,6 @@ Object.assign(translations,{
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'School':['Établissement','Institución'],
  'My school isn’t listed':['Mon établissement n’est pas dans la liste','Mi institución no aparece en la lista'],
- 'Choose a platform':['Choisir une plateforme','Elegir una plataforma'],
- 'Hide platforms':['Masquer les plateformes','Ocultar las plataformas'],
  'Choose the platform for your school.':['Choisis la plateforme de ton établissement.','Elige la plataforma de tu institución.'],
  'Search by name':['Rechercher par nom','Buscar por nombre'],
  'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
@@ -1154,7 +1152,7 @@ function renderFindList(){
 function searchHint(query=(state.draft.school||'').trim(),matches=schoolMatches(query)){
  if(query.length<2)return tourText('Type the first few letters of your school’s name below.','Tape les premières lettres du nom de ton école ci-dessous.','Escribe las primeras letras del nombre de tu institución abajo.');
  return !matches.length
-  ?tourText('No match. Try a shorter name or choose a platform below.','Aucun résultat. Essaie un nom plus court ou choisis une plateforme ci-dessous.','Sin resultados. Prueba con un nombre más corto o elige una plataforma abajo.')
+  ?tourText('No match. Try a shorter name.','Aucun résultat. Essaie un nom plus court.','Sin resultados. Prueba con un nombre más corto.')
   :tourText('Pick your school from the results and I’ll guide you through sign-in.','Choisis ton école dans les résultats. Je te guiderai pour la connexion.','Elige tu institución en los resultados y te guiaré para iniciar sesión.');
 }
 function updateCoachFace(){
@@ -1185,7 +1183,7 @@ function homeCoach(stage,paused){
  const savedHidden=storage.get('student-mcp.coach-hidden'),hidden=savedHidden==='1'||savedHidden==='2'||savedHidden==='3';
  if(stage>1&&hidden)return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
  const [face,title,text]=paused?['reflechi','Your services are paused','Open a service and turn on an account.']
-  :stage===1?['sourire','Find your school','Enter its name or choose a platform below.']
+  :stage===1?['sourire','Find your school','Enter its name to find your school.']
   :stage===2?['curieux','Choose your assistant','Open the guide for the web or an app on this computer.']
   :['clin-doeil','Your web link is ready','Copy it into the settings of a trusted assistant.'];
  const close=stage>1?`<button class="icon-button coach-close" type="button" data-coach-dismiss="${stage}" aria-label="${t('Hide guide')}" title="${t('Hide guide')}">×</button>`:'';
@@ -1226,19 +1224,12 @@ function homePlatforms(){
   <div class="tiles">${['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('')}</div>
  </div>`;
 }
-function homeFallback(){
- const open=state.homePlatforms===true;
- return `${open?homePlatforms():''}
-  <div class="home-fallback">
-   <button type="button" class="home-text-link" data-home-platforms aria-expanded="${open}"${open?' aria-controls="home-platforms"':''}>${t(open?'Hide platforms':'Choose a platform')}</button>
-  </div>`;
-}
 function home(){
  const ready=publicLinkReady(),active=state.accounts.some(a=>a.enabled!==false);
  const stage=active?(ready?3:2):1,firstRun=!state.accounts.length;
  const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
  const content=firstRun
-  ? `${homeCoach(1,false)}${findField()}${homeFallback()}`
+  ? `${homeCoach(1,false)}${findField()}${state.homePlatforms?homePlatforms():''}`
   : `${homeCoach(stage,!active)}${findField()}
   <div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div>
    <div class="link-card">
@@ -1489,10 +1480,6 @@ function tutoTips(context){
     'Tape au moins deux lettres, puis choisis ton école dans la liste. Je remplirai son adresse de connexion pour toi.',
     'Escribe al menos dos letras y elige tu institución. Rellenaré la dirección de inicio de sesión por ti.'),
    say('Try it','Essayer','Probar'),startGuidedSearch);
-  step('.home-fallback','curieux',say('School not listed?','École introuvable ?','¿No aparece tu institución?'),
-   say('If the search returns no school, select “My school isn’t listed” in the results. You can also choose a platform here.',
-    'Si la recherche ne trouve rien, sélectionne « Mon établissement n’est pas dans la liste » dans les résultats. Tu peux aussi choisir une plateforme ici.',
-    'Si la búsqueda no encuentra tu institución, selecciona «Mi institución no aparece en la lista» en los resultados. También puedes elegir una plataforma aquí.'));
   const active=state.accounts.find(a=>a.enabled!==false);
   const service=(active||state.accounts[0])?.service||'moodle';
   const title=active?say('Your active service','Ton service actif','Tu servicio activo'):state.accounts.length?t('Paused'):say('School not listed?','École introuvable ?','¿No aparece tu institución?');
@@ -1846,7 +1833,7 @@ function render(){
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
  const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
-  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-home-platforms','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
+  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
  if(focus?.attr)focus.value=active.getAttribute(focus.attr);
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
   screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
@@ -2016,7 +2003,6 @@ document.addEventListener('click',async e=>{
  const screen=e.target.closest('[data-screen]');
  if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
- if(e.target.closest('[data-home-platforms]')){state.homePlatforms=!state.homePlatforms;state.homeMissing=false;render();return}
  const opener=e.target.closest('[data-open]');if(opener){
   const guided=tour.searching,missing=state.homeMissing===true;
   openService(opener.dataset.open,undefined,missing);

@@ -83,8 +83,8 @@ try {
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'1');
   assert.match(await page.locator('.home-coach').innerText(),/Step 1 of 3/);
   assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
-  assert.equal(await page.locator('.home-first-run .tile,.home-first-run .link-card,.home-first-run .assistant-entry,.home-first-run .mind-map').count(),0,'First-run home only offers school search');
-  assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).isVisible(),true);
+  assert.equal(await page.locator('.home-first-run .tile,.home-first-run .link-card,.home-first-run .assistant-entry,.home-first-run .mind-map,.home-first-run .home-platforms,.home-first-run .home-fallback').count(),0,'First-run home offers only school search');
+  assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).count(),0,'No permanent platform link under search');
   assert.equal(await page.getByRole('button',{name:'My school isn’t listed',exact:true}).count(),0,'Unlisted school is offered from search results, not a permanent button');
   const search=page.locator('#school-find'),face=page.locator('.coach-face img');
   await search.focus();
@@ -253,14 +253,9 @@ try {
   await tourFromHelp();
   assert.equal(await page.locator('#tuto-title').innerText(),'Find your school');
   assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-sourire/);
-  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 2');
+  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 1');
   await spotlight('#screen .find');
-  await page.keyboard.press('ArrowRight');
-  await spotlight('.home-fallback');
-  assert.equal(await page.locator('#tuto-title').innerText(),'School not listed?');
-  assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-curieux/);
-  await page.locator('#tuto-prev').click();
-  assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-sourire/);
+  assert.equal(await page.locator('#tuto-next').innerText(),'Done');
   await page.keyboard.press('Escape');
   assert.equal(await tour.evaluate(d=>d.open),false);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
@@ -279,7 +274,7 @@ try {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'school-find');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.deepEqual(actions,[],'Exploring search never connects a school or changes settings');
-  assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('.home-platforms,.home-fallback').count(),0,'Platforms stay hidden until a search fails');
   assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0);
   await search.fill('hec');
   assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0,'Matched schools hide the unlisted option');
@@ -314,11 +309,7 @@ try {
   assert.equal(await page.locator('#f-url').count(),0,'Search by name returns to the school picker');
   assert.equal(await page.locator('#school-find').isVisible(),true);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
-  assert.equal(await page.locator('.home-platforms .tile,.home-first-run .link-card,.home-first-run .assistant-entry').count(),0,'Returning home restores the search-only first run');
-  await page.getByRole('button',{name:'Choose a platform',exact:true}).click();
-  assert.equal(await page.locator('.home-platforms .tile').count(),4);
-  await page.getByRole('button',{name:'Hide platforms',exact:true}).click();
-  assert.equal(await page.locator('.home-platforms .tile').count(),0);
+  assert.equal(await page.locator('.home-platforms .tile,.home-fallback,.home-first-run .link-card,.home-first-run .assistant-entry').count(),0,'Returning home restores the search-only first run');
   // Version sits bottom-right; appearance and language live inside settings.
   const geometry=await page.locator('#update-label').boundingBox();
   const viewport=page.viewportSize();
@@ -429,9 +420,10 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('zzz');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
-  await page.getByRole('combobox').fill('');
-  await page.getByRole('button',{name:'Choose a platform',exact:true}).click();
+  await page.getByRole('option',{name:'My school isn’t listed'}).click();
   await page.locator('.home-platforms .tile[data-open="brightspace"]').click();
+  await page.getByLabel('Site address',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Search by name',exact:true}).click();
   assert.equal(await signIn.isDisabled(),true);
   await search.focus();
   assert.equal(await page.getByRole('option',{name:'My school isn’t listed'}).count(),0,'Unlisted option waits for a failed search');
@@ -760,7 +752,7 @@ try {
   assert.equal(await page.locator('.tile').count(),4,'Connected home brings services and setup controls back');
   assert.equal(await page.locator('.link-card').count(),1);
   assert.equal(await page.locator('.assistant-entry').count(),1);
-  assert.equal(await page.locator('.home-fallback').count(),0);
+  assert.equal(await page.locator('.home-fallback,.home-platforms').count(),0);
   await page.locator('[data-assistant-choose]').click();
   await page.getByRole('button',{name:'Set up Claude',exact:true}).click();
   await page.locator('[data-assistant-mode="local"]').click();

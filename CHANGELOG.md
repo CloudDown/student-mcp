@@ -10,10 +10,10 @@ Notable changes, newest first. Downloads for each release are on the
   Manual sign-in is a text link below the main button where supported.
 - **Edit sign-in only for manual accounts.** Browser sign-in accounts hide the
   credential button; manual accounts keep it to update their saved details.
-- **Search-first first run.** An empty home shows only school search and a
-  platform picker link; **My school isn’t listed** appears inside results when
-  no school matches. Services, link settings and assistant setup appear after
-  the first account is connected.
+- **Search-first first run.** An empty home shows only school search; **My
+  school isn’t listed** appears inside results when no school matches and leads
+  to the platform picker and address field. Services, link settings and
+  assistant setup appear after the first account is connected.
 
 - **Cleaner settings URL output.** Starting the local interface prints only its
   setup URL; browser diagnostics stay out of the terminal, and the installer

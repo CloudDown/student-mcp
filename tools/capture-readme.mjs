@@ -63,7 +63,6 @@ async function shot(name){
 }
 await page.goto('http://student.test/#readme-capture');
 await page.waitForSelector('#school-find');
-await page.waitForSelector('.home-fallback');
 await shot('home.png');
 await page.locator('#school-find').fill('studium');
 await page.getByRole('option',{name:'Université de Montréal'}).click();
