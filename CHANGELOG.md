@@ -5,6 +5,13 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **Guided setup.** Choose a school, pick a web assistant or detected app,
+  then try a question. Web access starts off for new installations. The guide
+  can enable it and copy the link. A successful tool call from any assistant
+  completes the connection check.
+- **Account actions.** Edit sign-in opens the form for manual accounts.
+  Browser accounts offer Reconnect when the connection check fails.
+
 - **Sign in by school name.** Search within a platform or keep the school
   selected on the home screen. Unlisted schools can still use a site address.
   Manual sign-in is a text link below the main button where supported.

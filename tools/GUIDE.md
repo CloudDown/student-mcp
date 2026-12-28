@@ -52,8 +52,8 @@ rather than override the warning. See [Apple's instructions](https://support.app
 
 Your browser opens a local page with accounts, login, verification, and MCP link
 settings. Its separate loopback listener is never forwarded through the tunnel.
-For Claude web, wait for a public HTTPS link; a localhost link only works locally.
-**Set up an assistant** under **Your link** opens the assistant guides; see
+The first school sign-in leads to the assistant picker. To return to it later,
+choose **Set up an assistant**; see
 [Local AI assistant](#3-local-ai-assistant).
 
 Choose **Guided tour** on the home screen or **⚙ Settings → Help** on any
@@ -78,8 +78,9 @@ the startup entry.
 
 ## 2. Connecting a service
 
-Type at least two letters and choose your school. Searching from home opens
-the matching platform with the school selected. Searching from a platform
+Type at least two letters and choose your school. On first use, this opens
+your school’s sign-in window directly. **My school isn’t listed** reveals
+the platform choices. Searching from a platform
 shows only its schools. If yours is missing, choose **My school isn’t listed**
 at the end of the platform results and enter the site address.
 
@@ -110,8 +111,8 @@ installed on the computer: a supported default browser (Chrome, Chromium, Edge,
 Brave, Helium, Vivaldi, Opera, Firefox, LibreWolf, Waterfox, or Safari on macOS)
 or another installed one. Nothing is downloaded or installed. Complete login and
 MFA in the separate sign-in window. A dedicated per-account profile retains the
-session across restarts. If interaction is needed later, choose **Edit sign-in →
-Sign in**. The account is saved only after course access is verified.
+session across restarts. If the account check fails, choose **Reconnect**.
+The account is saved only after course access is verified.
 Safari on macOS requires **Develop → Allow Remote Automation**, has no headless
 mode, and is limited to Brightspace/Canvas; Moodle browser sign-in and Omnivox
 need Chrome, Chromium or another Chromium-based browser, or Firefox. **Manual
@@ -179,8 +180,8 @@ API 1.82.
 Select an account to see its school and connection status. Known schools show
 their institution name; an unlisted site keeps its domain. The page checks the
 session automatically when you open the service or select an account. Select
-the name again to rename it. **Edit sign-in** and **Disconnect** apply to the
-selected account. Each account has its own **Assistant access** switch: turning
+the name again to rename it. **Edit sign-in** opens the credentials form for
+manual logins only. Each account has its own **Assistant access** switch: turning
 it off pauses access and keeps the login. A disabled account is omitted from
 `student_status` and `account_id` enums.
 Its platform tools may stay in `tools/list` so toggling an account does not
@@ -373,13 +374,19 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   - Windows: `%LOCALAPPDATA%\student-mcp\student-mcp.exe`
 - Use the main binary, not `student-mcp-desktop`: the desktop launcher always
    opens the browser page, while the main binary starts MCP stdio without arguments.
-- **Set up an assistant** separates **Web** from **On this computer**. The web
-  view retains short guides for Grok, Claude, ChatGPT and Gemini. The local view
-  scans known configuration locations, application directories and executable paths
+- **Set up an assistant** shows Grok, Claude, ChatGPT and Gemini alongside
+  detected applications. Detection starts during sign-in and checks known
+  configuration locations, application directories and executable paths
   without running an assistant or modifying files. Choose a detected app, then
   **Confirm setup**: no command or JSON needs to be copied. A configured app
   shows **Remove setup**, which deletes only `student-mcp` and keeps the other
   servers and settings, after creating a backup.
+- **Try a question** suggests a prompt to copy into the assistant. The check
+  counts new successful MCP tool calls in the local activity log. A different
+  assistant can trigger it, and it cannot verify the answer in the chat.
+  The current assistant and guide step are remembered in this browser while
+  the settings page uses the same local port. Local apps are detected again
+  after a restart.
 - Automatic local setup supports Claude Desktop, Claude Code, Codex / ChatGPT
   Desktop, Gemini CLI, OpenCode (V2), Cursor (including CLI), Grok Build,
   Oh My Pi, GitHub Copilot / VS Code, Windsurf, Pi, Qwen Code, Kiro (including
@@ -465,14 +472,15 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
 ## 4. Automatic public link for web AI
 
 1. Install the app; its single binary includes the SSH tunnel client.
-2. Connect a service. A free, stable srv.us tunnel starts automatically:
-   no additional account, domain, SSH installation or network setup.
+2. Connect a school, choose a web assistant and select **Enable web access**.
+   New installations start with web access off. When enabled, a free, stable
+   srv.us tunnel starts automatically with an active account.
 3. Copy the **complete** `https://<stable-id>.srv.us/mcp/<token>` link
    into your AI's **MCP connector settings**, not a chat message. In Claude,
    choose "Continue anyway" if it warns about OAuth.
 4. Keep the app running and the computer awake and online; you can close its
-   browser tab. To stop this public tunnel, turn off the public link and apply
-   settings, or use **Arrêter student-mcp** on the page.
+   browser tab. To stop this public tunnel, turn off **From the web** in
+   **Your links**, or use **Arrêter student-mcp** on the page.
    Existing Tailscale configuration and other apps are left untouched.
 
 The tunnel exposes only the app's current loopback HTTP port. The app reconnects

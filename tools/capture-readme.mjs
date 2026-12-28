@@ -29,7 +29,7 @@ await page.route('http://student.test/**',async route=>{
   if(path==='/app.css')return route.fulfill({contentType:'text/css',body:css});
   if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
   if(path==='/state')return route.fulfill({json:state});
-   if(path==='/update')return route.fulfill({json:{available:false,current:'0.8.7',latest:'v0.8.7',checking:false,checked:true}});
+   if(path==='/update')return route.fulfill({json:{available:false,current:'0.9.0',latest:'v0.9.0',checking:false,checked:true}});
   if(path==='/assistants')return route.fulfill({json:{assistants:[
     {assistant:'claude',name:'Claude Desktop',detected:true,configured:true,reload:'restart'},
     {assistant:'opencode',name:'OpenCode',detected:true,configured:false,reload:'automatic'},
@@ -57,14 +57,14 @@ await page.route('http://student.test/**',async route=>{
 });
 async function shot(name){
   await page.evaluate(()=>document.fonts.ready);
-  await page.locator('.service-head img,.local-apps img:visible').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+  await page.locator('#screen img:visible').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   if(errors.length)throw new Error(errors.join('\n'));
   await page.screenshot({path:new URL(name,out).pathname,animations:'disabled'});
 }
 await page.goto('http://student.test/#readme-capture');
 await page.waitForSelector('#school-find');
-await page.getByRole('button',{name:'Canvas connect',exact:true}).waitFor();
 await shot('home.png');
+await page.locator('[data-toggle-platforms]').click();
 await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
 await page.getByRole('combobox',{name:'School',exact:true}).fill('studium');
 await page.getByRole('option',{name:'Université de Montréal'}).click();
@@ -88,10 +88,12 @@ await page.locator('.service-lead.is-connected').waitFor();
 await shot('profile.png');
 await page.getByRole('button',{name:'Back to services',exact:true}).click();
 await page.locator('[data-assistant-choose]').click();
-await page.locator('[data-assistant-mode="local"]').click();
 await page.locator('.local-app-card').first().waitFor();
-await page.locator('details').evaluate(element=>element.open=true);
 await shot('assistant.png');
+await page.locator('[data-local-assistant="claude"]').click();
+await page.locator('[data-practice]').click();
+await page.locator('.practice [data-copy="question"]').waitFor();
+await shot('question.png');
 await page.getByRole('button',{name:'Back to services',exact:true}).click();
 await page.getByRole('button',{name:'Omnivox connect',exact:true}).click();
 await page.getByRole('combobox',{name:'School',exact:true}).fill('garneau');

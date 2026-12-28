@@ -158,6 +158,9 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert code == 200
         profile = json.loads(reply)["result"]["structuredContent"]["accounts"][0]
         assert profile["name"] == "Léa" and profile["account_id"] == "moodle"
+        setup = json.loads(request('/state')[1])
+        assert setup["accounts"][0]["manual_login"] is True
+        assert setup["tool_success"] > 0
         assert "fixture" not in json.dumps(profile)
         assert json.loads(config.read_text())["moodle"]["token"] == "fixture"
         assert request('/action', {**rename, "name": ""})[0] == 200
@@ -186,7 +189,8 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert b'data-action="account-info"' not in js and b'data-action="check"' not in js
         assert b'function accountSchool(' in js and b'schoolHosts' in js and b'function accountLabel(' in js
         actions = js.split(b'function accountActions(a){', 1)[1].split(b'\n}', 1)[0]
-        assert b'data-action="${confirm?' in actions and b"'edit'" in actions and b"data-action=\"disconnect\"" in actions
+        assert b'a.manual_login===true' in actions and b'data-action="edit"' in actions
+        assert b'data-action="reconnect"' in actions and b'data-action="disconnect"' in actions
         assert b'accountChoices()' in manage and b'account-list' not in manage
         assert b'service-enabled-row' not in manage
         assert b'class="status-row"' not in manage

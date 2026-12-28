@@ -14,7 +14,7 @@ class ReadmeTests(unittest.TestCase):
         self.assertNotIn("experimental", README.lower())
         self.assertIn("tools/GUIDE.md", README)
         self.assertNotRegex(README, r"https?://(www\.)?(x|twitter)\.com")
-        for image in ("home.png", "moodle.png", "profile.png", "link.png", "assistant.png", "omnivox.png"):
+        for image in ("home.png", "moodle.png", "profile.png", "link.png", "assistant.png", "omnivox.png", "question.png"):
             path = ROOT / "tools" / "screens" / image
             self.assertTrue(path.is_file(), image)
             self.assertGreater(path.stat().st_size, 1000)

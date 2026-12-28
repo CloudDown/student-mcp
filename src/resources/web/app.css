@@ -580,10 +580,10 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .coach-face img{width:100%;height:auto;display:block}
 .coach-copy{position:relative;width:24.25rem;padding:1rem 1.5rem;border-radius:1.5rem 1.5rem 1.5rem .375rem;background:var(--surface)}
 .coach-copy::before{content:"";position:absolute;left:-.625rem;bottom:0;width:1.25rem;height:1.25rem;background:inherit;clip-path:path("M10 0H20V20H1Q0 20 1 19Q10 13 10 0Z")}
-.coach-progress{display:flex;align-items:center;gap:.625rem;margin:0;color:var(--subtle);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.coach-head,.coach-progress{display:flex;align-items:center;gap:.625rem;margin:0;color:var(--subtle);font-size:.8125rem;font-variant-numeric:tabular-nums}
 .coach-progress span{display:flex;gap:.1875rem}
 .coach-progress i{width:1rem;height:.3125rem;border-radius:1rem;background:var(--border)}
-.coach-progress i:first-child,.home-coach[data-step="2"] i:nth-child(2),.home-coach[data-step="3"] i{background:var(--blue)}
+.coach-progress i:first-child,.coach-progress[data-step="2"] i:nth-child(2),.coach-progress[data-step="3"] i{background:var(--blue)}
 .coach-tour{margin:-.625rem 0 -.625rem auto;min-height:40px;padding:0;display:inline-flex;align-items:center;gap:.3125rem;font-weight:600;font-size:inherit;color:var(--blue);background:none;border:0}
 .home-coach:not([data-step="1"]) .coach-tour{margin-right:1rem}
 .coach-tour:hover{text-decoration:underline}
@@ -606,7 +606,7 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  .coach-copy{padding:.875rem 1rem;min-width:0}
  .home .coach-title{font-size:1.25rem}
  .coach-text{font-size:.875rem}
- .coach-progress{font-size:.75rem;gap:.375rem}
+ .coach-head,.coach-progress{font-size:.75rem;gap:.375rem}
  .coach-progress i{width:.625rem}
 }
 @media(max-width:26rem){
@@ -879,6 +879,69 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 
 /* Use the web guide's centered position, independent of the number of local apps. */
 .assistant-measure{visibility:hidden}
+/* First use and the same actions when returning to setup. */
+.home>.find{margin-bottom:0}
+.platform-toggle{margin:.25rem auto .5rem;min-height:44px}
+.platform-picker,.mind-map:not([data-count="4"]) .tiles{display:flex;justify-content:center;gap:.75rem;width:100%}
+.platform-picker .tile,.mind-map:not([data-count="4"]) .tile{width:min(8rem,22%);min-height:6rem;aspect-ratio:auto}
+.mind-map:not([data-count="4"]){display:flex;flex-direction:column;gap:0;max-width:32rem;padding:0}
+.mind-map:not([data-count="4"]) .link-card{margin:1.75rem auto 0;max-width:23rem}
+.mind-map:not([data-count="4"]) .ais{margin-top:1.75rem}
+.coach-action{display:block;color:var(--blue);font-size:.9375rem;font-weight:650;min-height:44px;background:none;border:0;padding:0;text-align:left}
+.coach-action:hover{text-decoration:underline}
+.configured-apps,.configured-apps .signin-link,.choice-intro,.practice-intro,.practice-actions,.guide-actions{display:flex;align-items:center;justify-content:center;gap:.75rem}
+.configured-apps,.practice-actions,.guide-actions{flex-wrap:wrap}
+.configured-apps .signin-link{margin:.5rem 0 0}
+.configured-apps img{width:1.5rem;height:1.5rem;object-fit:contain}
+.manage-actions button:only-child{grid-column:1/-1}
+.account-row .hint details{color:var(--subtle);margin-top:.375rem}
+.account-row .hint summary{cursor:pointer}
+.account-row .hint p{margin:.375rem 0}
+.assistant-choice,.practice{width:min(100%,46rem);margin:auto}
+.choice-intro,.practice-intro{justify-content:flex-start;background:var(--coach-bg);border-radius:var(--radius-lg);padding:.75rem 1.25rem;line-height:1.45}
+.choice-intro img,.practice-intro img{width:4.5rem;height:4.5rem;object-fit:contain}
+.choice-intro p,.practice-intro p,.practice-intro h2{margin:0}
+.choice-intro .coach-progress,.practice-intro .coach-progress{color:var(--ink);margin-bottom:.25rem}
+.assistant-choice .assistant-switcher{margin:1rem auto;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.assistant-choice .assistant-switcher button{padding:.75rem .125rem;min-height:44px;color:var(--ink);justify-content:center}
+.guide-actions{margin-top:.75rem;font-size:.875rem;line-height:1.4;text-align:center;color:var(--subtle)}
+.guide-actions>span:first-child{max-width:28rem}
+.guide-actions .copy-pill,.practice-actions .copy-pill{min-height:44px;margin:0}
+.guide-actions [data-enable-web],.guide-actions [data-practice]{background:var(--blue-strong);color:var(--on-accent)}
+.practice{max-width:34rem;text-align:center}
+.practice-intro{text-align:left}
+.practice-intro h2{font-size:1.25rem}
+.practice .form-screen{margin:1rem auto}
+.sample-question{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:1.5rem;margin:0;font-size:1.25rem;line-height:1.45;text-wrap:balance;user-select:all}
+.practice-actions{margin-top:1rem}
+.practice-actions .full-button{width:auto;margin:0;text-decoration:none}
+.practice-status{margin:1rem 0 0;font-weight:600}
+.practice-status.is-done{color:var(--success-ink)}
+.practice .signin-help{margin:0}
+@media(min-width:40.01rem){
+ .assistant-view .assistant-journey{width:min(100%,max(20rem,calc((100svh - 16rem)*16/9)));margin-inline:auto}
+}
+@media(max-width:40rem){
+ .assistant-choice .assistant-switcher button{flex-direction:column;font-size:.8125rem;gap:.375rem}
+ .choice-intro,.practice-intro{padding:.75rem;font-size:.9375rem}
+ .choice-intro img,.practice-intro img{width:3.75rem;height:3.75rem}
+ .guide-actions{gap:.5rem;font-size:.8125rem;margin-top:.5rem}
+ .guide-actions>span:first-child{width:100%}
+ .guide-actions .copy-pill{font-size:.8125rem;padding-inline:.625rem}
+ .platform-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:20rem;margin:0 auto}
+ .platform-picker .tile{width:100%}
+ .mind-map:not([data-count="4"]) .tile{width:30%}
+}
+@media(max-width:23rem){
+ .guide-actions .copy-pill{padding-inline:.375rem;font-size:.78125rem}
+ .guide-actions .copy-state{gap:.25rem}
+}
+@media(max-width:40rem) and (max-height:38rem){
+ .assistant-view .assistant-toolbar{gap:.25rem;margin-bottom:.375rem}
+ .assistant-view .assistant-switcher button{padding-block:.25rem}
+ .guide-actions{margin-top:.25rem;gap:.25rem}
+ .assistant-view .assistant-journey{width:min(100%,16.75rem);margin-inline:auto}
+}
 .assistant-measure .assistant-journey{border:1px solid transparent}
 .assistant-measure .assistant-journey::after{content:"";display:block;aspect-ratio:16/9}
 .assistant-measure+.local-setup{position:absolute;inset:0 0 auto}

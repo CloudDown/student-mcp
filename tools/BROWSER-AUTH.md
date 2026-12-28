@@ -44,8 +44,8 @@ No password or MFA code is passed through the MCP tools.
   Safari automation starts from a clean session, so its cookies and
   localStorage entries are saved in the private profile and restored before use.
 - The browser can follow ordinary SSO navigation when resuming the profile. If
-  interaction is required, MCP returns a reconnect message; **Edit sign-in →
-  Sign in** reopens the saved profile. No login window is opened by
+  interaction is required, open the account and select **Reconnect** after
+  the failed connection check. No login window is opened by
   a remote MCP request for Chromium/Firefox. No password/MFA fields are
   automatically filled.
 - **Disconnect** removes that account's browser data (finish/cancel a running

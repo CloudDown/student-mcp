@@ -7,6 +7,7 @@ const chromium=loaded.chromium||loaded.default?.chromium;
 const browser=await chromium.launch({headless:true,executablePath:process.env.STUDENT_MCP_BROWSER});
 try {
   const page=await browser.newPage();
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}));
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const html=readFileSync(new URL('../src/resources/web/index.html',import.meta.url),'utf8');
   const css=readFileSync(new URL('../src/resources/web/app.css',import.meta.url),'utf8');
@@ -41,6 +42,15 @@ try {
     if(path.startsWith('/assistant/')){const id=path.slice('/assistant/'.length);return route.fulfill({json:{assistant:id,local:id!=='chatgpt',detected:id==='claude',configured:false}})}
     if(path==='/action'){
       const action=route.request().postDataJSON();actions.push(action);
+      if(action.action==='connect'&&action.service==='omnivox'){
+        state.verification='Enter your code';
+        return route.fulfill({json:{verification:state.verification}});
+      }
+      if(action.action==='verify'){
+        state.verification=null;
+        state.accounts=[{id:'mfa',service:'omnivox',url:'https://cegepgarneau.omnivox.ca',manual_login:true,enabled:true}];
+        return route.fulfill({json:{message:'Connected'}});
+      }
       if(action.action==='language'){state.language=action.language;return route.fulfill({json:{}})}
       if(action.action==='links'){state.local=action.local;state.public=action.public;state.tunnel=state.public?'Ready(fixture)':'Stopped';state.link=state.public?'https://student.example/mcp/fixture':'';return route.fulfill({json:{}})}
       if(action.action==='personal_instructions'){
@@ -81,6 +91,7 @@ try {
   await page.goto('http://student.test/#test-secret');
   // First run starts with a single clear next step, spoken by Milo.
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'1');
+  assert.equal(await page.locator('.link-card,.assistant-entry,.tile').count(),0);
   assert.match(await page.locator('.home-coach').innerText(),/Step 1 of 3/);
   assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
   const search=page.locator('#school-find'),face=page.locator('.coach-face img');
@@ -250,10 +261,10 @@ try {
   await tourFromHelp();
   assert.equal(await page.locator('#tuto-title').innerText(),'Find your school');
   assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-sourire/);
-  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 4');
+  assert.equal(await page.locator('#tuto-count').innerText(),'1 / 2');
   await spotlight('#screen .find');
   await page.keyboard.press('ArrowRight');
-  await spotlight('[data-open="moodle"]');
+  await spotlight('.platform-toggle');
   assert.equal(await page.locator('#tuto-title').innerText(),'School not listed?');
   assert.match(await page.locator('#tuto-face').getAttribute('src'),/milo-curieux/);
   await page.locator('#tuto-prev').click();
@@ -267,30 +278,14 @@ try {
   await tryIt.click();
   await spotlight('#browser-connect-form .find');
   await page.keyboard.press('ArrowLeft');
-  await spotlight('[data-open="moodle"]');
-  await next.click();
+  await spotlight('.platform-toggle');
   for(const [width,height] of [[320,568],[640,360],[390,844],[768,1024],[1440,900]]){
     await page.setViewportSize({width,height});
-    await spotlight('.link-card');
+    await spotlight('.platform-toggle');
   }
   await page.setViewportSize(originalViewport);
-  await tryIt.click();
-  assert.equal(await page.locator('.links-lead,.link-setting-note').count(),0,'Link settings keep only labels, controls and addresses');
-  await spotlight('.link-setting:first-child .section-label');
   await next.click();
-  await spotlight('.link-setting:last-child .section-label');
-  await page.locator('#tuto-spot').click();
-  assert.equal(await page.locator('[name="public"]').isChecked(),false);
-  await next.click();
-  await next.click();
-  await spotlight('.assistant-entry');
-  await tryIt.click();
-  for(const target of ['.assistant-modes','.assistant-switcher','.guide-link','.video-steps']){
-    await spotlight(target);
-    await next.click();
-  }
   assert.equal(await tour.evaluate(d=>d.open),false);
-  await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.deepEqual(actions,[],'Exploring the whole tour never connects a school or changes settings');
   await page.locator('.coach-tour').click();
   await tryIt.click();
@@ -363,6 +358,13 @@ try {
   await page.getByRole('combobox').fill('poly');
   assert.match(await page.getByRole('option').first().innerText(),/Polytechnique Montréal/);
   await page.getByRole('option').first().click();
+  async function cancelQuickLogin(){
+    await page.locator('.signin-progress').waitFor();
+    assert.equal(actions.at(-1).action,'browser_connect');
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    await signIn.waitFor();
+  }
+  await cancelQuickLogin();
   await page.getByRole('combobox',{name:'School',exact:true}).waitFor();
   const serviceFace=page.locator('.service-banner .lead-face');
   assert.match(await serviceFace.getAttribute('src'),/milo-curieux/);
@@ -377,7 +379,7 @@ try {
   assert.equal(await signIn.isDisabled(),true,'Changing a school clears the previous destination');
   assert.equal(await page.getByRole('option',{name:/Cégep Garneau/}).count(),0,'Moodle excludes Omnivox schools');
   await page.locator('#browser-connect-form').evaluate(form=>form.requestSubmit());
-  assert.equal(actions.some(a=>a.action==='browser_connect'),false);
+  assert.equal(actions.filter(a=>a.action==='browser_connect').length,1);
   await search.press('Escape');
   await manual.click();
   assert.equal(await page.locator('#f-url').inputValue(),'');
@@ -389,6 +391,7 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('concordia');
   await page.getByRole('option',{name:/Concordia.*Moodle/}).click();
+  await cancelQuickLogin();
   assert.equal(await search.inputValue(),'Université Concordia');
   await manual.click();
   assert.equal(await page.locator('#f-url').inputValue(),'https://moodle.concordia.ca/moodle');
@@ -397,25 +400,27 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('hec');
   await page.getByRole('option',{name:/HEC Montréal/}).click();
+  await cancelQuickLogin();
   assert.equal(await search.inputValue(),'HEC Montréal');
   assert.equal(await page.evaluate(()=>state.draft.url),'https://hecmontreal.instructure.com');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('boise');
   await page.getByRole('option',{name:/Boise State/}).click();
+  await cancelQuickLogin();
   assert.equal(await search.inputValue(),'Boise State University');
   assert.equal(await page.evaluate(()=>state.draft.url),'https://boisestatecanvas.instructure.com');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('trent');
-  assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
+  await page.getByRole('option',{name:'My school isn’t listed'}).waitFor();
   await page.getByRole('combobox').fill('garneau');
   await page.getByRole('option',{name:/Garneau/}).click();
+  await cancelQuickLogin();
   assert.equal(await search.inputValue(),'Cégep Garneau');
   await manual.click();
   assert.equal(await page.getByLabel('Omnivox address',{exact:true}).inputValue(),'https://cegepgarneau.omnivox.ca');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('zzz');
-  assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
-  await page.getByRole('combobox').fill('');
+  await page.getByRole('option',{name:'My school isn’t listed'}).click();
   await page.getByRole('button',{name:'Brightspace connect',exact:true}).click();
   assert.equal(await signIn.isDisabled(),true);
   await search.fill('mcgill');
@@ -450,7 +455,7 @@ try {
   assert.equal(await page.locator('#tuto-count').innerText(),'2 / 3');
   await spotlight('.account-row.active .switch');
   await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Edit sign-in',exact:true}).waitFor();
+  assert.equal(await page.locator('[data-action="edit"],[data-action="reconnect"]').count(),0);
   assert.match(await serviceFace.getAttribute('src'),/milo-clin-doeil/);
   assert.equal(await page.locator('.account-row.active.is-connected').count(),1);
   assert.equal(await page.locator('[data-action="account-info"],[data-action="check"]').count(),0,'Info and Check are gone');
@@ -469,13 +474,22 @@ try {
   assert.equal(await page.locator('.account-row.is-connected').count(),0);
   assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
   finishCheck();checkGate=null;
+  await page.locator('[data-action="reconnect"]').waitFor();
+  assert.equal(await page.locator('[data-action="edit"]').count(),0);
+  await page.locator('.hint summary').click();
   await page.getByText(checkError,{exact:true}).waitFor();
   assert.equal(await page.locator('.account-row.active.is-failed [role="alert"]').count(),1);
   assert.equal(await page.locator('.service-lead.is-failed').innerText(),'Connection failed');
+  await page.locator('[data-action="reconnect"]').click();
+  await page.locator('.signin-progress').waitFor();
+  assert.deepEqual(actions.at(-1),{action:'browser_connect',service:'brightspace',id:'fixture',url:'https://school.brightspace.com'});
+  await page.locator('[data-action="cancel"]').click();
+  await page.locator('.manage-card').waitFor();
   checkError=null;
   await page.evaluate(()=>checkSelected());
   await page.locator('.manage-card .hint').waitFor({state:'hidden'});
   state.accounts[0].url='https://school.moodledemo.net';
+  state.accounts[0].manual_login=true;
   await refreshNow();
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.account-row-title').innerText(),'school.moodledemo.net');
@@ -532,7 +546,7 @@ try {
   await page.locator('.account-row-title').filter({hasText:'Connected <img src=x onerror=alert(1)>'}).waitFor();
   assert.equal(await page.locator('.account-row-title img').count(),0);
   // A second profile on the same platform is chosen by its label, not just its host.
-  state.accounts.push({id:'second',service:'brightspace',url:'https://school.brightspace.com',name:'Alex',enabled:true});
+  state.accounts.push({id:'second',service:'brightspace',url:'https://school.brightspace.com',name:'Alex',enabled:true,manual_login:true});
   await refreshNow();
   await page.locator('.account-row.active [data-account]').click();
   await profileName.fill('Campus <test>');
@@ -614,9 +628,9 @@ try {
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).click();
   assert.equal(await page.locator('.service-lead.is-edit bdi').textContent(),'Campus <test>');
   assert.equal(await page.locator('#f-url').inputValue(),'https://school.brightspace.com','An unlisted saved address stays editable');
-  await page.getByRole('button',{name:'Manual sign-in',exact:true}).click();
   await page.getByLabel('Session cookie or access token',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await page.locator('[data-toggle-platforms][aria-expanded="false"]').click();
   await page.getByRole('button',{name:'Omnivox connect',exact:true}).click();
   await search.fill('garneau');
   await search.press('ArrowDown');
@@ -691,7 +705,7 @@ try {
   assert.equal(await page.locator('.account-row-title').innerText(),'Polytechnique Montréal');
   assert.equal(await page.locator('.account-host').count(),0,'A known school replaces the domain without repeating it');
   assert.equal(await page.locator('[data-action="account-info"],[data-action="check"]').count(),0);
-  assert.equal(await page.locator('.account-row.active .manage-actions button').count(),2);
+  assert.equal(await page.locator('.account-row.active .manage-actions button').count(),1);
   assert.equal(await page.getByRole('checkbox',{name:'Allow changes'}).count(),0);
   const moodleName=page.getByLabel('Account name',{exact:true});
   await page.locator('.account-row.active [data-account]').click();
@@ -803,7 +817,7 @@ try {
   state.accounts.push({...state.accounts[0],id:'second',enabled:true});
   await refreshNow();
   assert.equal(await page.locator('#state-moodle').innerText(),'Active');
-  assert.equal(await page.locator('.coach-title').innerText(),'Your web link is ready');
+  assert.equal(await page.locator('.coach-title').innerText(),'Continue setup');
   // Changing only the web setting while searching must not replace the input.
   await search.focus();
   state.public=false;
@@ -866,6 +880,10 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   state.public=true;state.tunnel='Ready(fixture)';state.link='https://student.example/mcp/fixture';
   await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');return refresh()});
+  await page.locator('[data-resume]').click();
+  await page.locator('[data-practice]').click();
+  await page.locator('.practice').waitFor();
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.locator('.home-coach[data-step="3"] [data-coach-dismiss]').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('student-mcp.coach-hidden')),'1');
   assert.equal(await page.locator('.home-coach').count(),0);
@@ -895,6 +913,91 @@ try {
     assert.ok(await page.getByRole('button',{name:button,exact:true}).isEnabled());
     assert.equal(await page.evaluate(()=>state.draft.url),'https://moodle.concordia.ca/moodle');
   }
+  // Follow first sign-in through setup without switching to settings or exposing a secret.
+  Object.assign(state,{accounts:[],browser_login:null,public:false,local:false,tunnel:'Stopped',link:'',language:'fr',tool_success:4});
+  await page.goto('http://student-restart.test/#test-secret');
+  await search.fill('hec');
+  await search.press('Enter');
+  await page.locator('.signin-progress').waitFor();
+  await page.reload();
+  await page.locator('.signin-progress').waitFor();
+  state.accounts=[{id:'fixture',service:'canvas',enabled:true,url:actions.at(-1).url,manual_login:false}];
+  state.browser_login.state='connected';
+  await refreshNow(true);
+  await page.locator('.assistant-choice').waitFor();
+  assert.equal(await page.locator('[data-assistant-mode]').count(),0);
+  await page.locator('[data-local-assistant="claude"]').press('Enter');
+  assert.equal(actions.at(-1).action,'browser_connect');
+  state.tool_success++; // activity predating the practice screen cannot validate this test
+  await page.locator('[data-assistant-confirm]').press('Enter');
+  await page.locator('.practice').waitFor();
+  assert.ok(!state.public);
+  assert.match(await page.locator('.practice-intro').innerText(),/Redémarre/);
+  await page.locator('[data-copy="question"]').click();
+  assert.equal(await page.evaluate(()=>window.copied),'Quelles sont mes prochaines remises cette semaine ?');
+  await refreshNow(true);
+  assert.equal(await page.locator('.practice-status.is-done').count(),0);
+  for(const width of [320,390,768,1440]){
+    await page.setViewportSize({width,height:800});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  state.tool_success++;
+  await refreshNow(true);
+  await page.locator('.practice-status.is-done').waitFor();
+  await page.locator('.practice .primary').click();
+  assert.equal(await page.locator('.home-coach').count(),0);
+  await page.locator('[data-configured="claude"]').waitFor();
+  await page.locator('[data-assistant-choose]').click();
+  await page.locator('[data-assistant="chatgpt"]').click();
+  assert.equal(await page.locator('[data-copy="assistant"]').count(),0);
+  await page.locator('[data-enable-web]').click();
+  await page.locator('[data-copy="assistant"]').click();
+  assert.equal(await page.evaluate(()=>window.copied),state.link);
+  assert.deepEqual(actions.at(-1),{action:'links',local:false,public:true});
+  await page.locator('[data-guide-next]').click();
+  await page.reload();
+  await page.locator('[data-resume]').click();
+  assert.match(await page.locator('.video-steps').innerText(),/2 \/ 3/);
+  await page.locator('[data-practice]').click();
+  assert.equal(await page.locator('.practice a').getAttribute('href'),'https://chatgpt.com/');
+  await page.locator('[data-review-setup]').click();
+  await page.locator('.assistant-heading .back').click();
+  await tourFromHelp();
+  await next.click();await next.click();
+  await spotlight('.link-card');
+  await tryIt.click();
+  await spotlight('.link-setting:first-child .section-label');
+  await next.click();
+  await spotlight('.link-setting:last-child .section-label');
+  await page.locator('#tuto-spot').click();
+  assert.equal(await page.locator('[name="public"]').isChecked(),true);
+  await next.click();await next.click();
+  await spotlight('.assistant-entry');
+  await tryIt.click();
+  for(const target of ['.assistant-modes','.assistant-switcher','.guide-link','.video-steps']){
+    await spotlight(target);
+    await next.click();
+  }
+  assert.equal(await tour.evaluate(d=>d.open),false);
+  Object.assign(state,{accounts:[],browser_login:null,public:false,tunnel:'Stopped',link:'',language:'en'});
+  await page.goto('http://student.test/#test-secret');
+  await page.locator('[data-toggle-platforms]').click();
+  await page.locator('[data-open="omnivox"]').click();
+  await search.fill('garneau');
+  await search.press('Enter');
+  await page.locator('[data-action="manual-login"]').click();
+  await page.locator('#f-username').fill('1234567');
+  await page.locator('#f-password').fill('fixture');
+  await page.locator('#connect-form .primary').click();
+  await page.locator('#f-code').waitFor();
+  await page.reload();
+  await page.locator('#f-code').fill('123456');
+  await page.locator('#verify-form .primary').click();
+  await page.locator('.assistant-choice').waitFor();
+  await page.locator('.assistant-heading .back').click();
+  await page.locator('[data-open="omnivox"]').click();
+  await page.locator('[data-action="edit"]').click();
+  assert.equal(await page.locator('#f-password').inputValue(),'');
   assert.deepEqual(errors,[]);
   console.log('Browser UI passed: sign-in, account selection and access, connection checks, keyboard, tour and assistant setup.');
 } finally {await browser.close()}
