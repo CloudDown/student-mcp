@@ -11,7 +11,7 @@ Notable changes, newest first. Downloads for each release are on the
 - **Edit sign-in only for manual accounts.** Browser sign-in accounts hide the
   credential button; manual accounts keep it to update their saved details.
 - **Search-first first run.** An empty home shows only school search; a
-  **Custom school** button with a plus icon appears inside results when no
+  **Other school** button with a plus icon appears inside results when no
   school matches and leads to the platform picker and address field. Services,
   link settings and assistant setup appear after the first account is
   connected.

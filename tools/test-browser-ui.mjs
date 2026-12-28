@@ -85,7 +85,7 @@ try {
   assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
   assert.equal(await page.locator('.home-first-run .tile,.home-first-run .link-card,.home-first-run .assistant-entry,.home-first-run .mind-map,.home-first-run .home-platforms,.home-first-run .home-fallback').count(),0,'First-run home offers only school search');
   assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).count(),0,'No permanent platform link under search');
-  assert.equal(await page.getByRole('option',{name:'Custom school'}).count(),0,'Custom school is offered only from search results');
+  assert.equal(await page.getByRole('option',{name:'Other school'}).count(),0,'Other school is offered only from search results');
   const search=page.locator('#school-find'),face=page.locator('.coach-face img');
   await search.focus();
   assert.match(await face.getAttribute('src'),/milo-curieux/);
@@ -275,14 +275,14 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.deepEqual(actions,[],'Exploring search never connects a school or changes settings');
   assert.equal(await page.locator('.home-platforms,.home-fallback').count(),0,'Platforms stay hidden until a search fails');
-  assert.equal(await page.getByRole('option',{name:'Custom school'}).count(),0);
+  assert.equal(await page.getByRole('option',{name:'Other school'}).count(),0);
   await search.fill('hec');
-  assert.equal(await page.getByRole('option',{name:'Custom school'}).count(),0,'Matched schools hide the unlisted option');
+  assert.equal(await page.getByRole('option',{name:'Other school'}).count(),0,'Matched schools hide the unlisted option');
   await search.fill('zzzz-no-school');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),0);
-  const customOption=page.getByRole('option',{name:'Custom school'});
+  const customOption=page.getByRole('option',{name:'Other school'});
   assert.equal(await customOption.count(),1);
-  assert.equal(await customOption.locator('.find-custom-plus svg').count(),1,'Custom school keeps a plus icon');
+  assert.equal(await customOption.locator('.find-custom-plus svg').count(),1,'Other school keeps a plus icon');
   assert.equal(await customOption.evaluate(el=>el.classList.contains('find-row--custom')),true);
   await search.press('ArrowDown');
   assert.equal(await search.getAttribute('aria-activedescendant'),'find-opt-0');
@@ -423,20 +423,20 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('zzz');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),0);
-  await page.getByRole('option',{name:'Custom school'}).click();
+  await page.getByRole('option',{name:'Other school'}).click();
   await page.locator('.home-platforms .tile[data-open="brightspace"]').click();
   await page.getByLabel('Site address',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Search by name',exact:true}).click();
   assert.equal(await signIn.isDisabled(),true);
   await search.focus();
-  assert.equal(await page.getByRole('option',{name:'Custom school'}).count(),0,'Unlisted option waits for a failed search');
+  assert.equal(await page.getByRole('option',{name:'Other school'}).count(),0,'Unlisted option waits for a failed search');
   await search.fill('mcgill');
-  assert.equal(await page.getByRole('option',{name:'Custom school'}).count(),0,'Matched schools hide the unlisted option');
+  assert.equal(await page.getByRole('option',{name:'Other school'}).count(),0,'Matched schools hide the unlisted option');
   await page.getByRole('option',{name:'McGill University'}).click();
   assert.equal(await page.evaluate(()=>state.draft.url),'https://mycourses2.mcgill.ca');
   await search.fill('no-such-school');
-  assert.equal(await page.getByRole('option',{name:'Custom school'}).count(),1);
-  await page.getByRole('option',{name:'Custom school'}).click();
+  assert.equal(await page.getByRole('option',{name:'Other school'}).count(),1);
+  await page.getByRole('option',{name:'Other school'}).click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
   assert.equal(await signIn.isDisabled(),true);
   await page.getByLabel('Site address',{exact:true}).fill('school.brightspace.com');
@@ -657,7 +657,7 @@ try {
   await page.getByRole('button',{name:'Search by name'}).click();
   assert.equal(await search.inputValue(),'');
   await search.fill('missing');
-  await page.getByRole('option',{name:'Custom school'}).click();
+  await page.getByRole('option',{name:'Other school'}).click();
   await page.getByLabel('Site address',{exact:true}).fill('https://zonecours2.hec.ca');
   assert.equal(await page.getByRole('button',{name:'Manual sign-in'}).count(),0);
   await startSignIn();
@@ -903,8 +903,8 @@ try {
   await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');render()});
   assert.equal(await page.locator('.home-coach').count(),1);
   for(const [lang,mode,label,button,missing] of [
-    ['fr','light','Établissement','Se connecter','École personnalisée'],
-    ['es','dark','Institución','Iniciar sesión','Institución personalizada'],
+    ['fr','light','Établissement','Se connecter','Autre établissement'],
+    ['es','dark','Institución','Iniciar sesión','Otra institución'],
   ]){
     await page.setViewportSize({width:320,height:568});
     await page.evaluate(([lang,mode])=>{

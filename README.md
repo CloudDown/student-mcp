@@ -22,7 +22,7 @@ A local page opens. Closing the tab leaves a tray icon.
 
 On first launch, search your school by name and choose it from the results. The
 platform tiles and setup controls appear after your first account is connected.
-If your school is not listed, choose **Custom school** in the empty search
+If your school is not listed, choose **Other school** in the empty search
 results, pick its platform, then enter its site address. Select **Sign in** and
 complete sign-in and MFA in your browser. Only a token or a private browser
 profile is saved — never your password.

@@ -282,7 +282,7 @@ Object.assign(translations,{
  'Connected! Your assistant can use this account.':['C’est branché ! Ton assistant a accès à ce compte.','¡Conectado! Tu asistente puede usar esta cuenta.'],
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'School':['Établissement','Institución'],
- 'Custom school':['École personnalisée','Institución personalizada'],
+ 'Other school':['Autre établissement','Otra institución'],
  'Choose the platform for your school.':['Choisis la plateforme de ton établissement.','Elige la plataforma de tu institución.'],
  'Search by name':['Rechercher par nom','Buscar por nombre'],
  'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
@@ -1123,7 +1123,7 @@ function findRows(matches){
  const row=(index,id,content,extra='')=>`<button type="button" class="find-row${extra}" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
  const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
  if(matches.length)return rows;
- return row(0,'custom',`<span class="find-custom-plus" aria-hidden="true">${icon('plus')}</span><span class="find-custom-label">${t('Custom school')}</span>`,' find-row--custom');
+ return row(0,'custom',`<span class="find-custom-plus" aria-hidden="true">${icon('plus')}</span><span class="find-custom-label">${t('Other school')}</span>`,' find-row--custom');
 }
 function findField(school){
  const service=state.screen==='service';
