@@ -22,7 +22,7 @@ const translations={
     'Other apps':['Autres applications','Otras aplicaciones'],
  'Reload MCP in the app to use the saved settings.':['Recharge les MCP dans l’application pour utiliser ces réglages.','Recarga los MCP en la aplicación para usar estos ajustes.'],
  'Settings apply automatically in OpenCode.':['Les réglages s’appliquent automatiquement dans OpenCode.','Los ajustes se aplican automáticamente en OpenCode.'],
- 'Connect with browser':['Se connecter avec le navigateur','Conectar con el navegador'],
+ 'Sign in':['Se connecter','Iniciar sesión'],
  'Moodle browser sign-in did not finish. Check that your school allows the Moodle mobile app, or choose Manual sign-in to try your password.':['La connexion Moodle n’a pas abouti. Vérifie que ton établissement autorise l’application mobile Moodle, ou choisis la connexion manuelle avec ton mot de passe.','El inicio de sesión de Moodle no finalizó. Comprueba que tu institución permite la aplicación móvil de Moodle o elige el inicio de sesión manual con tu contraseña.'],
  'This Moodle does not offer browser sign-in. Sign in with your username and password instead.':['Ce Moodle n’autorise pas la connexion par navigateur. Connecte-toi avec ton identifiant et ton mot de passe.','Este Moodle no permite el inicio de sesión con el navegador. Inicia sesión con tu usuario y contraseña.'],
  'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
@@ -68,7 +68,6 @@ const translations={
  'Tour with Milo':['Visite avec Milo','Visita con Milo'], 'Guided tour':['Visite guidée','Visita guiada'], 'Next':['Suivant','Siguiente'], 'Done':['Terminé','Listo'],
  'What’s new':['Quoi de neuf','Novedades'], 'View what’s new':['Voir les nouveautés','Ver las novedades'], 'Upcoming':['À venir','Próximamente'], 'Loading…':['Chargement…','Cargando…'], 'Could not load the latest changes.':['Impossible de charger les nouveautés.','No se pudieron cargar las novedades.'],
  'Your link':['Ton lien','Tu enlace'], 'Confirm removal':['Confirmer le retrait','Confirmar retirada'], 'Your links':['Tes liens','Tus enlaces'], 'View tools':['Voir les outils','Ver herramientas'], 'Welcome!':['Bienvenue !','¡Bienvenido!'], 'Pick your school':['Choisis ton établissement','Elige tu institución'],
- 'Manual sign-in':['Connexion manuelle','Inicio de sesión manual'],
  'Your account':['Ton compte','Tu cuenta'],
  'Assistant access':['Accès des assistants','Acceso de los asistentes'],
  'Connection not checked. Open the service again in a moment.':['Connexion non vérifiée. Rouvre le service dans un instant.','Conexión sin comprobar. Vuelve a abrir el servicio en un momento.'],
@@ -282,9 +281,11 @@ Object.assign(translations,{
  'Hide guide':['Masquer le guide','Ocultar la guía'],
  'Connected! Your assistant can use this account.':['C’est branché ! Ton assistant a accès à ce compte.','¡Conectado! Tu asistente puede usar esta cuenta.'],
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
- 'A private browser window opens so you can sign in on your school’s site.':['Une fenêtre de navigateur privée s’ouvre pour te connecter sur le site de ton école.','Se abre una ventana privada del navegador para que inicies sesión en el sitio de tu institución.'],
- 'Other method':['Autre méthode','Otro método'],
- 'Use this if browser sign-in is not available.':['À essayer si la connexion par navigateur n’est pas disponible.','Prueba esta opción si el inicio de sesión con el navegador no está disponible.'],
+ 'School':['Établissement','Institución'],
+ 'My school isn’t listed':['Mon établissement n’est pas dans la liste','Mi institución no aparece en la lista'],
+ 'Search by name':['Rechercher par nom','Buscar por nombre'],
+ 'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
+ 'Your school’s site will open in your browser.':['Le site de ton établissement s’ouvrira dans ton navigateur.','El sitio de tu institución se abrirá en el navegador.'],
 });
 const toolDescriptions={
  moodle_status:['Vérifie la connexion Moodle et indique le site et le compte associés au jeton.','Comprueba la conexión a Moodle e indica el sitio y la cuenta asociados al token.'],
@@ -596,7 +597,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('focusin',e=>closeOutsideMenus(e.target));
 updateLanguageControl();
-const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,otherSchool:false,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
+const state={screen:'home',service:'',assistant:'',assistantStatus:null,assistantBusy:false,assistantConfirm:false,assistantRemoveConfirm:false,accountId:'',editing:false,renaming:false,accounts:[],draft:{},visible:{},help:{},tunnel:'Idle',link:'',localLink:'',public:false,local:true,autostart:false,notice:null,busy:false,verification:null,health:null,manualLogin:false,browserLogin:null,confirmDisconnect:false,schoolIndex:-1};
 const toolCatalogs={};
 async function loadTools(service){
  if(toolCatalogs[service]?.loading||toolCatalogs[service]?.tools)return;
@@ -1050,11 +1051,34 @@ function schoolKey(text){return String(text).normalize('NFD').replace(/[\u0300-\
 for(const school of schools){school.k=schoolKey(school.n+' '+school.a)}
 const schoolHosts=new Map();
 for(const school of schools){try{const host=new URL(school.u).hostname.toLowerCase().replace(/\.$/,'');const key=school.s+':'+host;if(!schoolHosts.has(key))schoolHosts.set(key,school.n)}catch{}}
-function schoolMatches(value){const q=schoolKey(value).trim();if(q.length<2)return[];const scored=[];for(const school of schools){const name=schoolKey(school.n),words=school.k.split(' ');let score=name.startsWith(q)?0:words.includes(q)?1:name.split(' ').some(word=>word.startsWith(q))?2:words.some(word=>word.startsWith(q))?3:school.k.includes(q)?4:9;if(score<9)scored.push([score,school])}scored.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'fr'));return scored.slice(0,6).map(hit=>hit[1])}
+function schoolMatches(value,service=''){
+ const q=schoolKey(value).trim();if(q.length<2)return[];
+ const scored=[];
+ for(const school of schools){
+  if(service&&school.s!==service)continue;
+  const name=schoolKey(school.n),words=school.k.split(' ');
+  const score=name.startsWith(q)?0:words.includes(q)?1:name.split(' ').some(word=>word.startsWith(q))?2:words.some(word=>word.startsWith(q))?3:school.k.includes(q)?4:9;
+  if(score<9)scored.push([score,school]);
+ }
+ scored.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'fr'));
+ return scored.slice(0,6).map(hit=>hit[1]);
+}
+function loginSchool(){
+ const url=state.draft.url?.replace(/\/+$/,'');
+ return url&&schools.find(s=>s.s===state.service&&s.u.replace(/\/+$/,'')===url);
+}
 function selectSchool(school){
+ if(state.screen==='service'){
+  if(state.busy||school&&school.s!==state.service)return;
+  state.schoolIndex=-1;state.notice=null;
+  state.draft=school?{url:school.u}:{customSite:true};
+  render();
+  (school?$('browser-connect-form').querySelector('[type="submit"]'):$('f-url')).focus();
+  return;
+ }
  const account=state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));
  const guided=tour.searching;
- state.schoolIndex=-1;openService(school.s,account?.id||'');
+ openService(school.s,account?.id||'');
  if(!account){state.editing=true;state.draft.url=school.u}
  render();
  if(guided)openTuto($('settings-button'));
@@ -1088,21 +1112,30 @@ function icon(name){
  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.back}</svg>`;
 }
 function normalizeUrl(value,service){const raw=(value||'').trim().replace(/\s+/g,'');if(!raw)return raw;const host=raw.replace(/^https?:\/\//i,'').split('/')[0];if(service==='omnivox')return 'https://'+(/omnivox\.ca$/i.test(host)?host:host.includes('.')?host:host+'.omnivox.ca');return 'https://'+raw.replace(/^https?:\/\//i,'').replace(/\/+$/,'')}
-function findRows(matches){return matches.length?matches.map((school,index)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${schools.indexOf(school)}" tabindex="-1"><img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span></button>`).join(''):`<p class="find-empty">${t('No school found')}</p>`}
-function findField(){const query=state.draft.school||'';const matches=schoolMatches(query);const open=query.trim().length>=2&&(!tour.searching||matches.length>0);return `<div class="find">${icon('search')}<input id="school-find" name="school" type="search" role="combobox" aria-haspopup="listbox" aria-expanded="${open}" aria-controls="find-list" aria-autocomplete="list" aria-label="${t('Search your school')}" placeholder="${t('Search your school')}" autocomplete="off" spellcheck="false" value="${esc(query)}"${open&&state.schoolIndex>=0?` aria-activedescendant="find-opt-${state.schoolIndex}"`:''}>${open?`<div class="find-list" id="find-list" role="listbox" aria-label="${t('Search your school')}">${findRows(matches)}</div>`:''}</div>`}
+function findRows(matches){
+ const service=state.screen==='service';
+ const row=(index,id,content)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
+ const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
+ if(service)return rows+row(matches.length,'custom',t('My school isn’t listed'));
+ return rows||`<p class="find-empty">${t('No school found')}</p>`;
+}
+function findField(school){
+ const service=state.screen==='service';
+ const query=service?school?.n||state.draft.loginQuery||'':state.draft.school||'';
+ const label=t(service?'School':'Search your school');
+ return `<div class="find">${icon('search')}<input id="school-find" name="${service?'loginQuery':'school'}" type="search" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" aria-label="${label}" placeholder="${t('Search your school')}" autocomplete="off" spellcheck="false" value="${esc(query)}" ${service&&state.busy?'disabled':''}><div class="find-list" id="find-list" role="listbox" aria-label="${label}" hidden></div></div>`;
+}
 // Mise à jour en place : re-rendre l'écran déplacerait le curseur au début du champ.
 function renderFindList(){
  const input=$('school-find');if(!input)return;
- const query=input.value.trim(),matches=schoolMatches(query);
- const find=input.closest('.find');let list=find.querySelector('.find-list');
- if(query.length<2||(tour.searching&&!matches.length)){
-  list?.remove();input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
- }else{
-  if(!list){list=document.createElement('div');list.className='find-list';list.id='find-list';list.setAttribute('role','listbox');list.setAttribute('aria-label',t('Search your school'));find.appendChild(list)}
-  list.innerHTML=findRows(matches);input.setAttribute('aria-expanded','true');
-  if(state.schoolIndex>=0)input.setAttribute('aria-activedescendant','find-opt-'+state.schoolIndex);
-  else input.removeAttribute('aria-activedescendant');
- }
+ const service=state.screen==='service',query=input.value.trim(),list=$('find-list');
+ const matches=schoolMatches(query,service?state.service:'');
+ const open=query.length>=2&&(!service||!loginSchool())&&(!tour.searching||matches.length>0);
+ list.hidden=!open;list.innerHTML=open?findRows(matches):'';
+ input.setAttribute('aria-expanded',String(open));
+ const active=list.children[state.schoolIndex];
+ if(active){input.setAttribute('aria-activedescendant',active.id);active.scrollIntoView({block:'nearest'})}
+ else input.removeAttribute('aria-activedescendant');
  updateCoachFace();
  if(tour.searching){
   const hint=searchHint(query,matches);
@@ -1123,7 +1156,12 @@ function updateCoachFace(){
  const expression=searching?(missing?'reflechi':'curieux'):face.dataset.rest;
  if(face.getAttribute('src')!==tutoFaces[expression])face.src=tutoFaces[expression];
 }
-for(const event of ['focusin','focusout'])document.addEventListener(event,e=>{if(e.target.id==='school-find')updateCoachFace()});
+document.addEventListener('focusin',e=>{if(e.target.id==='school-find')renderFindList()});
+document.addEventListener('focusout',e=>{
+ if(e.target.id!=='school-find'||e.target.closest('.find')?.contains(e.relatedTarget))return;
+ e.target.setAttribute('aria-expanded','false');e.target.removeAttribute('aria-activedescendant');
+ state.schoolIndex=-1;updateCoachFace();
+});
 function mapLines(){return `<svg class="map-lines" aria-hidden="true"><g class="map-paths"></g></svg>`}
 function homeCoach(stage,paused){
  if(tour.searching)return `<div class="home-coach is-practice">
@@ -1280,14 +1318,38 @@ const helpBtn=help?`<button type="button" class="icon-button help" data-help="${
 const eyeBtn=secret?`<button type="button" class="icon-button eye" data-eye="${name}" aria-label="${state.visible[name]?'Hide':'Show'} ${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M4 4 20 20" ${state.visible[name]?'hidden':''}/></svg></button>`:'';
 const helpPanel=help&&open?`<div class="help-panel" id="help-${name}" role="note">${help}</div>`:'';
 return `<div class="field"><div class="field-head"><label for="f-${name}">${label}</label>${helpBtn}${eyeBtn}</div>${helpPanel}<input id="f-${name}" class="input" name="${name}" type="${secret&&state.visible[name]?'text':type==='url'?'text':type}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="${autofill||'off'}" ${type==='url'?'inputmode="url"':''} ${name==='code'?'inputmode="numeric" maxlength="6"':name==='profile_name'?'maxlength="80"':''}></div>`}
-function brightspaceReady(v,a){return !!(v.url||a?.url)&&!!(v.token||'').trim()}
+function manualReady(values){
+ if(!values.url?.trim())return false;
+ return state.service==='brightspace'?!!values.token?.trim():!!values.username&&!!values.password;
+}
+function signInLink(action,label){
+ return `<button type="button" class="signin-link" data-action="${action}" ${state.busy?'disabled':''}>${t(label)}</button>`;
+}
 function loginScreenContent(){
  const a=selected(),s=state.service;
- if(!state.manualLogin)return `<form id="browser-connect-form">${input('url',s==='omnivox'?'Omnivox address':'Site address',s==='omnivox'?'https://cegepxxx.omnivox.ca':s==='moodle'?'https://studium.umontreal.ca':s==='canvas'?'https://zonecours2.hec.ca':'https://school.brightspace.com','url',a?.url||'')}<p class="signin-help">${t('A private browser window opens so you can sign in on your school’s site.')}</p>${notice()}<button class="full-button primary" type="submit" ${state.busy?'disabled':''}>Connect with browser</button>${s==='canvas'?'':`<div class="other-method"><span class="other-method-label">${t('Other method')}</span><button class="full-button secondary" type="button" data-action="manual-login">Manual sign-in</button><p class="signin-help">${t('Use this if browser sign-in is not available.')}</p></div>`}</form>`;
- let fields='',ready=false;if(s==='moodle'){fields=input('url','Site address','https://studium.umontreal.ca','url',a?.url||'')+input('username','Username','firstname.lastname','text','','username')+input('password','Password','Moodle password','password','','current-password');ready=!!state.draft.username&&!!state.draft.password}
-if(s==='omnivox'){fields=input('url','Omnivox address','https://cegepxxx.omnivox.ca','url',a?.url||'')+input('username','Student number','0000000','text','','username')+input('password','Password','Omnivox password','password','','current-password');ready=!!(state.draft.url||a?.url)&&!!state.draft.username&&!!state.draft.password}
-if(s==='brightspace'){fields=input('url','Site address','https://mycourses2.mcgill.ca','url',a?.url||'')+input('token','Session cookie or access token','d2lSessionVal=…; d2lSecureSessionVal=…','password');ready=brightspaceReady(state.draft,a)}
- return `<form id="connect-form">${fields}${notice()}<button class="full-button primary" ${!ready||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button></form>`}
+ const examples={moodle:'https://studium.umontreal.ca',omnivox:'https://cegepxxx.omnivox.ca',brightspace:'https://mycourses2.mcgill.ca',canvas:'https://zonecours2.hec.ca'};
+ const address=()=>input('url',s==='omnivox'?'Omnivox address':'Site address',examples[s],'url');
+ if(!state.manualLogin){
+  const school=loginSchool();
+  const custom=state.draft.customSite||(state.draft.url&&!school);
+  const picker=custom?address()+signInLink('school-search','Search by name')
+   :`<div class="field"><div class="field-head"><label for="school-find">${t('School')}</label></div>${findField(school)}</div>`;
+  return `<form id="browser-connect-form">
+   ${picker}
+   <p class="signin-help">${t('Your school’s site will open in your browser.')}</p>${notice()}
+   <button class="full-button primary" type="submit" ${!state.draft.url?.trim()||state.busy?'disabled':''}>${t(state.busy?'Connecting…':'Sign in')}</button>
+   ${s==='canvas'?'':signInLink('manual-login','Manual sign-in')}
+  </form>`;
+ }
+ const credentials=s==='brightspace'
+  ?input('token','Session cookie or access token','d2lSessionVal=…; d2lSecureSessionVal=…','password')
+  :input('username',s==='omnivox'?'Student number':'Username',s==='omnivox'?'0000000':'firstname.lastname','text','','username')+
+   input('password','Password',`${names[s]} password`,'password','','current-password');
+ return `<form id="connect-form">${address()}${credentials}${notice()}
+  <button type="submit" class="full-button primary" ${!manualReady(state.draft)||state.busy?'disabled':''}>${state.busy?'Connecting…':a?'Save changes':`Connect to ${names[s]}`}</button>
+  ${signInLink('browser-login','Back to browser sign-in')}
+ </form>`;
+}
 function accountHint(){
  if(connectionStatus()!=='failed')return '';
  return `<p class="hint" role="alert" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`;
@@ -1413,9 +1475,9 @@ function tutoTips(context){
    :state.accounts.length?say('Open this grey tile and turn on an account to let your assistant use it again.',
     'Ouvre cette tuile grisée et réactive un compte pour que ton assistant puisse le consulter.',
     'Abre esta tarjeta gris y reactiva una cuenta para que tu asistente pueda consultarla.')
-   :say('Choose the platform your school uses, then enter its address. Want to see an example with Moodle?',
-    'Choisis la plateforme de ton école, puis indique son adresse. On regarde un exemple avec Moodle ?',
-    'Elige la plataforma de tu institución e indica su dirección. ¿Vemos un ejemplo con Moodle?');
+   :say('Choose your platform and search for your school. If it’s missing, you can enter its address. Try Moodle?',
+    'Choisis ta plateforme et cherche ton école. Si elle manque, tu pourras saisir son adresse. On essaie avec Moodle ?',
+    'Elige tu plataforma y busca tu institución. Si no aparece, puedes introducir su dirección. ¿Probamos con Moodle?');
   step(`.tile[data-open="${service}"]`,'curieux',title,text,
    state.accounts.length?'':say('Explore Moodle','Voir Moodle','Ver Moodle'),()=>visitFromHome('service'));
   step('.link-card','reflechi',t('Your public link'),
@@ -1451,8 +1513,13 @@ function tutoTips(context){
     'Cuando el acceso web esté listo, aparecerá Copiar. Mantén el enlace en privado y pégalo solo en los ajustes del conector.'));
   break;
  case 'login':
+  step('#browser-connect-form .find','curieux',t('Pick your school'),
+   say('Check the school name or type at least two letters to search. If your school isn’t listed, choose the last option to enter its address.',
+    'Vérifie le nom ou tape au moins deux lettres pour chercher ton établissement. S’il manque, choisis la dernière option pour saisir son adresse.',
+    'Comprueba el nombre o escribe al menos dos letras para buscar tu institución. Si no aparece, elige la última opción para introducir su dirección.'),
+   t('Search your school'),use('#school-find'));
   address();
-  step('#browser-connect-form [type="submit"]','sourire',t('Connect with browser'),
+  step('#browser-connect-form [type="submit"]','sourire',t('Sign in'),
    say('This opens a private window. Sign in on your school’s site, then come back here to check the account.',
     'Ce bouton ouvre une fenêtre privée. Connecte-toi sur le site de ton école, puis reviens ici pour vérifier ton compte.',
     'Este botón abre una ventana privada. Inicia sesión en el sitio de tu institución y vuelve aquí para comprobar tu cuenta.'),
@@ -1536,14 +1603,14 @@ function tutoTips(context){
     'La descripción explica qué hace la herramienta. No necesitas memorizar su nombre ni escribirlo en el chat.'));
   break;
  case 'wait':
-  step('.form-screen [role="status"]','reflechi',t('Connect with browser'),
+  step('.form-screen [role="status"]','reflechi',t('Sign in'),
    say('Finish signing in in the other window. I’ll update this page automatically when your account is connected.',
     'Termine la connexion dans l’autre fenêtre. Cette page se mettra à jour dès que ton compte sera connecté.',
     'Termina de iniciar sesión en la otra ventana. Esta página se actualizará cuando se conecte tu cuenta.'));
   step('[data-action="cancel"]','sourire',t('Cancel'),
-   say('Wrong school? Cancel here, correct the address and try again.',
-    'Ce n’est pas la bonne école ? Annule ici, corrige l’adresse et réessaie.',
-    '¿No es tu institución? Cancela aquí, corrige la dirección y vuelve a intentarlo.'));
+   say('Wrong school? Cancel here and choose another school.',
+    'Ce n’est pas la bonne école ? Annule ici et choisis un autre établissement.',
+    '¿No es tu institución? Cancela aquí y elige otra.'));
   break;
  case 'verify':
   step('#f-code','reflechi',t('Security code'),
@@ -1816,12 +1883,12 @@ async function checkSelected(){
  }
 }
 function openService(service,accountId){
+ state.schoolIndex=-1;
  state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;
  state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};
  state.notice=null;state.health=null;
  const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));
  state.accountId=a?.id||'';
- state.otherSchool=service==='moodle'&&!!a&&a.url!=='https://moodle.polymtl.ca';
  if(a&&state.browserLogin?.state!=='waiting')checkSelected();
  render();
 }
@@ -1901,7 +1968,8 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-assistant-cancel]')&&!state.assistantBusy){const id=localAssistants.selected;state.assistantConfirm=false;state.assistantRemoveConfirm=false;render();document.querySelector(`[data-local-assistant="${id}"]`)?.focus({preventScroll:true});return}
  if(e.target.closest('[data-tools]')){state.screen='tools';render();loadTools(state.service);return}
  if(e.target.closest('[data-tools-retry]')){loadTools(state.service);return}
- const schoolRow=e.target.closest('[data-school]');if(schoolRow){selectSchool(schools[+schoolRow.dataset.school]);return}
+ const schoolRow=e.target.closest('[data-school]');
+ if(schoolRow){selectSchool(schoolRow.dataset.school==='custom'?null:schools[+schoolRow.dataset.school]);return}
  const copy=e.target.closest('[data-copy]');
  if(copy){
   e.stopPropagation();const local=copy.dataset.copy==='local',url=local?state.localLink:state.link;
@@ -1927,13 +1995,14 @@ document.addEventListener('click',async e=>{
   if(guided)openTuto($('settings-button'));
   return;
  }
-  const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';checkSelected();render();return}
+  const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;checkSelected();render();return}
  const adding=e.target.closest('[data-add]');
  if(adding||e.target.closest('[data-action="edit"]')){
-  if(adding){state.accountId='';state.health=null;state.otherSchool=false}
+  if(adding){state.accountId='';state.health=null}
   state.confirmDisconnect=false;state.notice=null;
-  state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={};state.visible={};state.help={};
-  render();$('f-url')?.focus();return;
+   state.editing=true;state.renaming=false;state.manualLogin=false;state.draft={url:selected()?.url||''};state.visible={};state.help={};
+   state.schoolIndex=-1;
+   render();($('school-find')||$('f-url'))?.focus();return;
  }
  const eye=e.target.closest('[data-eye]');
   if(eye){const name=eye.dataset.eye;state.visible[name]=!state.visible[name];const field=$('f-'+name);field.type=state.visible[name]?'text':'password';eye.querySelector('.eye-slash').toggleAttribute('hidden',state.visible[name]);eye.setAttribute('aria-label',t((state.visible[name]?'Hide ':'Show ')+field.labels[0].textContent));return}
@@ -1941,7 +2010,12 @@ document.addEventListener('click',async e=>{
  if(help){const name=help.dataset.help;state.help[name]=!state.help[name];render();return}
  const action=e.target.closest('[data-action]')?.dataset.action;
  if(action&&action!=='disconnect')state.confirmDisconnect=false;
- if(action==='manual-login'){state.manualLogin=true;render();$('f-url')?.focus()}
+ if(action==='manual-login'||action==='browser-login'||action==='school-search'){
+  state.manualLogin=action==='manual-login';
+  state.draft={url:action==='school-search'?'':state.draft.url||''};
+  state.schoolIndex=-1;state.notice=null;state.visible={};
+  render();($('school-find')||$('f-url'))?.focus();
+ }
  else if(action==='cancel-disconnect'){state.confirmDisconnect=false;render();document.querySelector('[data-action="disconnect"]')?.focus()}
   else if(action==='cancel-rename'){state.renaming=false;delete state.draft.profile_name;state.notice=null;render();document.querySelector('[data-action="rename"]')?.focus()}
  else if(action==='disconnect'){const a=selected();if(!a)return;if(!state.confirmDisconnect){state.confirmDisconnect=true;render();$('live').textContent=t('Click again to disconnect this account.');clearTimeout(confirmTimer);confirmTimer=setTimeout(()=>{state.confirmDisconnect=false;if(state.screen==='service'&&!state.editing)render()},4000);return}clearTimeout(confirmTimer);state.confirmDisconnect=false;send({action,service:state.service,id:a.id})}
@@ -1949,7 +2023,6 @@ document.addEventListener('click',async e=>{
  else if(action==='apply-links'){const local=document.querySelector('[name=local]').checked,publicOn=document.querySelector('[name=public]').checked;send({action:'links',local:local||publicOn,public:publicOn})}
  else if(action==='stop')send({action:'stop'});
 });
-function connectReady(form){const v=Object.fromEntries(new FormData(form)),a=selected();if(state.service==='moodle')return !!v.username&&!!v.password;if(state.service==='omnivox')return !!(v.url||a?.url)&&!!v.username&&!!v.password;if(state.service==='brightspace')return brightspaceReady(v,a);return !!(v.url||a?.url)&&(!!v.token||!!v.username&&!!v.password)}
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='profile-name-form')return;
  e.preventDefault();
@@ -1985,15 +2058,51 @@ document.addEventListener('change',async e=>{
  }
 });
 document.addEventListener('change',e=>{if(e.target.name==='local'||e.target.name==='public'){const local=e.target.name==='local'?e.target.checked:state.local,publicOn=e.target.name==='public'?e.target.checked:state.public,version=++linksVersion;state.local=local;state.public=publicOn;if(e.target.name==='public')state.tunnel=publicOn?'Starting':'Stopped';linksPending++;render();linksQueue=linksQueue.catch(()=>{}).then(()=>api('/action',{action:'links',local,public:publicOn})).then(async()=>{if(version===linksVersion){linksPending=0;await refresh()}},async err=>{if(version===linksVersion){linksPending=0;state.notice={text:err.message,error:true};await refresh();render()}})}else if(e.target.name==='autostart'){state.autostart=e.target.checked;send({action:'autostart',enabled:state.autostart})}});
-document.addEventListener('input',e=>{if(e.target.name)state.draft[e.target.name]=e.target.value;if(e.target.name==='school'){state.schoolIndex=-1;renderFindList();return}if(e.target.form?.id==='connect-form')e.target.form.querySelector('button[type="submit"],button:not([type])').disabled=!connectReady(e.target.form)});
+document.addEventListener('input',e=>{
+ const {name,value,form}=e.target;
+ if(name)state.draft[name]=value;
+ if(e.target.id==='school-find'){
+  // Editing a selected name must invalidate its address before Enter or submit.
+  if(form)state.draft.url='';
+  state.schoolIndex=-1;renderFindList();
+ }
+ if(form?.id==='browser-connect-form'){
+  if(name==='url')state.draft.customSite=true;
+  form.querySelector('[type="submit"]').disabled=state.busy||!state.draft.url?.trim();
+ }
+ if(form?.id==='connect-form')form.querySelector('[type="submit"]').disabled=state.busy||!manualReady(Object.fromEntries(new FormData(form)));
+});
+document.addEventListener('mousedown',e=>{if(e.target.closest('.find-row'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
- const input=e.target.closest&&e.target.closest('#school-find');if(!input)return;
- const matches=schoolMatches(input.value);
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!matches.length)return;e.preventDefault();state.schoolIndex=(state.schoolIndex+(e.key==='ArrowDown'?1:matches.length-1))%matches.length;renderFindList();return}
- if(e.key==='Enter'){e.preventDefault();const school=matches[state.schoolIndex]||matches[0];if(school)selectSchool(school);return}
- if(e.key==='Escape'&&state.draft.school){e.preventDefault();state.draft.school='';state.schoolIndex=-1;input.value='';renderFindList()}
+ const input=e.target.closest&&e.target.closest('#school-find');if(!input||e.isComposing)return;
+ const options=$('find-list').querySelectorAll('[role="option"]');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  if(!options.length)return;
+  e.preventDefault();
+  const start=state.schoolIndex<0&&e.key==='ArrowUp'?0:state.schoolIndex;
+  state.schoolIndex=(start+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;
+  renderFindList();return;
+ }
+ if(e.key==='Enter'&&options.length){e.preventDefault();(options[state.schoolIndex]||options[0]).click();return}
+ if(e.key==='Escape'&&input.value){e.preventDefault();input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))}
  else if(e.key==='Escape'&&tour.searching){e.preventDefault();endGuidedSearch()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='account-picker'){state.accountId=e.target.value==='__new__'?'':e.target.value;state.editing=e.target.value==='__new__';state.draft={};state.visible={};state.help={};state.health=null;state.verification=null;state.otherSchool=state.service==='moodle'&&!!selected()&&selected().url!=='https://moodle.polymtl.ca';if(selected())checkSelected();render()}if(e.target.name==='other_school'){state.otherSchool=e.target.checked;render()}});
- document.addEventListener('submit',e=>{if(e.target.id==='browser-connect-form'){e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send({action:'browser_connect',service:state.service,id:state.accountId||'',url:normalizeUrl(d.url||selected()?.url||'',state.service)})}else if(e.target.id==='connect-form'){e.preventDefault();const form=e.target,d=Object.fromEntries(new FormData(form)),a=selected();if(!connectReady(form))return;d.service=state.service;d.action='connect';d.id=state.accountId||'';d.url=normalizeUrl(d.url||a?.url||'',state.service)||(state.service==='moodle'?'https://moodle.polymtl.ca':'');for(const name of ['password','token'])state.draft[name]='';send(d)}else if(e.target.id==='verify-form'){e.preventDefault();const code=e.target.elements.code.value;state.draft.code='';send({action:'verify',code})}});
+document.addEventListener('submit',e=>{
+ const form=e.target;
+ if(form.id==='browser-connect-form'){
+  e.preventDefault();
+  const school=loginSchool();
+  const address=form.elements.url?.value??(school&&form.elements.loginQuery.value===school.n?school.u:'');
+  const url=normalizeUrl(address,state.service);
+  if(url)send({action:'browser_connect',service:state.service,id:state.accountId||'',url});
+ }else if(form.id==='connect-form'){
+  e.preventDefault();
+  const d=Object.fromEntries(new FormData(form));
+  if(!manualReady(d))return;
+  for(const name of ['password','token'])state.draft[name]='';
+  send({...d,service:state.service,action:'connect',id:state.accountId||'',url:normalizeUrl(d.url,state.service)});
+ }else if(form.id==='verify-form'){
+  e.preventDefault();const code=form.elements.code.value;state.draft.code='';send({action:'verify',code});
+ }
+});
 refresh();const timer=setInterval(()=>{if(!document.hidden&&!state.busy)refresh(true)},1500);

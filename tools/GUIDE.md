@@ -78,13 +78,13 @@ the startup entry.
 
 ## 2. Connecting a service
 
-Type your school in the search field: the matching service opens
-with its address already filled in. The four tiles stay available when you
-already know which platform your school uses.
+Type at least two letters and choose your school. Searching from home opens
+the matching platform with the school selected. Searching from a platform
+shows only its schools. If yours is missing, choose **My school isn’t listed**
+at the end of the platform results and enter the site address.
 
-**Canvas.** Same browser sign-in as Brightspace. Enter the school Canvas
-address (ZoneCours HEC: `https://zonecours2.hec.ca`) and **Connect with
-browser**. student-mcp stores a private browser profile, not a personal
+**Canvas.** Choose your school and select **Sign in**. Canvas only supports
+browser sign-in. student-mcp stores a private browser profile, not a personal
 access token (student tokens expire and are against Instructure policy).
 The 24 read-only tools cover courses and syllabus, modules and module items,
 pages, full announcements and assignment instructions, rubrics, own submissions
@@ -104,21 +104,21 @@ visible submission results. Permissions and locked content remain enforced by
 the school. These tools have local HTTP/MCP and browser-bridge fixture coverage;
 institution-specific behavior still needs validation with a connected account.
 
-**Brightspace / Omnivox: browser sign-in.** Enter your school's
-address and choose **Connect with browser**. student-mcp uses a browser already
+**Brightspace / Omnivox: browser sign-in.** Choose your school
+and select **Sign in**. student-mcp uses a browser already
 installed on the computer: a supported default browser (Chrome, Chromium, Edge,
 Brave, Helium, Vivaldi, Opera, Firefox, LibreWolf, Waterfox, or Safari on macOS)
 or another installed one. Nothing is downloaded or installed. Complete login and
 MFA in the separate sign-in window. A dedicated per-account profile retains the
 session across restarts. If interaction is needed later, choose **Edit sign-in →
-Connect with browser**. The account is saved only after course access is verified.
+Sign in**. The account is saved only after course access is verified.
 Safari on macOS requires **Develop → Allow Remote Automation**, has no headless
 mode, and is limited to Brightspace/Canvas; Moodle browser sign-in and Omnivox
 need Chrome, Chromium or another Chromium-based browser, or Firefox. **Manual
 sign-in** opens the manual methods described below. See
 [browser setup, persistence and test status](BROWSER-AUTH.md).
 
-**Moodle.** Connect with browser for SSO, MFA and course screenshots. This
+**Moodle.** Choose **Sign in** for SSO, MFA and course screenshots. This
 keeps a private browser session alongside the mobile token. Manual sign-in
 uses `/login/token.php` with `moodle_mobile_app` and saves only the token;
 schools requiring SSO may refuse it. Neither method saves your password. If
@@ -126,7 +126,7 @@ the school disables the Moodle mobile service (`launch.php` answers 404 or
 410), browser sign-in switches directly to the manual form with the school
 address filled in instead of opening a browser window.
 
-**Omnivox (Léa / Mio).** Enter the Omnivox address
+**Omnivox (Léa / Mio): manual sign-in.** Enter the Omnivox address
 (`https://cegepxxx.omnivox.ca`), your student number and password. The app
 signs in through the **mobile** Omnivox page (the one the official app uses),
 keeps only the session cookies, and reads courses, documents, assignments,
@@ -155,7 +155,7 @@ parameter. **Assignment upload/removal is not implemented yet**: the observed
 official hand-in flow opens a separate CVIR web page, not a documented mobile
 upload endpoint. Do not confuse recording consultation with handing in work.
 
-**Brightspace / myCourses.** Enter your institution's Brightspace site address
+**Brightspace / myCourses: manual sign-in.** Enter your institution's Brightspace site address
 and either an OAuth access token or a session cookie header copied after SSO
 (`d2lSessionVal=…; d2lSecureSessionVal=…`). The app verifies your profile and
 course enrollments. Read tools cover courses, content, grades, assignments (dropbox +
@@ -446,7 +446,7 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
   clients that cache `tools/list` to refresh their catalogue.
 - `student_screenshot` captures the authenticated interface as an image for
   visual proof. It verifies the requested page and crops the main content or
-  the selected element. Reconnect Moodle with **Connect with browser** for
+  the selected element. Reconnect Moodle with **Sign in** for
   dashboard, course and section captures. Manual tokens still support PDF images.
 - `student_map`, `student_knowledge` and `student_learn` let an assistant find
   content across studied PDFs and reuse course-specific teaching methods with

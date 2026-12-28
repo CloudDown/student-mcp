@@ -1,6 +1,5 @@
 """Student README contract: benefit, steps, captures, no social links."""
 import pathlib
-import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -20,7 +19,7 @@ class ReadmeTests(unittest.TestCase):
             self.assertTrue(path.is_file(), image)
             self.assertGreater(path.stat().st_size, 1000)
             self.assertIn(f"tools/screens/{image}", README)
-        self.assertTrue(re.search(r"Connect with browser", README))
+        self.assertIn("**Sign in**", README)
 
     def test_readme_stays_minimal(self):
         # The landing page is a short visual walkthrough; details belong in

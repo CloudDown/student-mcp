@@ -55,9 +55,9 @@ pub(super) fn student_screenshot(settings: &Settings, args: &Value) -> Value {
     };
     if !crate::browser::is_profile(token) {
         return tool_error(if service == Service::Moodle {
-            "A saved browser session is required for screenshots. Reconnect Moodle with Connect with browser; manual API tokens still support PDF images."
+            "A saved browser session is required for screenshots. Reconnect Moodle with Edit sign-in → Sign in; manual API tokens still support PDF images."
         } else {
-            "Screenshot needs Connect with browser for this account; an API token or cookie session cannot render the web interface."
+            "Screenshots require browser sign-in. Choose Edit sign-in → Sign in for this account; an API token or cookie session cannot render the web interface."
         });
     }
     let connection = crate::browser::Connection::new(service, origin, token);

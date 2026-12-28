@@ -5,6 +5,10 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **Sign in by school name.** Search within a platform or keep the school
+  selected on the home screen. Unlisted schools can still use a site address.
+  Manual sign-in is a text link below the main button where supported.
+
 - **Cleaner settings URL output.** Starting the local interface prints only its
   setup URL; browser diagnostics stay out of the terminal, and the installer
   reports the same copy-ready link.

@@ -20,15 +20,15 @@ A local page opens. Closing the tab leaves a tray icon.
 
 ## 2. Connect your school
 
-Pick a platform or search your school, then **Connect with browser** and sign in, MFA included. Only a token or a private browser profile is saved — never your password.
+Choose your school by name, then select **Sign in**. Complete sign-in and MFA in your browser. Only a token or a private browser profile is saved — never your password.
 
-<p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle connection page with school address and Connect with browser" /></p>
+<p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle with Université de Montréal selected and the Sign in button" /></p>
 
 Name each account and switch on the ones your assistant may use. Several accounts per platform are fine; one link serves them all.
 
 <p align="center"><img src="tools/screens/profile.png" width="100%" alt="Moodle account named Léa, with assistant access switch and account controls" /></p>
 
-<p align="center"><img src="tools/screens/omnivox.png" width="100%" alt="Omnivox sign-in with Connect with browser" /></p>
+<p align="center"><img src="tools/screens/omnivox.png" width="100%" alt="School search on the Omnivox sign-in page" /></p>
 
 ## 3. Copy your link
 

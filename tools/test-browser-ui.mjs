@@ -14,8 +14,9 @@ try {
   const state={accounts:[],browser_login:null,verification:null,tunnel:'Idle',local:true,public:false,autostart:false,link:'',local_link:'',personal_instructions:''};
   const actions=[];
   // A click can resolve before the mocked /action request reaches the route.
-  async function startSignIn(label='Connect with browser'){
-    await page.getByRole('button',{name:label,exact:true}).click();
+  const signIn=page.getByRole('button',{name:'Sign in',exact:true});
+  async function startSignIn(){
+    await signIn.click();
     await page.getByText('Preparing the sign-in browser…',{exact:true}).waitFor();
   }
   async function refreshNow(background=false){
@@ -264,7 +265,7 @@ try {
   await page.locator('.coach-tour').click();
   await next.click();
   await tryIt.click();
-  await spotlight('#f-url');
+  await spotlight('#browser-connect-form .find');
   await page.keyboard.press('ArrowLeft');
   await spotlight('[data-open="moodle"]');
   await next.click();
@@ -298,11 +299,11 @@ try {
   assert.match(await page.locator('#practice-text').innerText(),/shorter name/);
   await search.fill('hec');
   await search.press('Enter');
-  await spotlight('#f-url');
+  await spotlight('#browser-connect-form .find');
   assert.equal(await page.locator('#tuto-count').innerText(),'1 / 2','Canvas never suggests unsupported manual sign-in');
-  assert.equal(await page.locator('#f-url').inputValue(),'https://hecmontreal.instructure.com');
+  assert.equal(await search.inputValue(),'HEC Montréal');
   await tryIt.click();
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'school-find');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   // Version sits bottom-right; appearance and language live inside settings.
   const geometry=await page.locator('#update-label').boundingBox();
@@ -362,37 +363,68 @@ try {
   await page.getByRole('combobox').fill('poly');
   assert.match(await page.getByRole('option').first().innerText(),/Polytechnique Montréal/);
   await page.getByRole('option').first().click();
-  await page.getByLabel('Site address',{exact:true}).waitFor();
+  await page.getByRole('combobox',{name:'School',exact:true}).waitFor();
   const serviceFace=page.locator('.service-banner .lead-face');
   assert.match(await serviceFace.getAttribute('src'),/milo-curieux/);
   assert.equal(await page.locator('.service-identity h1').innerText(),'Moodle');
   assert.equal(await page.locator('.form-screen .hint').count(),0,'The sign-in form has no informational warning');
-  assert.equal(await page.locator('.other-method-label').innerText(),'Other method','Manual sign-in stays grouped apart from the main browser path');
-  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.polymtl.ca');
+  const manual=page.getByRole('button',{name:'Manual sign-in',exact:true});
+  assert.equal(await page.locator('#f-url,.other-method-label').count(),0);
+  assert.ok(await manual.evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'&&el.offsetHeight>=44),'Manual sign-in is a text action with a touch target');
+  assert.equal(await search.inputValue(),'Polytechnique Montréal');
+  assert.equal(await signIn.isEnabled(),true);
+  await search.fill('garneau');
+  assert.equal(await signIn.isDisabled(),true,'Changing a school clears the previous destination');
+  assert.equal(await page.getByRole('option',{name:/Cégep Garneau/}).count(),0,'Moodle excludes Omnivox schools');
+  await page.locator('#browser-connect-form').evaluate(form=>form.requestSubmit());
+  assert.equal(actions.some(a=>a.action==='browser_connect'),false);
+  await search.press('Escape');
+  await manual.click();
+  assert.equal(await page.locator('#f-url').inputValue(),'');
+  await page.locator('#f-username').fill('fixture');
+  await page.locator('#f-password').fill('fixture');
+  assert.equal(await page.locator('#connect-form .primary').isDisabled(),true,'No default school when the address is empty');
+  await page.getByRole('button',{name:'Back to browser sign-in'}).click();
+  assert.equal(await page.evaluate(()=>state.draft.password),undefined);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('concordia');
   await page.getByRole('option',{name:/Concordia.*Moodle/}).click();
-  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://moodle.concordia.ca/moodle');
+  assert.equal(await search.inputValue(),'Université Concordia');
+  await manual.click();
+  assert.equal(await page.locator('#f-url').inputValue(),'https://moodle.concordia.ca/moodle');
+  await page.getByRole('button',{name:'Back to browser sign-in'}).click();
+  assert.equal(await search.inputValue(),'Université Concordia');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('hec');
   await page.getByRole('option',{name:/HEC Montréal/}).click();
-  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://hecmontreal.instructure.com');
+  assert.equal(await search.inputValue(),'HEC Montréal');
+  assert.equal(await page.evaluate(()=>state.draft.url),'https://hecmontreal.instructure.com');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('boise');
   await page.getByRole('option',{name:/Boise State/}).click();
-  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://boisestatecanvas.instructure.com');
+  assert.equal(await search.inputValue(),'Boise State University');
+  assert.equal(await page.evaluate(()=>state.draft.url),'https://boisestatecanvas.instructure.com');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('trent');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
   await page.getByRole('combobox').fill('garneau');
   await page.getByRole('option',{name:/Garneau/}).click();
-  await page.getByLabel('Omnivox address',{exact:true}).waitFor();
+  assert.equal(await search.inputValue(),'Cégep Garneau');
+  await manual.click();
   assert.equal(await page.getByLabel('Omnivox address',{exact:true}).inputValue(),'https://cegepgarneau.omnivox.ca');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('combobox').fill('zzz');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),1);
   await page.getByRole('combobox').fill('');
   await page.getByRole('button',{name:'Brightspace connect',exact:true}).click();
+  assert.equal(await signIn.isDisabled(),true);
+  await search.fill('mcgill');
+  await page.getByRole('option',{name:'McGill University'}).click();
+  assert.equal(await page.evaluate(()=>state.draft.url),'https://mycourses2.mcgill.ca');
+  await search.fill('no-such-school');
+  await page.getByRole('option',{name:'My school isn’t listed'}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
+  assert.equal(await signIn.isDisabled(),true);
   await page.getByLabel('Site address',{exact:true}).fill('school.brightspace.com');
   await startSignIn();
   assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
@@ -581,19 +613,33 @@ try {
   await page.evaluate(async()=>{state.accountId='fixture';await refresh()});
   await page.getByRole('button',{name:'Edit sign-in',exact:true}).click();
   assert.equal(await page.locator('.service-lead.is-edit bdi').textContent(),'Campus <test>');
+  assert.equal(await page.locator('#f-url').inputValue(),'https://school.brightspace.com','An unlisted saved address stays editable');
   await page.getByRole('button',{name:'Manual sign-in',exact:true}).click();
   await page.getByLabel('Session cookie or access token',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Omnivox connect',exact:true}).click();
+  await search.fill('garneau');
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  assert.equal(await search.inputValue(),'Cégep Garneau');
+  await search.fill('missing');
+  await search.press('Enter');
   await page.getByLabel('Omnivox address',{exact:true}).fill('college.omnivox.ca');
   await startSignIn();
   assert.equal(actions.at(-1).url,'https://college.omnivox.ca');
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
-  await page.getByRole('button',{name:'Connect with browser',exact:true}).waitFor();
+  await signIn.waitFor();
   assert.equal(actions.at(-1).action,'cancel');
   assert.equal(state.accounts.length,1);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Canvas connect',exact:true}).click();
+  await search.fill('hec');
+  await search.press('ArrowUp');
+  await search.press('Enter');
+  await page.getByRole('button',{name:'Search by name'}).click();
+  assert.equal(await search.inputValue(),'');
+  await search.fill('missing');
+  await page.getByRole('option',{name:'My school isn’t listed'}).click();
   await page.getByLabel('Site address',{exact:true}).fill('https://zonecours2.hec.ca');
   assert.equal(await page.getByRole('button',{name:'Manual sign-in'}).count(),0);
   await startSignIn();
@@ -602,7 +648,13 @@ try {
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
-  await page.getByLabel('Site address',{exact:true}).fill('https://studium.umontreal.ca');
+  await search.fill('studium');
+  await search.press('ArrowDown');
+  assert.equal(await search.getAttribute('aria-activedescendant'),'find-opt-0');
+  await search.press('Enter');
+  assert.equal(await search.inputValue(),'Université de Montréal');
+  assert.equal(await search.getAttribute('aria-expanded'),'false');
+  assert.ok(await signIn.evaluate(el=>document.activeElement===el),'Choosing a school hands focus to Sign in');
   assert.equal(await page.getByLabel('Password',{exact:true}).count(),0);
   await startSignIn();
   assert.equal(actions.at(-1).service,'moodle');
@@ -613,7 +665,8 @@ try {
   assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
-  await page.getByLabel('Site address',{exact:true}).fill('https://moodle.univ-lille.fr');
+  await search.fill('lille');
+  await page.getByRole('option',{name:'Université de Lille'}).click();
   await startSignIn();
   state.browser_login={service:'moodle',id:'',state:'manual',error:'This Moodle does not offer browser sign-in. Sign in with your username and password instead.',origin:'https://moodle.univ-lille.fr',progress:{phase:'signin'}};
   await refreshNow();
@@ -622,7 +675,8 @@ try {
   await page.getByText('This Moodle does not offer browser sign-in. Sign in with your username and password instead.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   await page.getByRole('button',{name:'Moodle connect',exact:true}).click();
-  await page.getByLabel('Site address',{exact:true}).fill('https://moodle.polymtl.ca');
+  await search.fill('polytechnique');
+  await page.getByRole('option',{name:'Polytechnique Montréal'}).click();
   await startSignIn();
   assert.equal(actions.at(-1).action,'browser_connect');
   assert.equal(actions.at(-1).allow_browser_download,undefined);
@@ -661,10 +715,10 @@ try {
   await page.getByRole('combobox',{name:'Search your school'}).fill('studium');
   await page.locator('[data-school]').first().click();
   await page.locator('#browser-connect-form').waitFor({timeout:3000});
-  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
+  assert.equal(await search.inputValue(),'Université de Montréal');
   assert.equal(await page.evaluate(()=>state.accountId),'');
   await refreshNow();
-  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://studium.umontreal.ca');
+  assert.equal(await search.inputValue(),'Université de Montréal');
   await startSignIn();
   assert.equal(actions.at(-1).url,'https://studium.umontreal.ca');
   assert.ok(!actions.at(-1).id);
@@ -824,6 +878,23 @@ try {
   assert.equal(await page.locator('.home-coach').count(),0,'Legacy stage-2 dismissal also hides stage 3');
   await page.evaluate(()=>{localStorage.removeItem('student-mcp.coach-hidden');render()});
   assert.equal(await page.locator('.home-coach').count(),1);
+  for(const [lang,mode,label,button,missing] of [
+    ['fr','light','Établissement','Se connecter','Mon établissement n’est pas dans la liste'],
+    ['es','dark','Institución','Iniciar sesión','Mi institución no aparece en la lista'],
+  ]){
+    await page.setViewportSize({width:320,height:568});
+    await page.evaluate(([lang,mode])=>{
+      language=lang;theme=mode;applyTheme();updateLanguageControl();openService('moodle','');
+    },[lang,mode]);
+    const picker=page.getByRole('combobox',{name:label,exact:true});
+    await picker.fill('universite');
+    assert.ok(await page.getByRole('option',{name:missing}).count());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await picker.fill('concordia');
+    await picker.press('Enter');
+    assert.ok(await page.getByRole('button',{name:button,exact:true}).isEnabled());
+    assert.equal(await page.evaluate(()=>state.draft.url),'https://moodle.concordia.ca/moodle');
+  }
   assert.deepEqual(errors,[]);
   console.log('Browser UI passed: sign-in, account selection and access, connection checks, keyboard, tour and assistant setup.');
 } finally {await browser.close()}

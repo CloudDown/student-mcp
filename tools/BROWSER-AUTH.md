@@ -1,7 +1,8 @@
 # Persistent browser sign-in
 
-Brightspace, Omnivox and Canvas offer **Connect with browser**
-on the local configuration page. Enter the HTTPS address, finish the normal
+Choose your school on the local configuration page and select **Sign in**.
+If the school is missing, search within its platform and choose **My school
+isn’t listed** to enter the HTTPS address. Finish the normal
 sign-in/MFA in the browser window, and wait for the app to confirm access.
 No password or MFA code is passed through the MCP tools.
 
@@ -19,7 +20,7 @@ No password or MFA code is passed through the MCP tools.
 - Override discovery with `STUDENT_MCP_BROWSER` set to an absolute path to a
   supported browser executable. An invalid explicit override is reported;
   student-mcp never falls back to downloading a browser.
-- `Connect with browser` opens the installed browser with a private profile.
+- **Sign in** opens the installed browser with a private profile.
   **Cancel** stops waiting for sign-in without replacing the saved account. The
   sign-in times out after five minutes.
 - Each account has a dedicated profile, separate from ordinary browsing.
@@ -44,7 +45,7 @@ No password or MFA code is passed through the MCP tools.
   localStorage entries are saved in the private profile and restored before use.
 - The browser can follow ordinary SSO navigation when resuming the profile. If
   interaction is required, MCP returns a reconnect message; **Edit sign-in →
-  Connect with browser** reopens the saved profile. No login window is opened by
+  Sign in** reopens the saved profile. No login window is opened by
   a remote MCP request for Chromium/Firefox. No password/MFA fields are
   automatically filled.
 - **Disconnect** removes that account's browser data (finish/cancel a running
@@ -140,8 +141,8 @@ The mobile bridge is a small independent implementation of the observed protocol
 no upstream app bundle or third-party service is downloaded at runtime.
 # Moodle mobile SSO
 
-All services now start with **Connect with browser**. For Moodle, enter the
-school URL (including the installation path, if any), then complete the school's
+For Moodle, choose the school or enter its address if unlisted (including
+the installation path, if any). Select **Sign in** and complete the school's
 SSO/MFA. The connector opens `admin/tool/mobile/launch.php` with
 `service=moodle_mobile_app` and a fresh random passport. It intercepts the
 `moodlemobile://token=…` response locally, checks Moodle's MD5 site/passport

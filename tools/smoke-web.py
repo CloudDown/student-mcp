@@ -336,7 +336,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert "allow_write" not in json.loads(request("/state")[1])["accounts"][0]
         assert request("/action", {"action": "verify", "code": "123456"})[0] == 400
         assert b'id="browser-connect-form"' in js
-        assert b'Connect with browser' in js
+        assert b"loginQuery" in js and b"'Sign in'" in js and b"school-search" in js
         assert b'Manual sign-in' in js
         assert b'Advanced options' not in js
         assert b'function advancedFields' not in js

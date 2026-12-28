@@ -35,7 +35,8 @@ pub(crate) use profile::{is_profile, remove};
 pub(crate) use request::Reply;
 pub(crate) use screenshot::Screenshot;
 
-const RECONNECT: &str = "Browser session needs attention. Open student-mcp and choose Edit sign-in → Connect with browser.";
+const RECONNECT: &str =
+    "Browser session needs attention. Open student-mcp and choose Edit sign-in → Sign in.";
 const ACCOUNT_CHANGED: &str = "The browser is signed into a different account. Add it as a new account, or disconnect this one before reconnecting.";
 
 enum DriverState {

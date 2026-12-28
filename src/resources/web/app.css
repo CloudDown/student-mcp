@@ -755,15 +755,20 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .signin-help{margin:.5rem 0 0;font-size:.875rem;line-height:1.45;color:var(--subtle);text-wrap:pretty}
 #browser-connect-form .field{margin:0}
 #browser-connect-form>.full-button.primary{margin-top:1rem}
-.other-method{display:grid;margin-top:1rem}
-.other-method-label{display:flex;align-items:center;gap:.875rem;font-size:.8125rem;font-weight:600;color:var(--subtle)}
-.other-method-label::before,.other-method-label::after{content:"";flex:1;height:1px;background:var(--border)}
-.form-screen .other-method .full-button.secondary{background:var(--fill);border-color:transparent}
-.other-method .signin-help{text-align:center}
+.form-screen .find{margin:0;box-shadow:none;background:var(--sidebar);height:3.125rem;padding-inline:1rem}
+.form-screen .find:focus-within{background:var(--surface)}
+.form-screen .find input{text-overflow:ellipsis}
+.form-screen .find-list{max-height:min(17rem,40svh)}
+.form-screen .find-row{min-height:var(--button-height)}
+.form-screen .find-row span{white-space:normal;overflow-wrap:anywhere}
+.form-screen .find-row[data-school="custom"]{color:var(--blue)}
+.signin-link{display:block;min-height:var(--button-height);margin:.5rem auto 0;padding:.5rem .75rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--subtle);font-size:.875rem;font-weight:500}
+.signin-link:hover,.signin-link:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.field+.signin-link{margin:0 0 0 auto;padding-inline:.25rem}
 @media(hover:hover) and (pointer:fine){
  .account-row-select:hover .account-row-title{text-decoration:underline;text-underline-offset:.2em}
  .add-account:hover{background:var(--blue-strong);color:var(--on-accent)}
- .manage-actions .secondary:hover,.form-screen .other-method .full-button.secondary:hover{background:var(--pressed)}
+ .manage-actions .secondary:hover{background:var(--pressed)}
  .manage-actions button.danger:hover{background:var(--red-strong);color:var(--on-accent)}
  .manage-actions button.is-confirming:hover{background:var(--red-hover)}
 }
@@ -820,7 +825,7 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
  .form-screen .field-head{min-height:1.25rem;margin-bottom:.25rem}
  .form-screen .field{margin-bottom:.5rem}
  .form-screen .input{height:2.75rem}
- .form-screen .full-button,#browser-connect-form>.full-button.primary,.other-method{margin-top:.5rem}
+ .form-screen .full-button,#browser-connect-form>.full-button.primary{margin-top:.5rem}
  .form-screen .subtitle{margin-bottom:.75rem}
  .signin-help{margin-top:.375rem;line-height:1.35}
 }
