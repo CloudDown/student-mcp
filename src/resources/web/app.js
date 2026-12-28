@@ -79,7 +79,7 @@ const translations={
  'Security code':['Code de sécurité','Código de seguridad'],
  'Still not received?':['Toujours pas reçu ?','¿Aún no lo has recibido?'],
  'Launch at startup':['Lancer au démarrage','Iniciar al arrancar'],
- 'Search your school':['Recherche ton établissement','Busca tu institución'], 'No school found':['Aucun établissement trouvé','No se encontró la institución'],
+ 'Search your school':['Recherche ton établissement','Busca tu institución'],
  'Copy':['Copier','Copiar'],
  'Your assistant':['Ton assistant','Tu asistente'],
  'Set up Claude':['Configurer Claude','Configurar Claude'], 'Set up ChatGPT':['Configurer ChatGPT','Configurar ChatGPT'], 'Set up Gemini':['Configurer Gemini','Configurar Gemini'],
@@ -282,7 +282,7 @@ Object.assign(translations,{
  'Connected! Your assistant can use this account.':['C’est branché ! Ton assistant a accès à ce compte.','¡Conectado! Tu asistente puede usar esta cuenta.'],
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'School':['Établissement','Institución'],
- 'My school isn’t listed':['Mon établissement n’est pas dans la liste','Mi institución no aparece en la lista'],
+ 'Custom school':['École personnalisée','Institución personalizada'],
  'Choose the platform for your school.':['Choisis la plateforme de ton établissement.','Elige la plataforma de tu institución.'],
  'Search by name':['Rechercher par nom','Buscar por nombre'],
  'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
@@ -1120,11 +1120,10 @@ function icon(name){
 function normalizeUrl(value,service){const raw=(value||'').trim().replace(/\s+/g,'');if(!raw)return raw;const host=raw.replace(/^https?:\/\//i,'').split('/')[0];if(service==='omnivox')return 'https://'+(/omnivox\.ca$/i.test(host)?host:host.includes('.')?host:host+'.omnivox.ca');return 'https://'+raw.replace(/^https?:\/\//i,'').replace(/\/+$/,'')}
 function findRows(matches){
  const service=state.screen==='service';
- const row=(index,id,content)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
+ const row=(index,id,content,extra='')=>`<button type="button" class="find-row${extra}" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
  const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
  if(matches.length)return rows;
- const custom=row(0,'custom',t('My school isn’t listed'));
- return service?custom:`<p class="find-empty">${t('No school found')}</p>${custom}`;
+ return row(0,'custom',`<span class="find-custom-plus" aria-hidden="true">${icon('plus')}</span><span class="find-custom-label">${t('Custom school')}</span>`,' find-row--custom');
 }
 function findField(school){
  const service=state.screen==='service';

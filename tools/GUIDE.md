@@ -81,7 +81,7 @@ the startup entry.
 On first launch the home page shows only the school search. Type at least two
 letters and choose your school. Searching from home opens the matching platform
 with the school selected; searching from a platform shows only its schools. If a
-search returns no school, choose **My school isn’t listed** in the results:
+search returns no school, choose **Custom school** in the results:
 pick its platform, then enter its site address directly. Once an account is
 connected, the home page keeps the platform tiles, link settings and assistant
 setup visible.

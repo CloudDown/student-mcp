@@ -22,10 +22,10 @@ A local page opens. Closing the tab leaves a tray icon.
 
 On first launch, search your school by name and choose it from the results. The
 platform tiles and setup controls appear after your first account is connected.
-If your school is not listed, choose **My school isn’t listed** in the empty
-search results, pick its platform, then enter its site address. Select
-**Sign in** and complete sign-in and MFA in your browser. Only a token or a
-private browser profile is saved — never your password.
+If your school is not listed, choose **Custom school** in the empty search
+results, pick its platform, then enter its site address. Select **Sign in** and
+complete sign-in and MFA in your browser. Only a token or a private browser
+profile is saved — never your password.
 
 <p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle with Université de Montréal selected and the Sign in button" /></p>
 

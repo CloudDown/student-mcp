@@ -174,12 +174,16 @@ button{transition:background 140ms ease-out,transform 140ms ease-out}button:acti
 .find-list{position:absolute;left:0;right:0;top:calc(100% + .5rem);padding:.375rem;background:var(--surface);border:1px solid var(--border);border-radius:1rem;box-shadow:0 14px 36px #2020341f;max-height:17rem;overflow:auto}
 .find-row{display:flex;align-items:center;gap:.75rem;width:100%;min-height:2.75rem;padding:.5rem .75rem;border:0;border-radius:.75rem;background:transparent;text-align:left;font-size:.875rem}
 .find-row img{width:1.375rem;height:1.375rem;object-fit:contain;flex:none}
-.find-row span:first-of-type{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-row:not(.find-row--custom) span:first-of-type{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .find-service{flex:none;font-size:.75rem;color:var(--muted)}
 .find-row[aria-selected="true"],.find-row:focus-visible{background:var(--hover)}
+.find-row--custom{min-height:3rem;margin-top:.25rem;padding:.5rem .625rem;gap:.625rem;border:1px solid var(--border);border-radius:.75rem;background:var(--fill);color:var(--blue);font-weight:600}
+.find-row--custom .find-custom-plus{display:grid;place-items:center;flex:none;width:1.75rem;height:1.75rem;border-radius:.5625rem;background:var(--pastel-sky);color:var(--blue)}
+.find-custom-plus svg{width:.9375rem;height:.9375rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.find-row--custom .find-custom-label{flex:1;min-width:0;text-align:left;white-space:normal}
+.find-row.find-row--custom[aria-selected="true"],.find-row.find-row--custom:focus-visible{background:var(--fill);border-color:var(--blue)}
 .find:not(:focus-within) .find-list{display:none}
-.find-empty{margin:0;padding:.75rem;font-size:.8125rem;color:var(--subtle)}
-@media(hover:hover) and (pointer:fine){.find-row:hover{background:var(--hover)}}
+@media(hover:hover) and (pointer:fine){.find-row:not(.find-row--custom):hover{background:var(--hover)}.find-row--custom:hover{border-color:var(--blue)}}
 .copy-pill{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:var(--button-height);padding:0 .75rem;flex:none}
 .copy-pill svg{display:block;width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
 .copy-pill[data-copy]{display:inline-grid}
@@ -766,8 +770,8 @@ body:has(.tuto-dialog[open]) .update-control{visibility:hidden}
 .form-screen .find input{text-overflow:ellipsis}
 .form-screen .find-list{max-height:min(17rem,40svh)}
 .form-screen .find-row{min-height:var(--button-height)}
+.form-screen .find-row.find-row--custom{min-height:3rem}
 .form-screen .find-row span{white-space:normal;overflow-wrap:anywhere}
-.form-screen .find-row[data-school="custom"]{color:var(--blue)}
 .signin-link{display:block;min-height:var(--button-height);margin:.5rem auto 0;padding:.5rem .75rem;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--subtle);font-size:.875rem;font-weight:500}
 .signin-link:hover,.signin-link:focus-visible{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
 .field+.signin-link{margin:0 0 0 auto;padding-inline:.25rem}
