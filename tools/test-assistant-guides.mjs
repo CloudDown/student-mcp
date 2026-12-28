@@ -73,12 +73,9 @@ try{
  assert.equal(await page.locator('#personal-label').innerText(),'Consignes personnelles');
  assert.equal(await page.locator('#personal-summary').innerText(),'Pour tes assistants');
  assert.equal(await page.locator('#personal-hint').count(),0);
- assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2','A link alone does not configure an assistant');
- assert.match(await page.locator('.home-coach').innerText(),/Étape 2 sur 3/);
- assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-curieux/);
- assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Actif','En pause']);
- assert.ok(!(await page.locator('.home').innerText()).includes(fixture.link));
- await page.locator('[data-toggle-platforms]').click();
+ assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'3','A ready account and link end the guided path');
+ assert.match(await page.locator('.home-coach').innerText(),/Étape 3 sur 3/);
+ assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-clin-doeil/);
  assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Actif','En pause','Connecter','Connecter']);
  assert.equal(await page.locator('.tile .dot,.tile .status-dot').count(),0);
  for(const theme of ['light','dark']){
@@ -127,13 +124,7 @@ try{
  }
  await home();
  await openGeneral();
-  await page.locator('.assistant-choice [data-local-assistant="opencode"]').waitFor();
-  assert.equal(await page.locator('#screen .assistant-modes,#screen video').count(),0,'Show apps alongside web assistants before choosing');
-  await snapshot('choose');
-  await page.locator('[data-assistant="chatgpt"]').click();
-  await page.locator('[data-copy="assistant"]').click();
-  assert.equal(await page.evaluate(()=>window.fixtureCopied),fixture.link);
-  assert.ok(!(await page.locator('#screen').innerText()).includes(fixture.link));
+  assert.equal(await page.locator('.assistant-picker,.assistant-choice-map').count(),0,'There must be no intermediate choice page');
   assert.equal(await page.locator('.assistant-switcher button').count(),4);
    assert.equal(await page.locator('.assistant-switcher [aria-pressed="true"]').getAttribute('data-assistant'),'chatgpt');
    assert.equal(await page.locator('[data-assistant="others"]').count(),0,'The general MCP guide must be removed');

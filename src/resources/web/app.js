@@ -282,35 +282,6 @@ Object.assign(translations,{
  'Connected! Your assistant can use this account.':['C’est branché ! Ton assistant a accès à ce compte.','¡Conectado! Tu asistente puede usar esta cuenta.'],
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'School':['Établissement','Institución'],
- 'Where do you study?':['Où étudies-tu ?','¿Dónde estudias?'],
- 'Type two letters and choose your school.':['Tape deux lettres et choisis ton établissement.','Escribe dos letras y elige tu institución.'],
- 'Add a school':['Ajouter un établissement','Añadir una institución'],
- 'Hide other platforms':['Masquer les autres plateformes','Ocultar otras plataformas'],
- 'Choose a platform':['Choisis une plateforme','Elige una plataforma'],
- 'Choose an assistant':['Choisir un assistant','Elegir un asistente'],
- 'Choose a website or an installed app.':['Choisis un site ou une application installée.','Elige un sitio web o una aplicación instalada.'],
- 'Continue setup':['Reprendre la configuration','Continuar la configuración'],
- 'Try a question':['Essayer une question','Probar una pregunta'],
- 'Copy question':['Copier la question','Copiar pregunta'],
- 'What assignments are due this week?':['Quelles sont mes prochaines remises cette semaine ?','¿Qué tareas debo entregar esta semana?'],
- 'Select and copy the question above.':['Sélectionne et copie la question ci-dessus.','Selecciona y copia la pregunta de arriba.'],
- 'Waiting for a successful tool call…':['En attente d’une requête réussie…','Esperando una solicitud correcta…'],
- 'Student MCP received a successful tool call.':['Student MCP a répondu à une requête avec succès.','Student MCP respondió a una solicitud correctamente.'],
- 'Any connected assistant can trigger this check.':['Tout assistant connecté peut déclencher cette vérification.','Cualquier asistente conectado puede activar esta verificación.'],
- 'Open assistant':['Ouvrir l’assistant','Abrir el asistente'],
- 'Enable web access':['Activer l’accès web','Activar acceso web'],
- 'Keep your link secret. It grants access to active accounts. The srv.us relay can read traffic.':['Garde ton lien secret. Il donne accès aux comptes actifs. Le relais srv.us peut lire les échanges.','Guarda tu enlace en secreto. Da acceso a las cuentas activas. El servidor srv.us puede leer el tráfico.'],
- 'Paste only in connector settings.':['Colle le lien uniquement dans les réglages du connecteur.','Pega el enlace solo en los ajustes del conector.'],
- 'Web access is ready':['Accès web prêt','Acceso web listo'],
- 'Reconnect':['Se reconnecter','Volver a conectar'],
- 'Technical details':['Détails techniques','Detalles técnicos'],
- 'Check your connection or sign in again.':['Vérifie ta connexion ou reconnecte-toi.','Comprueba tu conexión o vuelve a iniciar sesión.'],
- 'Your school is connected.':['Ton établissement est connecté.','Tu institución está conectada.'],
- 'Open the paused account':['Voir le compte en pause','Ver la cuenta en pausa'],
- 'Check the link in your assistant settings.':['Vérifie le lien dans les réglages de ton assistant.','Comprueba el enlace en los ajustes de tu asistente.'],
- 'Use a sample question to check the connection.':['Teste la connexion avec une question sur tes remises.','Comprueba la conexión con una pregunta de ejemplo.'],
- 'Check your assistant setup':['Vérifie la configuration de ton assistant','Comprueba la configuración de tu asistente'],
- 'Paste this question into a new conversation.':['Colle cette question dans une nouvelle conversation.','Pega esta pregunta en una conversación nueva.'],
  'My school isn’t listed':['Mon établissement n’est pas dans la liste','Mi institución no aparece en la lista'],
  'Search by name':['Rechercher par nom','Buscar por nombre'],
  'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
@@ -651,70 +622,6 @@ const assistantInfo={
 };
 const assistantJourney={step:0};
 const localAssistants={mode:'web',items:null,scanning:false,error:null,selected:null};
-// Only remember navigation, never credentials, school data or a connector link.
-const onboarding={expanded:false,first:false,baseline:null,resume:null,completed:false};
-try{
- const saved=JSON.parse(storage.get('student-mcp.setup'));
- if(saved&&typeof saved.id==='string'&&[0,1,2].includes(saved.step)
-    &&(saved.mode==='local'||saved.mode==='web'&&Object.hasOwn(assistantInfo,saved.id))){
-  onboarding.resume=saved;onboarding.completed=saved.completed===true;
- }
-}catch{}
-function rememberSetup(mode,id,practice=false){
- onboarding.resume=id?{mode,id,step:mode==='web'?assistantJourney.step:0,practice}:null;
- onboarding.completed=false;
- storage.set('student-mcp.setup',JSON.stringify(onboarding.resume));
-}
-function configuredApps(){return (localAssistants.items||[]).filter(app=>app.detected&&app.configured)}
-function chooseAssistant(){
- if(state.assistantBusy)return;
- state.screen='assistant';state.assistant='';state.notice=null;
- localAssistants.mode='choose';localAssistants.selected=null;
- render();
- if(!localAssistants.items)scanAssistants(true);
-}
-function resumeSetup(){
- const saved=onboarding.resume;
- if(saved?.mode==='web'&&Object.hasOwn(assistantInfo,saved.id)){
-  openAssistant(saved.id,saved.step);
-  if(saved.practice&&publicLinkReady())startPractice();
- }else{
-  const app=saved?configuredApps().find(a=>a.assistant===saved.id):configuredApps()[0];
-  if(!app)return chooseAssistant();
-  localAssistants.mode='local';localAssistants.selected=app.assistant;
-  startPractice();
- }
-}
-async function startPractice(){
- const local=localAssistants.mode!=='web';
- const id=local?localAssistants.selected:state.assistant;
- if(local&&!configuredApps().some(app=>app.assistant===id))return;
- if(!local&&!publicLinkReady())return;
- // A call from before the student opened the test may still be awaiting the next poll.
- const screen=state.screen,mode=localAssistants.mode;
- const current=await api('/state').catch(()=>null);
- if(screen!==state.screen||mode!==localAssistants.mode||id!==(local?localAssistants.selected:state.assistant))return;
- rememberSetup(local?'local':'web',id,true);
- onboarding.baseline=current?.tool_success??null;
- state.screen='practice';state.notice=null;render();
-}
-function practiceScreen(){
- const app=configuredApps().find(a=>a.assistant===localAssistants.selected);
- const web=localAssistants.mode==='web',info=web?assistantInfo[state.assistant]:app;
- const done=onboarding.completed;
- const hint=!web&&app?.reload==='restart'?'Restart the assistant to finish setup.':!web&&app?.reload==='mcp'?'Reload MCP in the app to use the saved settings.':'Paste this question into a new conversation.';
- const chat={chatgpt:'https://chatgpt.com/',grok:'https://grok.com/',claude:'https://claude.ai/new',gemini:'https://gemini.google.com/app'};
- return `<section class="practice">
-  <header class="assistant-heading">${pageNav('home','Back to services')}<h1>${esc(info?.name||t('Your assistant'))}</h1></header>
-  <div class="practice-intro"><img src="${tutoFaces[done?'clin-doeil':'sourire']}" alt=""><div>${setupProgress(3)}<h2>${t('Ask your first question')}</h2><p>${t(hint)}</p></div></div>
-  <div class="form-screen"><p class="sample-question">${t('What assignments are due this week?')}</p>
-   <div class="practice-actions">${copyLinkButton('question',{label:'Copy question'})}
-   ${web?`<a class="full-button primary" href="${chat[state.assistant]}" target="_blank" rel="noopener noreferrer">${t('Open assistant')} ↗</a>`:''}</div>
-   <p role="status" class="practice-status ${done?'is-done':''}">${t(done?'Student MCP received a successful tool call.':'Waiting for a successful tool call…')}</p>
-   <p class="signin-help">${t('Any connected assistant can trigger this check.')}</p>
-   ${done?`<button class="full-button primary" data-screen="home">${t('Done')}</button>`:`<button class="signin-link" data-review-setup>${t('Check your assistant setup')}</button>`}
-  </div>${notice()}</section>`;
-}
 function assistantModes(){return `<nav class="assistant-modes" aria-label="${t('Choose a local app or the web.')}">${['web','local'].map(mode=>`<button data-assistant-mode="${mode}" aria-pressed="${localAssistants.mode===mode}" ${state.assistantBusy?'disabled':''}>${t(mode==='web'?'Web':'On this computer')}</button>`).join('')}</nav>`}
 function assistantSwitcher(){return `<nav class="assistant-switcher" aria-label="${t('Your assistant')}">${Object.entries(assistantInfo).map(([id,info])=>`<button data-assistant="${id}" aria-pressed="${state.assistant===id}" aria-label="${t('Set up '+info.name)}"><img src="/assets/${id}.png" alt=""><span>${info.name}</span></button>`).join('')}</nav>`}
 function copyLinkButton(target,{label='Copy',disabled=false}={}){
@@ -725,15 +632,7 @@ function copyLinkButton(target,{label='Copy',disabled=false}={}){
  </button>`;
 }
 const copyFeedbackTimers=new WeakMap();
-function publicGuideLink(){
- const ready=publicLinkReady();
- const control=ready?copyLinkButton('assistant',{label:'Copy link'}):!state.public
-  ?`<button class="copy-pill" data-enable-web ${state.busy||linksPending?'disabled':''}>${t('Enable web access')}</button>`
-  :publicMessage()==='Unavailable'?`<button class="copy-pill" data-enable-web ${state.busy?'disabled':''}>${t('Retry')}</button>`:`<span role="status">${t(publicMessage())}</span>`;
- const hint=ready?'Paste only in connector settings.':state.public?'Your public link':'Keep your link secret. It grants access to active accounts. The srv.us relay can read traffic.';
- return `<div class="guide-actions"><span>${t(hint)}${publicMessage()==='Unavailable'?' · '+t('Unavailable'):''}</span>
-  ${control}${ready?`<button class="copy-pill" data-practice>${t('Try a question')}</button>`:''}</div>`;
-}
+function publicGuideLink(label='Your public link'){const ready=publicLinkReady();return `<div class="setup-link"><div><span class="setup-link-label">${t(label)}</span>${ready?`<code>${esc(state.link)}</code>`:`<span>${t(publicMessage())}</span>`}</div>${ready?copyLinkButton('assistant',{label:'Copy link'}):`<button class="copy-pill" data-screen="links">${t('Open link settings')}</button>`}</div>${state.public?'':`<p class="setup-note">${t('Your public link is not ready. Open link settings and turn on From the web.')}</p>`}`}
 function guideMedia(media,caption){
  const label=esc(t(caption)),reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(media.video){
@@ -762,7 +661,6 @@ function localAppCard(app){
   <button class="local-app-card" data-local-assistant="${esc(app.assistant)}" aria-pressed="${selected}" ${!app.detected||state.assistantBusy||localAssistants.scanning?'disabled':''}>
    ${visual}<span class="local-app-name"${selected?' id="local-selected-name"':''}>${esc(app.name)}</span>${status}
   </button>
-  ${selected&&app.configured?`<button class="local-inline-action is-setup" data-practice ${state.assistantBusy?'disabled':''}>${t('Try a question')}</button>`:''}
   ${selected?`<button class="local-inline-action ${app.configured?'is-remove':'is-setup'}" data-assistant-${app.configured?'remove':'confirm'}="${esc(app.assistant)}" aria-describedby="local-selected-name" ${state.assistantBusy?'disabled':''}>${t(action)}</button>`:''}
  </li>`;
 }
@@ -783,19 +681,17 @@ function localAppsScreen(){
  </section>`;
 }
 
-async function scanAssistants(quiet=false){
+async function scanAssistants(){
  if(localAssistants.scanning||state.assistantBusy)return;
  // Local scans finish in milliseconds; keep one visible turn so feedback never flashes.
- const started=Date.now(),minimumScanMs=quiet?0:900;
- localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;
- if(!quiet)render();
+ const started=Date.now(),minimumScanMs=900;
+ localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;render();
  try{const result=await api('/assistants');localAssistants.items=result.assistants}catch(error){localAssistants.error=error.message}
  finally{
   const remaining=minimumScanMs-(Date.now()-started);
   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
   localAssistants.scanning=false;
-  if(state.screen==='assistant'&&localAssistants.mode!=='web')render();
-  else if(state.screen==='home'&&state.accounts.length&&document.activeElement?.id!=='school-find')render();
+  if(state.screen==='assistant')render();
  }
 }
 function assistantGuide(id){
@@ -808,10 +704,6 @@ function assistantHeader(local){
   <div class="assistant-toolbar">${assistantModes()}${local?'':assistantSwitcher()+guideOpen(state.assistant)}</div>`;
 }
 function assistantScreen(){
- if(localAssistants.mode==='choose')return `<section class="assistant-choice">
-  <header class="assistant-heading">${pageNav('home','Back to services')}<h1>${t('Choose your assistant')}</h1></header>
-  <div class="choice-intro"><img src="${tutoFaces.sourire}" alt=""><div>${setupProgress(2)}<p>${t('Your school is connected.')} ${t('Choose a website or an installed app.')}</p></div></div>
-  ${assistantSwitcher()}${localAppsScreen()}${notice()}</section>`;
  const id=state.assistant,step=assistantJourney.step,local=localAssistants.mode==='local',heading=assistantHeader(local);
  if(local)return `<section class="local-setup">${heading}${localAppsScreen()}${notice()}</section>`;
  const guide=assistantGuide(id);
@@ -819,7 +711,7 @@ function assistantScreen(){
    <button class="icon-button" type="button" data-guide-previous aria-label="${t('Previous')}" ${step===0?'disabled':''}>${icon('back')}</button>
    <span aria-live="polite">${step+1} / 3</span>
    <button class="icon-button" type="button" data-guide-next aria-label="${t('Continue')}" ${step===2?'disabled':''}>${icon('back')}</button>
-  </nav></article></div>${publicGuideLink()}${notice()}</section>`;
+  </nav></article></div>${notice()}</section>`;
 }
 // Use the centered web guide as the reference even when its toolbar wraps.
 // Measure only the header and the 16:9 frame, without loading a second video.
@@ -829,21 +721,14 @@ function alignLocalSetup(){
  const guide=document.createElement('section');
  guide.className='assistant-measure';
  guide.inert=true;
- guide.innerHTML=assistantHeader(false)+'<div class="assistant-journey"></div>'+publicGuideLink();
+ guide.innerHTML=assistantHeader(false)+'<div class="assistant-journey"></div>';
  local.before(guide);
  const offset=guide.getBoundingClientRect().top-local.parentElement.getBoundingClientRect().top;
  guide.remove();
  local.style.marginTop=`${offset}px`;
 }
 window.addEventListener('resize',alignLocalSetup);
-async function openAssistant(id,step=0){
- if(!Object.hasOwn(assistantInfo,id)||state.assistantBusy)return;
- localAssistants.mode='web';state.assistant=id;assistantJourney.step=step;
- state.assistantStatus=null;state.assistantConfirm=false;state.assistantRemoveConfirm=false;
- state.notice=null;state.screen='assistant';
- if(!tourDialog.open&&state.accounts.length)rememberSetup('web',id);
- render();
-}
+async function openAssistant(id){if(!assistantInfo[id]||state.assistantBusy)return;localAssistants.mode='web';state.assistant=id;assistantJourney.step=0;state.assistantStatus=null;state.assistantConfirm=false;state.assistantRemoveConfirm=false;state.notice=null;state.screen='assistant';render()}
 async function configureAssistant(id){
  if(state.assistantBusy||localAssistants.selected!==id||localAssistants.items.find(app=>app.assistant===id)?.configured)return;
  state.assistantBusy=true;state.notice=null;render();
@@ -851,10 +736,6 @@ async function configureAssistant(id){
   const status=await api('/action',{action:'assistant_setup',assistant:id});
   state.assistantStatus=status;state.assistantConfirm=false;
   localAssistants.items=localAssistants.items.map(app=>app.assistant===id?{...app,...status}:app);
-  if(state.screen==='assistant'&&status.configured){
-   rememberSetup('local',id);
-   if(localAssistants.mode==='choose')await startPractice();
-  }
  }catch(error){state.notice={text:error.message,error:true}}
  finally{
   state.assistantBusy=false;
@@ -872,7 +753,6 @@ async function removeAssistant(id){
   const status=await api('/action',{action:'assistant_remove',assistant:id});
   state.assistantStatus=status;
   localAssistants.items=(localAssistants.items||[]).map(app=>app.assistant===id?{...app,...status}:app);
-  if(onboarding.resume?.mode==='local'&&onboarding.resume.id===id)rememberSetup(null,null);
   state.assistantRemoveConfirm=false;
  }catch(error){state.notice={text:error.message,error:true}}
  finally{state.assistantBusy=false;if(state.screen==='assistant'){render();document.querySelector(`[data-local-assistant="${id}"]`)?.focus({preventScroll:true})}}
@@ -1200,10 +1080,6 @@ function selectSchool(school){
  const guided=tour.searching;
  openService(school.s,account?.id||'');
  if(!account){state.editing=true;state.draft.url=school.u}
- if(!guided&&!state.accounts.length){
-  send({action:'browser_connect',service:school.s,id:'',url:school.u});
-  return;
- }
  render();
  if(guided)openTuto($('settings-button'));
 }
@@ -1241,7 +1117,7 @@ function findRows(matches){
  const row=(index,id,content)=>`<button type="button" class="find-row" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
  const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
  if(service)return rows+row(matches.length,'custom',t('My school isn’t listed'));
- return rows||`<button type="button" class="find-row" role="option" id="find-opt-0" aria-selected="${state.schoolIndex===0}" data-platforms tabindex="-1">${t('My school isn’t listed')}</button>`;
+ return rows||`<p class="find-empty">${t('No school found')}</p>`;
 }
 function findField(school){
  const service=state.screen==='service';
@@ -1276,7 +1152,7 @@ function updateCoachFace(){
  const face=document.querySelector('.coach-face img');
  if(!face)return;
  const searching=document.activeElement===$('school-find');
- const missing=searching&&$('school-find').value.trim().length>=2&&!document.querySelector('.find-row[data-school]');
+ const missing=searching&&$('school-find').value.trim().length>=2&&!document.querySelector('.find-row');
  const expression=searching?(missing?'reflechi':'curieux'):face.dataset.rest;
  if(face.getAttribute('src')!==tutoFaces[expression])face.src=tutoFaces[expression];
 }
@@ -1287,13 +1163,7 @@ document.addEventListener('focusout',e=>{
  state.schoolIndex=-1;updateCoachFace();
 });
 function mapLines(){return `<svg class="map-lines" aria-hidden="true"><g class="map-paths"></g></svg>`}
-function coachHidden(stage){
- return stage>1&&(onboarding.completed||['1','2','3'].includes(storage.get('student-mcp.coach-hidden')));
-}
-function setupProgress(stage){
- return `<div class="coach-progress" data-step="${stage}">${t(`Step ${stage} of 3`)}<span aria-hidden="true"><i></i><i></i><i></i></span></div>`;
-}
-function homeCoach(stage,paused,resume){
+function homeCoach(stage,paused){
  if(tour.searching)return `<div class="home-coach is-practice">
   <span class="coach-face"><img src="${tutoFaces.curieux}" data-rest="curieux" alt="" width="112" height="112"></span>
   <div class="coach-copy">
@@ -1303,22 +1173,21 @@ function homeCoach(stage,paused,resume){
    <button class="icon-button coach-close" data-end-practice aria-label="${t('Close')}">×</button>
   </div>
  </div>`;
- if(coachHidden(stage))return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
+ const savedHidden=storage.get('student-mcp.coach-hidden'),hidden=savedHidden==='1'||savedHidden==='2'||savedHidden==='3';
+ if(stage>1&&hidden)return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
  const [face,title,text]=paused?['reflechi','Your services are paused','Open a service and turn on an account.']
-  :stage===1?['sourire','Where do you study?','Type two letters and choose your school.']
-  :stage===2?['curieux',resume?'Continue setup':'Choose your assistant',resume?'Check the link in your assistant settings.':'Choose a website or an installed app.']
-  :['clin-doeil','Ask your first question','Use a sample question to check the connection.'];
- const action=paused?'data-paused':resume?'data-resume':'data-choose';
+  :stage===1?['sourire','Find your school','Enter its name or choose a platform below.']
+  :stage===2?['curieux','Choose your assistant','Open the guide for the web or an app on this computer.']
+  :['clin-doeil','Your web link is ready','Copy it into the settings of a trusted assistant.'];
  const close=stage>1?`<button class="icon-button coach-close" type="button" data-coach-dismiss="${stage}" aria-label="${t('Hide guide')}" title="${t('Hide guide')}">×</button>`:'';
  return `<div class="home-coach" data-step="${stage}">
   <span class="coach-face"><img src="${tutoFaces[face]}" data-rest="${face}" alt="" width="112" height="112"></span>
   <div class="coach-copy">
-   <div class="coach-head">${setupProgress(stage)}
+   <div class="coach-progress">${t(`Step ${stage} of 3`)}<span aria-hidden="true"><i></i><i></i><i></i></span>
     <button class="coach-tour" data-tuto-open aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M6.5 5 11 8l-4.5 3Z"/></svg>${t('Guided tour')}</button>
    </div>
    <h1 class="coach-title">${t(title)}</h1>
    <p class="coach-text">${t(text)}</p>${close}
-   ${paused||stage>1?`<button class="coach-action" ${action}>${t(paused?'Open the paused account':stage===3?'Try a question':resume?'Continue setup':'Choose an assistant')} ›</button>`:''}
   </div>
  </div>`;
 }
@@ -1334,7 +1203,7 @@ function serviceTile(service){
 }
 function publicLinkReady(){return state.public&&state.tunnel.startsWith('Ready(')&&/^https:\/\//.test(state.link)}
 function homeLinkText(ready){
- if(ready)return t('Web access is ready');
+ if(ready)return state.link;
  if(!state.accounts.length)return t('Connect a service to create your link');
  const status=publicMessage();
  if(status==='Off')return t('Off · Only needed for web assistants');
@@ -1343,25 +1212,13 @@ function homeLinkText(ready){
  return t('Creating your public link…');
 }
 function home(){
- const all=['moodle','omnivox','brightspace','canvas'];
- const expanded=onboarding.expanded||tour.searching;
- const toggle=`<button class="signin-link platform-toggle" data-toggle-platforms aria-expanded="${expanded}">${t(expanded?'Hide other platforms':state.accounts.length?'Add a school':'My school isn’t listed')}</button>`;
- if(!state.accounts.length)return `<section class="home first-school">
-  ${homeCoach(1,false)}${findField()}${toggle}
-  ${expanded?`<div class="platform-picker" role="group" aria-label="${t('Choose a platform')}">${all.map(serviceTile).join('')}</div>`:''}${notice()}</section>`;
- const shown=all.filter(service=>expanded||state.accounts.some(a=>a.service===service));
- const tiles=shown.map(serviceTile).join('');
+ const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
  const ready=publicLinkReady(),active=state.accounts.some(a=>a.enabled!==false);
- const apps=configuredApps(),web=onboarding.resume?.mode==='web';
- const practice=web?ready&&onboarding.resume.practice:apps.length>0;
- const resume=active&&(web||practice);
- const stage=active?(practice?3:2):1;
- const coach=homeCoach(stage,!active,resume);
+ const stage=active?(ready?3:2):1;
  return `<section class="home">
-  ${coach}
+  ${homeCoach(stage,!active&&state.accounts.length>0)}
   ${findField()}
-  ${toggle}
-  <div class="mind-map" data-count="${shown.length}">${mapLines()}<div class="tiles">${tiles}</div>
+  <div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div>
    <div class="link-card">
     <button class="link-open" data-screen="links" aria-label="${t('Open link settings')}" aria-describedby="home-link-value">
      <span class="link-title">${t('Your public link')}</span>
@@ -1369,10 +1226,6 @@ function home(){
     </button>${copyLinkButton('home',{disabled:!ready})}
    </div>
    <div class="ais"><button class="assistant-entry" data-assistant-choose>${icon('robot')}<span>${t('Set up an assistant')}</span><span class="assistant-entry-arrow" aria-hidden="true">›</span></button></div>
-  </div>
-  <div class="configured-apps">
-   ${resume&&!onboarding.completed&&coachHidden(stage)?`<button class="signin-link" data-resume>${t('Continue setup')}</button>`:''}
-   ${apps.map(app=>`<button class="signin-link" data-configured="${esc(app.assistant)}">${localLogos[app.assistant]?`<img alt="" src="${localLogos[app.assistant]}">`:''}${esc(app.name)} · ${t('Configured')}</button>`).join('')}
   </div>${notice()}
  </section>`;
 }
@@ -1383,11 +1236,11 @@ function drawMindMap(){
  const box=root.getBoundingClientRect(),svg=root.querySelector('.map-lines');if(!box.width||!box.height)return;
  svg.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
  const point=(element,side)=>{const r=element.getBoundingClientRect();return {x:r.left-box.left+(side==='left'?0:side==='right'?r.width:r.width/2),y:r.top-box.top+(side==='top'?0:side==='bottom'?r.height:r.height/2)}};
- const link=root.querySelector('.link-card'),linkBox=link.getBoundingClientRect(),compact=matchMedia('(max-width:44rem)').matches||root.dataset.count<4;
+ const link=root.querySelector('.link-card'),linkBox=link.getBoundingClientRect(),compact=matchMedia('(max-width:44rem)').matches;
   const connections=[],tiles=[...root.querySelectorAll('.tile')],assistants=[...root.querySelectorAll('.assistant-entry')];
  tiles.forEach((tile,index)=>{
   const side=compact?'bottom':index<2?'right':'left',source=point(tile,side);
-  const target=compact?{x:linkBox.left-box.left+linkBox.width*(index+1)/(tiles.length+1),y:linkBox.top-box.top}:{x:linkBox.left-box.left+(index<2?0:linkBox.width),y:linkBox.top-box.top+linkBox.height/2+(index%2===0?-22:22)};
+  const target=compact?{x:linkBox.left-box.left+linkBox.width*(index+1)/5,y:linkBox.top-box.top}:{x:linkBox.left-box.left+(index<2?0:linkBox.width),y:linkBox.top-box.top+linkBox.height/2+(index%2===0?-22:22)};
    const branchStyle=tile.classList.contains('service-off')?'is-disabled':tile.classList.contains('connected')?'is-connected':'';
    connections.push({source,target,axis:compact?'y':'x',branchStyle});
  });
@@ -1405,7 +1258,7 @@ function pageNav(backScreen,backLabel,tools=false){return `<div class="page-nav"
 function header(service,status,account){
  const [face,symbol,message]={
   signin:['curieux',null,'Connect your {service} account so your assistant can find your courses.'],
-  edit:['curieux','key',account?.manual_login?'Edit sign-in':'Reconnect'],
+  edit:['curieux','key','Edit sign-in'],
   waiting:['reflechi'],verify:['curieux'],
   checking:['reflechi','refresh','Checking connection…'],
   unchecked:['reflechi','info','Connection not checked. Open the service again in a moment.'],
@@ -1499,14 +1352,11 @@ function loginScreenContent(){
 }
 function accountHint(){
  if(connectionStatus()!=='failed')return '';
- return `<div class="hint" role="alert">${t('Check your connection or sign in again.')}
-  <details><summary>${t('Technical details')}</summary><p lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p></details></div>`;
+ return `<p class="hint" role="alert" lang="${messageLang(state.health.text)}">${esc(t(state.health.text))}</p>`;
 }
 function accountActions(a){
  const confirm=state.confirmDisconnect;
- const edit=a.manual_login===true
-  ?`<button class="secondary" data-action="edit">${icon('key')}${t('Edit sign-in')}</button>`
-  :connectionStatus()==='failed'?`<button class="secondary" data-action="reconnect">${icon('refresh')}${t('Reconnect')}</button>`:'';
+ const edit=a.manual_login===true?`<button class="secondary" data-action="edit">${icon('key')}${t('Edit sign-in')}</button>`:'';
  return `<div class="manage-actions" role="group" aria-label="${t('Actions for')} ${esc(accountLabel(a))}">
   ${confirm?`<button class="secondary" data-action="cancel-disconnect">${t('Cancel')}</button>`:edit}
   <button class="danger${confirm?' is-confirming':''}" data-action="disconnect">${icon('logout')}${t(confirm?'Confirm disconnection':'Disconnect')}</button>
@@ -1516,7 +1366,7 @@ function manageScreenContent(){
  return `<div class="manage-card">
   ${accountChoices()}
   <button class="add-account" data-add>${icon('plus')}${t('Add account')}</button>
- </div>${selected()?.enabled!==false&&connectionStatus()==='connected'?`<button class="full-button primary" data-choose>${t('Choose an assistant')}</button>`:''}${notice()}`;
+ </div>${notice()}`;
 }
  function browserProgress(){const p=state.browserLogin?.progress;const labels={preparing:'Preparing the sign-in browser…',opening:'Opening the sign-in window…'};const text=t(labels[p?.phase]||'Finish signing in; this page will update automatically.');return esc(text)}
 function serviceScreen(){
@@ -1580,8 +1430,6 @@ function renderChangelog(markdown){
 }
 const tutoFaces={sourire:'/assets/tuto/milo-sourire.webp','clin-doeil':'/assets/tuto/milo-clin-doeil.webp',curieux:'/assets/tuto/milo-curieux.webp',reflechi:'/assets/tuto/milo-reflechi.webp'};
 function tutoContext(){
- if(state.screen==='practice')return 'practice';
- if(state.screen==='assistant'&&localAssistants.mode==='choose')return 'choose';
  if(state.screen==='links')return 'links';
  if(state.screen==='tools')return 'tools';
  if(state.screen==='assistant')return localAssistants.mode==='local'?'local':'assistant';
@@ -1631,7 +1479,7 @@ function tutoTips(context){
    :say('Choose your platform and search for your school. If it’s missing, you can enter its address. Try Moodle?',
     'Choisis ta plateforme et cherche ton école. Si elle manque, tu pourras saisir son adresse. On essaie avec Moodle ?',
     'Elige tu plataforma y busca tu institución. Si no aparece, puedes introducir su dirección. ¿Probamos con Moodle?');
-  step(state.accounts.length?`.tile[data-open="${service}"]`:'.platform-toggle','curieux',title,text,
+  step(`.tile[data-open="${service}"]`,'curieux',title,text,
    state.accounts.length?'':say('Explore Moodle','Voir Moodle','Ver Moodle'),()=>visitFromHome('service'));
   step('.link-card','reflechi',t('Your public link'),
    publicLinkReady()?say('Copy this link only into a trusted assistant’s settings. Anyone with the link could access your school data.',
@@ -1695,9 +1543,9 @@ function tutoTips(context){
   break;
  case 'manage':
   step('.account-row.active .account-row-select','sourire',t('Your account'),
-   say('Select an account to manage it. Select its name again to give it a nickname, like “Campus”.',
-    'Sélectionne un compte pour le gérer. Clique de nouveau sur son nom pour lui donner un surnom, par exemple « Campus ».',
-    'Selecciona una cuenta para gestionarla. Pulsa de nuevo su nombre para darle un apodo, como «Campus».'));
+   say('Select an account to manage it. Select its name again to give it a nickname, like “Campus”. Disconnect applies to the selected account; Edit sign-in appears only for manual sign-in.',
+    'Sélectionne un compte pour le gérer. Clique de nouveau sur son nom pour lui donner un surnom, par exemple « Campus ». Déconnecter s’applique au compte sélectionné ; Modifier les identifiants apparaît uniquement pour la connexion manuelle.',
+    'Selecciona una cuenta para gestionarla. Pulsa de nuevo su nombre para darle un apodo, como «Campus». Desconectar se aplica a la cuenta seleccionada; Cambiar credenciales aparece solo para el inicio de sesión manual.'));
   step('.account-row.active .switch','reflechi',t('Available to assistants'),
    selected()?.enabled===false?say('This account is paused. Turn this switch back on to let your assistant use it again.',
     'Ce compte est en pause. Réactive cet interrupteur pour que ton assistant puisse le consulter de nouveau.',
@@ -1709,10 +1557,6 @@ function tutoTips(context){
    say('Studying at two schools? Add a second account here. Your first one stays in the list.',
     'Tu étudies dans deux écoles ? Ajoute un deuxième compte ici. Le premier reste dans la liste.',
     '¿Estudias en dos centros? Añade otra cuenta aquí. La primera seguirá en la lista.'));
-  break;
- case 'practice':
-  step('.sample-question','sourire',t('Ask your first question'),t('Paste this question into a new conversation.'));
-  step('.practice-status','reflechi',t('Check your assistant setup'),t('Any connected assistant can trigger this check.'));
   break;
  case 'assistant':
   step('.assistant-modes','sourire',say('Web or app?','Web ou appli ?','¿Web o aplicación?'),
@@ -1727,17 +1571,15 @@ function tutoTips(context){
    publicLinkReady()?say('This opens the assistant in a new tab. Add student-mcp as a connector and paste your public link into its URL field.',
     'Ce bouton ouvre ton assistant dans un autre onglet. Ajoute le connecteur student-mcp et colle ton lien public dans le champ URL.',
     'Este botón abre tu asistente en otra pestaña. Añade el conector student-mcp y pega tu enlace público en el campo URL.')
-   :say('Enable web access below the video, then copy your link into the connector settings.',
-    'Active l’accès web sous la vidéo, puis copie ton lien dans les réglages du connecteur.',
-    'Activa el acceso web debajo del vídeo y copia el enlace en los ajustes del conector.'));
+   :say('First, enable web access from the link card on the home screen. Then come back here to open your assistant’s settings.',
+    'Active d’abord l’accès web dans la carte du lien sur l’accueil. Reviens ensuite ici pour ouvrir les réglages de ton assistant.',
+    'Primero activa el acceso web en la tarjeta del enlace de la pantalla inicial. Luego vuelve aquí para abrir los ajustes del asistente.'));
   step('.video-steps','clin-doeil',t('Ask your first question'),
    say('Use the arrows to replay a step. Once connected, try asking: “What assignments are due this week?”',
     'Utilise les flèches pour revoir une étape. Une fois la connexion faite, demande : « Quels devoirs dois-je rendre cette semaine ? »',
     'Usa las flechas para repetir un paso. Cuando te conectes, pregunta: «¿Qué tareas debo entregar esta semana?»'));
   break;
- case 'choose':
  case 'local':
-  step('.assistant-switcher','curieux',t('Choose your assistant'),t('Choose a website or an installed app.'));
   step('[data-assistant-scan]','sourire',t('Scan again'),
    say('Just installed an app? Scan again to refresh the list. Scanning does not change any settings.',
     'Tu viens d’installer une appli ? Relance la détection pour actualiser la liste. La recherche ne modifie aucun réglage.',
@@ -1978,10 +1820,10 @@ function render(){
  const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
  const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
-  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','data-assistant-choose','data-toggle-platforms','data-choose','data-resume','data-practice','data-enable-web','data-configured','name'].find(a=>active.hasAttribute(a)),value:null}:null;
+  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
  if(focus?.attr)focus.value=active.getAttribute(focus.attr);
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
-  screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():state.screen==='practice'?practiceScreen():serviceScreen();
+  screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
   localize(screen);
   if(state.screen==='assistant'&&localAssistants.mode==='local')alignLocalSetup();
  mindMapObserver?.disconnect();const mindMap=screen.querySelector('.mind-map');if(mindMap){mindMapObserver?.observe(mindMap);scheduleMindMap()}
@@ -1996,16 +1838,7 @@ function render(){
  if(tourDialog.open)renderTuto();
 }
 async function refresh(background=false){
- if(refreshing){
-  if(background)return;
-  await refreshing;
-  return refresh();
- }
- refreshing=refreshState(background);
- try{await refreshing}finally{refreshing=false}
-}
-async function refreshState(background){
- const linkRequestVersion=linksVersion;
+  if(refreshing)return;refreshing=true;const linkRequestVersion=linksVersion;
  try{
   const version=languageVersion,personalVersion=personalInstructions.version,d=await api('/state');
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
@@ -2013,29 +1846,11 @@ async function refreshState(background){
    updateState=await api('/update').catch(()=>updateState);renderUpdate();
   // Polling may update status, but must never replace an active form or pending settings.
   const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart,state.public,state.local])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart,d.public,d.local]);
-  if(!d.accounts.length&&state.accounts.length){rememberSetup(null,null);onboarding.expanded=false}
-  state.accounts=d.accounts;state.link=d.link;state.localLink=d.local_link;if(!linksPending&&linkRequestVersion===linksVersion)state.tunnel=d.tunnel;
-  if(state.screen==='practice'&&onboarding.baseline===null)onboarding.baseline=d.tool_success??null;
-  if(state.screen==='practice'&&!onboarding.completed&&onboarding.baseline!==null&&d.tool_success>onboarding.baseline){
-   onboarding.completed=true;
-   storage.set('student-mcp.setup',JSON.stringify({...onboarding.resume,completed:true}));
-   render();$('live').textContent=t('Student MCP received a successful tool call.');
-  }
-  if(state.accounts.length&&!localAssistants.items&&!localAssistants.error)scanAssistants(true);
+   state.accounts=d.accounts;state.link=d.link;state.localLink=d.local_link;if(!linksPending&&linkRequestVersion===linksVersion)state.tunnel=d.tunnel;
   const browserChanged=JSON.stringify(state.browserLogin)!==JSON.stringify(d.browser_login||null);
   state.browserLogin=d.browser_login||null;
-  if(!renderedScreen&&!state.accounts.length&&(state.browserLogin?.state==='waiting'||d.verification)){
-   onboarding.first=true;state.screen='service';
-   state.service=d.verification?'omnivox':state.browserLogin.service;
-   state.draft=d.verification?{}:{url:state.browserLogin.origin};
-   scanAssistants(true);
-  }
   if(browserChanged&&state.browserLogin?.service===state.service){
-    if(state.browserLogin.state==='connected'){
-     state.accountId=state.browserLogin.id;state.editing=false;state.draft={};state.notice=null;state.health={text:'Connected'};
-     if(state.screen==='service'&&onboarding.first&&selected()&&!tourDialog.open)chooseAssistant();
-     onboarding.first=false;onboarding.expanded=false;
-    }
+    if(state.browserLogin.state==='connected'){state.accountId=state.browserLogin.id;state.editing=false;state.draft={};state.notice=null;state.health={text:'Connected'}}
    if(state.browserLogin.state==='manual'){if(state.browserLogin.origin)state.draft.url=state.browserLogin.origin;state.manualLogin=true;state.editing=true;state.notice={text:state.browserLogin.error,error:true}}
    if(state.browserLogin.state==='failed'){if(state.browserLogin.origin)state.draft.url=state.browserLogin.origin;state.notice={text:state.browserLogin.error,error:true};state.editing=true}
    if(state.screen==='service')render();
@@ -2048,6 +1863,7 @@ async function refreshState(background){
     else render();
    }
    }catch(e){if(!background){state.notice={text:e.message,error:true};render()}}
+ finally{refreshing=false}
 }
 const checkingAccounts=new Set();
 async function checkSelected(){
@@ -2068,7 +1884,6 @@ async function checkSelected(){
  }
 }
 function openService(service,accountId){
- onboarding.first=!state.accounts.length;
  state.schoolIndex=-1;
  state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;
  state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};
@@ -2080,7 +1895,6 @@ function openService(service,accountId){
 }
 async function send(data){
  if(state.busy)return;
- if(['browser_connect','connect'].includes(data.action)&&!localAssistants.items)scanAssistants(true);
  state.busy=true;render();
  try{
   const r=await api('/action',data);
@@ -2105,9 +1919,6 @@ async function send(data){
   }
   if(r.stop)state.notice={text:'student-mcp stopped'};
   await refresh();
-  if(['connect','verify'].includes(data.action)&&!r.verification&&onboarding.first&&state.accounts.length){
-   onboarding.first=false;onboarding.expanded=false;state.draft={};chooseAssistant();
-  }
  }catch(e){
   if(data.action==='autostart')state.autostart=!data.enabled;
   state.notice={text:e.message,error:true};
@@ -2144,33 +1955,9 @@ document.addEventListener('click',async e=>{
    lightbox.showModal();$('lightbox').dataset.trigger=shot.dataset.lightbox;document.body.classList.add('lightbox-open');$('lightbox').querySelector('[data-lightbox-close]').focus();return
   }
   if(e.target.closest('[data-lightbox-close]')||e.target.id==='lightbox'){$('lightbox').close();return}
-  if(e.target.closest('[data-toggle-platforms],[data-platforms]')){
-   onboarding.expanded=!!e.target.closest('[data-platforms]')||!onboarding.expanded;
-   state.draft.school='';state.schoolIndex=-1;render();
-   document.querySelector(onboarding.expanded?'.tile:not(.connected),.tile:only-child':'.platform-toggle')?.focus();return;
-  }
-  if(e.target.closest('[data-paused]')){openService(state.accounts[0].service);return}
-  if(e.target.closest('[data-assistant-choose],[data-choose]')){chooseAssistant();return}
-  if(e.target.closest('[data-resume]')){resumeSetup();return}
-  if(e.target.closest('[data-practice]')){startPractice();return}
-  if(e.target.closest('[data-configured]')){
-   localAssistants.mode='local';localAssistants.selected=e.target.closest('[data-configured]').dataset.configured;
-   startPractice();return;
-  }
-  if(e.target.closest('[data-review-setup]')){
-   if(localAssistants.mode==='web')openAssistant(state.assistant,1);
-   else chooseAssistant();
-   return;
-  }
-  if(e.target.closest('[data-enable-web]')){
-   if(!linksPending&&(!state.public||publicMessage()==='Unavailable'))await send({action:'links',local:state.local,public:true});
-   return;
-  }
+  if(e.target.closest('[data-assistant-choose]')){openAssistant('chatgpt');return}
   const guideStep=e.target.closest('[data-guide-step]');if(guideStep&&!state.assistantBusy){assistantJourney.step=Number(guideStep.dataset.guideStep);state.assistantConfirm=false;render();return}
-  if(e.target.closest('[data-guide-next],[data-guide-previous]')&&!state.assistantBusy){
-   assistantJourney.step=Math.max(0,Math.min(2,assistantJourney.step+(e.target.closest('[data-guide-next]')?1:-1)));
-   rememberSetup('web',state.assistant);state.assistantConfirm=false;render();$('setup-title')?.focus({preventScroll:true});return;
-  }
+  if(e.target.closest('[data-guide-next],[data-guide-previous]')&&!state.assistantBusy){assistantJourney.step=Math.max(0,Math.min(2,assistantJourney.step+(e.target.closest('[data-guide-next]')?1:-1)));state.assistantConfirm=false;render();$('setup-title')?.focus({preventScroll:true});return}
  const assistant=e.target.closest('[data-assistant]');if(assistant){openAssistant(assistant.dataset.assistant);return}
   const assistantMode=e.target.closest('[data-assistant-mode]');if(assistantMode&&!state.assistantBusy){localAssistants.mode=assistantMode.dataset.assistantMode;state.assistantRemoveConfirm=false;state.notice=null;render();if(localAssistants.mode==='local'&&!localAssistants.items)await scanAssistants();return}
   if(e.target.closest('[data-assistant-scan]')){await scanAssistants();return}
@@ -2186,9 +1973,8 @@ document.addEventListener('click',async e=>{
  if(schoolRow){selectSchool(schoolRow.dataset.school==='custom'?null:schools[+schoolRow.dataset.school]);return}
  const copy=e.target.closest('[data-copy]');
  if(copy){
-  e.stopPropagation();const local=copy.dataset.copy==='local',question=copy.dataset.copy==='question';
-  const url=question?t('What assignments are due this week?'):local?state.localLink:state.link;
-  if(!url||!question&&(local?!state.local:!publicLinkReady()))return;
+  e.stopPropagation();const local=copy.dataset.copy==='local',url=local?state.localLink:state.link;
+  if(!url||(local?!state.local:!publicLinkReady()))return;
    try{
     await navigator.clipboard.writeText(url);$('live').textContent=t('Copied');
      clearTimeout(copyFeedbackTimers.get(copy));
@@ -2196,7 +1982,7 @@ document.addEventListener('click',async e=>{
      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)copy.querySelector('.copy-success svg').animate([{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'scale(1)'}],{duration:180,easing:'cubic-bezier(0.23, 1, 0.32, 1)'});
      copyFeedbackTimers.set(copy,setTimeout(()=>copy.classList.remove('copy-confirmed'),1300));
    }
-  catch{state.notice={text:question?'Select and copy the question above.':'Could not copy the link. Open link settings and select the link to copy it manually.',error:true}}
+  catch{state.notice={text:'Could not copy the link. Open link settings and select the link to copy it manually.',error:true}}
    if(state.notice?.error)render();return;
  }
  const coachClose=e.target.closest('[data-coach-dismiss]');
@@ -2212,13 +1998,10 @@ document.addEventListener('click',async e=>{
  }
   const account=e.target.closest('[data-account]');if(account){if(account.dataset.account===state.accountId&&!state.editing){if(!state.busy){state.renaming=true;state.draft.profile_name=selected()?.name||'';state.notice=null;render();$('f-profile_name')?.focus();$('f-profile_name')?.select()}return}state.accountId=account.dataset.account;state.confirmDisconnect=false;state.editing=false;state.renaming=false;state.draft={};state.visible={};state.help={};state.health=null;state.notice=null;checkSelected();render();return}
  const adding=e.target.closest('[data-add]');
- if(e.target.closest('[data-action="reconnect"]')){
-  const a=selected();if(a)send({action:'browser_connect',service:a.service,id:a.id,url:a.url});return;
- }
  if(adding||e.target.closest('[data-action="edit"]')){
   if(adding){state.accountId='';state.health=null}
   state.confirmDisconnect=false;state.notice=null;
-   state.editing=true;state.renaming=false;state.manualLogin=!!selected()?.manual_login;state.draft={url:selected()?.url||''};state.visible={};state.help={};
+   state.editing=true;state.renaming=false;state.manualLogin=!adding&&selected()?.manual_login===true;state.draft={url:selected()?.url||''};state.visible={};state.help={};
    state.schoolIndex=-1;
    render();($('school-find')||$('f-url'))?.focus();return;
  }

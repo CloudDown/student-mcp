@@ -109,59 +109,6 @@ pub(crate) fn activity(event: &str, fields: Value) {
     append(&activity_log_path(), &activity_line(event, fields));
 }
 
-/// Both stdio and HTTP already append tool results here. Only a sequence
-/// number reaches the settings page, never log lines or account identifiers.
-pub(crate) struct SetupActivity {
-    path: PathBuf,
-    offset: u64,
-    successes: u64,
-}
-
-impl SetupActivity {
-    pub(crate) fn start() -> Self {
-        let path = activity_log_path();
-        let offset = fs::metadata(&path).map_or(0, |m| m.len());
-        Self {
-            path,
-            offset,
-            successes: 0,
-        }
-    }
-
-    pub(crate) fn latest(&mut self) -> u64 {
-        let _ = self.update();
-        self.successes
-    }
-
-    fn update(&mut self) -> io::Result<()> {
-        use std::io::{Read, Seek, SeekFrom};
-        let meta = fs::symlink_metadata(&self.path)?;
-        if !meta.is_file() || meta.len() == self.offset {
-            return Ok(());
-        }
-        if meta.len() < self.offset {
-            self.offset = 0; // rotated
-        }
-        let mut file = fs::File::open(&self.path)?;
-        self.offset = self.offset.max(meta.len().saturating_sub(65536));
-        file.seek(SeekFrom::Start(self.offset))?;
-        let mut bytes = Vec::new();
-        file.take(65536).read_to_end(&mut bytes)?;
-        for line in bytes.split_inclusive(|b| *b == b'\n') {
-            if !line.ends_with(b"\n") {
-                break;
-            }
-            self.offset += line.len() as u64;
-            if let Ok(entry) = serde_json::from_slice::<Value>(line) {
-                if entry["event"] == "mcp.tool" && entry["fields"]["ok"] == true {
-                    self.successes += 1;
-                }
-            }
-        }
-        Ok(())
-    }
-}
-
 /// Best effort: logging must never fail or slow down an MCP request.
 pub(crate) fn record(method: &str, path: &str, status: u16, user_agent: Option<&str>) {
     let line = format!(
@@ -197,28 +144,6 @@ pub(crate) fn append(path: &Path, line: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn setup_counts_only_new_completed_successful_tool_calls() {
-        let path = std::env::temp_dir().join(crate::config::random_hex(16));
-        let success = activity_line("mcp.tool", json!({"ok":true}));
-        append(&path, &success);
-        let mut activity = SetupActivity {
-            path: path.clone(),
-            offset: success.len() as u64,
-            successes: 0,
-        };
-        append(&path, &activity_line("mcp.tool", json!({"ok":false})));
-        append(&path, &activity_line("moodle.request", json!({"ok":true})));
-        append(&path, success.trim_end());
-        assert_eq!(activity.latest(), 0);
-        append(&path, "\n");
-        assert_eq!(activity.latest(), 1);
-        assert_eq!(activity.latest(), 1);
-        fs::write(&path, success).unwrap();
-        assert_eq!(activity.latest(), 2);
-        fs::remove_file(path).unwrap();
-    }
 
     #[test]
     fn json_size_counts_utf8_and_escaped_bytes() {

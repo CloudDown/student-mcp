@@ -94,38 +94,11 @@ pub fn settings_url() -> Result<String, String> {
     Ok(format!("{origin}/#{key}"))
 }
 
-fn new_setup(settings: &Settings) -> bool {
-    settings.gateway.public_enabled.is_none()
-        && ["moodle", "omnivox", "brightspace", "canvas"]
-            .iter()
-            .all(|service| settings.account_list(service).is_empty())
-}
-
-fn manual_login(settings: &Settings, service: &str, id: &str) -> bool {
-    let account = settings.for_account(service, id);
-    match Service::from_id(service) {
-        Some(Service::Canvas) | None => false,
-        Some(Service::Moodle) => account.moodle().is_some() && account.moodle_profile().is_none(),
-        Some(kind) => kind
-            .connection(&account)
-            .is_some_and(|c| !crate::browser::is_profile(c.credentials().1)),
-    }
-}
-
 fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
-    let mut settings = Settings::load();
+    let settings = Settings::load();
     crate::share::set_ttl_seconds(settings.link_ttl_seconds());
     if let Some(error) = settings.config_error {
         return Err(error);
-    }
-    // Keep existing installations (including paused accounts) on their chosen relay.
-    if new_setup(&settings) {
-        settings = Settings::update(|current| {
-            if new_setup(current) {
-                current.gateway.public_enabled = Some(false);
-            }
-        })
-        .map_err(|e| e.to_string())?;
     }
     // Restore unexpired links so a restart does not invalidate them.
     crate::share::init_default();
@@ -215,6 +188,17 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
     })
 }
 
+fn manual_login(settings: &Settings, service: &str, id: &str) -> bool {
+    let account = settings.for_account(service, id);
+    match Service::from_id(service) {
+        Some(Service::Canvas) | None => false,
+        Some(Service::Moodle) => account.moodle().is_some() && account.moodle_profile().is_none(),
+        Some(kind) => kind
+            .connection(&account)
+            .is_some_and(|connection| !crate::browser::is_profile(connection.credentials().1)),
+    }
+}
+
 struct SettingsListener {
     server: Server,
     origin: String,
@@ -238,7 +222,6 @@ fn serve_requests(
         instance,
     } = ui;
     let mut tunnel = Tunnel::default();
-    let mut activity = crate::request_log::SetupActivity::start();
     let mut pending: Option<(Settings, Box<PendingLogin>)> = None;
     let mut browser_login: Option<crate::browser::Login> = None;
     let mut action_job: Option<(mpsc::Receiver<ActionReply>, bool)> = None;
@@ -635,7 +618,7 @@ fn serve_requests(
                     accounts.push(json!({"service":service,"id":id,"name":current.account_name(service, &id),"url":url,"enabled":current.account_enabled(service, &id),"manual_login":manual_login(&current,service,&id)}));
                 }
             }
-            (200, "application/json", json!({"accounts":accounts,"tool_success":activity.latest(),"language":current.language,"personal_instructions":current.personal_instructions().unwrap_or_default(),"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
+            (200, "application/json", json!({"accounts":accounts,"language":current.language,"personal_instructions":current.personal_instructions().unwrap_or_default(),"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
         } else if request.method() == &Method::Get && path == "/assistants" {
             match crate::assistants::scan() {
                 Ok(status) => (
@@ -868,9 +851,7 @@ fn action(
                 tunnel.state,
                 crate::tunnel::State::Idle | crate::tunnel::State::Stopped
             );
-            if public
-                && (!public_running || matches!(tunnel.state, crate::tunnel::State::Failed(_)))
-            {
+            if public && !public_running {
                 tunnel.start(port);
             } else if !public && public_running {
                 tunnel.stop();
@@ -1023,7 +1004,7 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
 
 #[cfg(test)]
 mod tests {
-    use super::{action, action_allowed_during_job, manual_login, new_setup};
+    use super::{action, action_allowed_during_job, manual_login};
     use crate::config::{
         config_path, tests::with_temp_config, Settings, MAX_PERSONAL_INSTRUCTIONS,
     };
@@ -1046,20 +1027,18 @@ mod tests {
     }
 
     #[test]
-    fn setup_respects_existing_accounts_and_explicit_relay_choices() {
-        let mut settings = Settings::default();
-        assert!(new_setup(&settings));
-        for enabled in [true, false] {
-            settings.gateway.public_enabled = Some(enabled);
-            assert!(!new_setup(&settings));
-        }
-        settings.gateway.public_enabled = None;
-        settings.moodle = Some(crate::config::MoodleSettings {
-            url: Some("https://school.example".into()),
-            token: Some("fixture".into()),
-        });
-        settings.disabled_services.push("moodle".into());
-        assert!(!new_setup(&settings));
+    fn service_can_be_toggled_during_any_job() {
+        assert!(action_allowed_during_job("service_enabled", true));
+        assert!(action_allowed_during_job("service_enabled", false));
+        assert!(action_allowed_during_job("personal_instructions", true));
+        assert!(action_allowed_during_job("personal_instructions", false));
+        assert!(action_allowed_during_job("rename_account", true));
+        assert!(!action_allowed_during_job("rename_account", false));
+        assert!(!action_allowed_during_job("disconnect", true));
+        assert!(!action_allowed_during_job("check", true));
+        assert!(!action_allowed_during_job("advanced_tools", false));
+        assert!(!action_allowed_during_job("allow_changes", true));
+        assert!(!action_allowed_during_job("allow_changes", false));
     }
 
     #[test]
@@ -1073,7 +1052,8 @@ mod tests {
                 {"service":"brightspace","id":"other","brightspace":{"url":"https://school.brightspace.com","token":profile}},
                 {"service":"omnivox","id":"college","omnivox":{"url":"https://college.omnivox.ca","token":"manual"}}
             ]
-        })).unwrap();
+        }))
+        .unwrap();
         assert!(manual_login(&settings, "moodle", "moodle"));
         settings.set_moodle_profile(Some(profile.into()));
         assert!(!manual_login(&settings, "moodle", "moodle"));
@@ -1082,21 +1062,6 @@ mod tests {
         assert!(manual_login(&settings, "omnivox", "college"));
         assert!(manual_login(&settings, "brightspace", "brightspace"));
         assert!(!manual_login(&settings, "brightspace", "other"));
-    }
-
-    #[test]
-    fn service_can_be_toggled_during_any_job() {
-        assert!(action_allowed_during_job("service_enabled", true));
-        assert!(action_allowed_during_job("service_enabled", false));
-        assert!(action_allowed_during_job("personal_instructions", true));
-        assert!(action_allowed_during_job("personal_instructions", false));
-        assert!(action_allowed_during_job("rename_account", true));
-        assert!(!action_allowed_during_job("rename_account", false));
-        assert!(!action_allowed_during_job("disconnect", true));
-        assert!(!action_allowed_during_job("check", true));
-        assert!(!action_allowed_during_job("advanced_tools", false));
-        assert!(!action_allowed_during_job("allow_changes", true));
-        assert!(!action_allowed_during_job("allow_changes", false));
     }
 
     #[test]

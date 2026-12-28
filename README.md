@@ -12,11 +12,15 @@
 
 The builds are unsigned, so Windows or macOS may warn. Do not turn off system protections. On macOS, open the app once, then allow it in **System Settings → Privacy & Security → Open Anyway**. If macOS reports malware or damage, stop.
 
-## 1. Connect your school
+## 1. Open
 
-<p align="center"><img src="tools/screens/home.png" width="100%" alt="Milo asks where you study, with a school search field" /></p>
+<p align="center"><img src="tools/screens/home.png" width="100%" alt="student-mcp 0.8.7 home screen with school search, four learning platforms, link settings and assistant setup" /></p>
 
-Choose your school by name. Sign in and complete any verification in the browser window that opens. If your school is missing, choose **My school isn’t listed**, select a platform, enter your school’s address and select **Sign in**.
+A local page opens. Closing the tab leaves a tray icon.
+
+## 2. Connect your school
+
+Choose your school by name, then select **Sign in**. Complete sign-in and MFA in your browser. Only a token or a private browser profile is saved — never your password.
 
 <p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle with Université de Montréal selected and the Sign in button" /></p>
 
@@ -26,15 +30,17 @@ Name each account and switch on the ones your assistant may use. Several account
 
 <p align="center"><img src="tools/screens/omnivox.png" width="100%" alt="School search on the Omnivox sign-in page" /></p>
 
-## 2. Choose your assistant
-
-Select an installed app and **Confirm setup**, or select a website and follow its video guide. Local apps need no public link.
-
-<p align="center"><img src="tools/screens/assistant.png" width="100%" alt="Web assistants and detected applications on the same screen" /></p>
-
-For a website, select **Enable web access**, then **Copy link** in the guide. Paste it only in the assistant's connector settings. Anyone with this secret link can use your enabled tools.
+## 3. Copy your link
 
 <p align="center"><img src="tools/screens/link.png" width="100%" alt="Local and public link cards with copy buttons; URLs are fictitious examples" /></p>
+
+Copy it and keep this computer awake. The link is a secret: anyone who has it can use your enabled tools. Choose **On this computer** or **From the web**.
+
+## 4. Add your assistant
+
+Paste the complete link into the assistant's MCP connector settings, not into a chat. **Set up an assistant** can also configure a local app for you, with no terminal and no public link.
+
+<p align="center"><img src="tools/screens/assistant.png" width="100%" alt="On this computer assistant setup with detected local apps, app logos, and a separate not-detected section" /></p>
 
 | Assistant | Where |
 |---|---|
@@ -43,12 +49,6 @@ For a website, select **Enable web access**, then **Copy link** in the guide. Pa
 | Grok | [Grok](https://grok.com/) → + → Connectors → Manage connectors → Custom. |
 | Gemini | Connectors → + Custom. Eligible accounts and regions only. |
 | OpenCode | MCP settings, or stdio: `student-mcp`. |
-
-## 3. Try a question
-
-Copy the suggested question into a new conversation. Keep this computer awake. The check responds to a successful tool call from any connected assistant. You can close the settings tab; student-mcp stays in the tray.
-
-<p align="center"><img src="tools/screens/question.png" width="100%" alt="Copy a question about assignments due this week" /></p>
 
 ## Privacy
 
