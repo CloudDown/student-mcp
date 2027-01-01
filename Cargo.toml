@@ -53,6 +53,8 @@ quick-xml = "0.42"
 calamine = "0.39"
 fs2 = "0.4"
 tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+aes = "0.9"
+cbc = { version = "0.2", features = ["alloc"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3.7", features = ["blocking"] }

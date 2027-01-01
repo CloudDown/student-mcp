@@ -17,12 +17,14 @@ use tungstenite::WebSocket;
 mod bidi;
 mod cdp;
 mod discovery;
+mod ecoledirecte;
 mod login;
 mod moodle;
 mod omnivox;
 mod probe;
 mod profile;
 mod progress;
+mod pronote;
 mod request;
 mod safari;
 mod screenshot;
@@ -32,6 +34,12 @@ mod tests;
 pub(crate) use login::Login;
 use profile::Profile;
 pub(crate) use profile::{is_profile, remove};
+pub(crate) fn with_pronote_session<T>(
+    token: &str,
+    action: impl FnOnce(&mut Value) -> Result<T, String>,
+) -> Result<T, String> {
+    profile::with_saved_session(token, Service::Pronote, action)
+}
 pub(crate) use request::Reply;
 pub(crate) use screenshot::Screenshot;
 
@@ -204,8 +212,15 @@ impl Browser {
         progress::check_cancelled(cancelled)?;
         let executable = discovery::executable()?;
         let kind = executable.kind;
-        if service == Service::Moodle && kind == BrowserKind::Safari {
-            return Err("Moodle requires an installed Chromium or Firefox browser.".into());
+        if matches!(
+            service,
+            Service::Moodle | Service::EcoleDirecte | Service::Pronote
+        ) && kind == BrowserKind::Safari
+        {
+            return Err(format!(
+                "{} requires an installed Chromium or Firefox browser.",
+                service.label()
+            ));
         }
         let (dir, lock, profile) = profile::open(token, service, origin, visible, cancelled)?;
         let mobile_login = service == Service::Moodle && (visible || profile.identity.is_none());
@@ -235,6 +250,9 @@ impl Browser {
         browser.restore_cookies()?;
         if service == Service::Omnivox {
             browser.install_mobile_bridge(origin, visible)?;
+        }
+        if service == Service::Pronote {
+            browser.install_pronote_capture()?;
         }
         let home = if let Some(sso) = &browser.moodle_sso {
             let home = sso.launch_url();

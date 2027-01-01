@@ -134,9 +134,9 @@ const translations={
  'Security code (6 digits)':['Code de sécurité (6 chiffres)','Código de seguridad (6 dígitos)'],
  'Verifying…':['Vérification…','Verificando…'], 'Verify and connect':['Vérifier et connecter','Verificar y conectar'],
  'Send a new code':['Envoyer un nouveau code','Enviar un nuevo código'], 'Cancel verification':['Annuler la vérification','Cancelar verificación'],
- 'Public link is off. Turn the switch on to restore your stable HTTPS link through srv.us. No account needed.':['Le lien public est désactivé. Active-le pour rétablir ton lien HTTPS stable via srv.us. Aucun compte requis.','El enlace público está desactivado. Actívalo para restablecer tu enlace HTTPS estable mediante srv.us. No necesitas una cuenta.'],
- 'Opening your stable HTTPS link through srv.us.':['Ouverture de ton lien HTTPS stable via srv.us.','Abriendo tu enlace HTTPS estable mediante srv.us.'],
- 'Reconnecting to srv.us. Your saved link stays the same.':['Reconnexion à srv.us. Ton lien enregistré reste identique.','Reconectando a srv.us. Tu enlace guardado sigue siendo el mismo.'],
+ 'Public link is off. Turn the switch on to restore your stable HTTPS link through student-mcp.win. No account needed.':['Le lien public est désactivé. Active-le pour rétablir ton lien HTTPS stable via student-mcp.win. Aucun compte requis.','El enlace público está desactivado. Actívalo para restablecer tu enlace HTTPS estable mediante student-mcp.win. No necesitas una cuenta.'],
+ 'Opening your stable HTTPS link through student-mcp.win.':['Ouverture de ton lien HTTPS stable via student-mcp.win.','Abriendo tu enlace HTTPS estable mediante student-mcp.win.'],
+ 'Reconnecting to student-mcp.win. Your saved link stays the same.':['Reconnexion à student-mcp.win. Ton lien enregistré reste identique.','Reconectando a student-mcp.win. Tu enlace guardado sigue siendo el mismo.'],
  'The public link was not created. Turn the switch on to try again.':['Le lien public n’a pas été créé. Active-le pour réessayer.','No se ha creado el enlace público. Actívalo para volver a intentarlo.'],
  'No service is connected yet. Turn the switch on to create the HTTPS link anyway.':['Aucun service n’est encore connecté. Active-le pour créer quand même le lien HTTPS.','Todavía no hay servicios conectados. Activa el enlace para crear el enlace HTTPS de todos modos.'],
  'Copied':['Copié','Copiado'], 'Request failed':['Échec de la requête','Error en la solicitud'],
@@ -273,9 +273,6 @@ Object.assign(translations,{
  'Add another account':['Ajouter un autre compte','Añadir otra cuenta'],
  'Choose a detected app, then confirm.':['Choisis une appli détectée, puis confirme.','Elige una aplicación detectada y confirma.'],
  'Connect {app}':['Connecte {app}','Conecta {app}'],
- 'Find the settings':['Trouver les réglages','Buscar los ajustes'],
- 'Add the link':['Ajouter le lien','Añadir el enlace'],
- 'Name the connector student-mcp. Paste the link in the URL field and save.':['Nomme le connecteur student-mcp. Colle le lien dans le champ URL et enregistre.','Llama al conector student-mcp. Pega el enlace en el campo URL y guarda.'],
  'Keep this link private. Never paste it into a chat.':['Garde ce lien privé. Ne le colle jamais dans une conversation.','Guarda este enlace en privado. Nunca lo pegues en un chat.'],
  'Enable web access':['Activer l’accès web','Activar el acceso web'],
  'Web access is off. This assistant needs a private link to access your courses.':['L’accès web est désactivé. Cet assistant a besoin d’un lien privé pour accéder à tes cours.','El acceso web está desactivado. Este asistente necesita un enlace privado para acceder a tus cursos.'],
@@ -316,6 +313,7 @@ Object.assign(translations,{
  'Connect your {service} account so your assistant can find your courses.':['Connecte ton compte {service} pour que ton assistant retrouve tes cours.','Conecta tu cuenta {service} para que tu asistente encuentre tus cursos.'],
  'School':['Établissement','Institución'],
  'Other school':['Autre établissement','Otra institución'],
+ 'Choose your school’s platform, then enter its sign-in address.':['Choisis la plateforme de ton établissement, puis saisis son adresse de connexion.','Elige la plataforma de tu institución y escribe su dirección de acceso.'],
  'Choose the platform for your school.':['Choisis la plateforme de ton établissement.','Elige la plataforma de tu institución.'],
  'Search by name':['Rechercher par nom','Buscar por nombre'],
  'Back to browser sign-in':['Retour à la connexion par navigateur','Volver al inicio de sesión en el navegador'],
@@ -450,7 +448,15 @@ const toolDescriptions={
  brightspace_notification_channels:['Liste les canaux disponibles pour recevoir des notifications.','Enumera los canales disponibles para recibir notificaciones.'],
  brightspace_notification_subscriptions:['Liste les abonnements de l’étudiant pour un canal de notification.','Enumera las suscripciones del estudiante para un canal de notificaciones.'],
  brightspace_notification_subscribe:['Abonne le compte connecté à un type de message sur un canal de notification (écriture).','Suscribe la cuenta conectada a un tipo de mensaje en un canal de notificaciones (escritura).'],
- brightspace_notification_unsubscribe:['Désabonne le compte connecté d’un type de message sur un canal de notification (écriture).','Cancela la suscripción de la cuenta conectada a un tipo de mensaje en un canal de notificaciones (escritura).']
+ brightspace_notification_unsubscribe:['Désabonne le compte connecté d’un type de message sur un canal de notification (écriture).','Cancela la suscripción de la cuenta conectada a un tipo de mensaje en un canal de notificaciones (escritura).'],
+ ecoledirecte_status:['Vérifie le compte EcoleDirecte connecté.','Comprueba la cuenta conectada de EcoleDirecte.'],
+ ecoledirecte_homework:['Affiche le cahier de texte EcoleDirecte. Sans date, liste les devoirs à faire ; avec une date, détaille une journée.','Muestra el cuaderno de textos de EcoleDirecte. Sin fecha, enumera los deberes pendientes; con una fecha, detalla un día.'],
+ ecoledirecte_timetable:['Affiche l’emploi du temps EcoleDirecte entre deux dates, 7 jours par défaut (31 maximum).','Muestra el horario de EcoleDirecte entre dos fechas, 7 días por defecto (máximo 31).'],
+ ecoledirecte_grades:['Affiche les notes, moyennes par période et matières d’EcoleDirecte.','Muestra las notas, medias por período y materias de EcoleDirecte.'],
+ pronote_status:['Vérifie le compte Pronote connecté.','Comprueba la cuenta conectada de Pronote.'],
+ pronote_homework:['Affiche le cahier de textes Pronote entre deux dates, 14 jours par défaut (60 maximum).','Muestra el cuaderno de textos de Pronote entre dos fechas, 14 días por defecto (máximo 60).'],
+ pronote_timetable:['Affiche l’emploi du temps Pronote entre deux dates, 7 jours par défaut (31 maximum).','Muestra el horario de Pronote entre dos fechas, 7 días por defecto (máximo 31).'],
+ pronote_grades:['Affiche les notes et moyennes Pronote pour une période ; sans période, utilise le trimestre en cours.','Muestra las notas y medias de Pronote para un período; sin período, usa el trimestre actual.']
 };
 function t(text){
  if(language==='en')return text;
@@ -655,10 +661,11 @@ const assistantInfo={
  gemini:{name:'Gemini',accent:'#3b82f6',local:true,settings:'https://gemini.google.com/apps',guide:'https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop'}
 };
 const assistantJourney={step:0};
-const localAssistants={mode:'web',items:null,scanning:false,error:null,selected:null};
+const localAssistants={mode:'web',items:null,scanning:false,error:null,selected:null,pending:null};
 // Only the first account creates this checkpoint. The full dashboard remains
 // the normal route for existing users and for anyone who chooses "later".
 const firstSetup={progress:null,revision:0,saving:false,clip:0,adding:false,finished:false};
+let firstRunSkipped=storage.get('student-mcp.first-run-skipped')==='1';
 function showSetup(progress){
  firstSetup.progress=progress;
  firstSetup.clip=0;
@@ -669,10 +676,7 @@ function showSetup(progress){
  const active=state.accounts.some(account=>account.enabled!==false);
  state.screen=progress&&!progress.deferred&&active?'onboarding':'home';
  const needsScan=progress?.step==='local'||(progress?.step==='try_local'&&!localAssistants.items?.some(app=>app.assistant===progress.assistant&&app.configured));
- if(state.screen==='onboarding'&&needsScan&&!localAssistants.scanning){
-  localAssistants.items=null;
-  scanAssistants({renderStart:false});
- }
+ if(state.screen==='onboarding'&&needsScan&&!localAssistants.scanning&&!localAssistants.items)preloadAssistants();
 }
 async function saveSetup(progress){
  if(firstSetup.saving||state.assistantBusy||state.busy)return;
@@ -710,30 +714,50 @@ function setupWebLink(){
  </div>`;
 }
 function setupWeb(id){
- const {content}=assistantGuide(id,firstSetup.clip);
- const tabs=['Find the settings','Add the link'].map((title,i)=>
-  `<button data-setup="clip" data-clip="${i}" aria-pressed="${firstSetup.clip===i}">${t(title)}</button>`).join('');
- return `<div class="setup-columns">
-  <div class="setup-demo">${content}<div class="setup-clips" role="group" aria-label="${t('Setup steps')}">${tabs}</div></div>
-  <div class="setup-instructions">
-   ${guideOpen(id)}
-   <p>${t('Name the connector student-mcp. Paste the link in the URL field and save.')}</p>
-   ${setupWebLink()}
-   <button class="full-button primary" data-setup="try" ${publicLinkReady()?'':'disabled'}>${t('I’ve added the link')}${icon('back')}</button>
+ const clip=assistantGuide(id,firstSetup.clip),ready=publicLinkReady(),message=publicMessage(),off=message==='Off',retry=message==='Unavailable';
+ const linkControls=ready?`${copyLinkButton('assistant',{label:'Copy link'})}${guideOpen(id)}`:'';
+ const action=ready
+  ? `<button class="full-button primary" data-setup="try">${t('I’ve added the link')}${icon('back')}</button>`
+  : `<button class="full-button primary" data-setup="enable" ${state.busy?'disabled':''}>${t(off?'Enable web access':'Retry')}</button>`;
+ const note=ready?t('Keep this link private. Never paste it into a chat.'):retry?t(setupLinkMessage()):'';
+ return `<div class="setup-guide">
+  <div class="assistant-workspace assistant-journey">
+   <article class="setup-stage" id="setup-stage">
+    <h2 class="sr-only" id="setup-title" tabindex="-1">${t(clip.title)}</h2>
+    <div class="setup-content">${clip.content}</div>
+    <nav class="video-steps" aria-label="${t('Setup steps')}">
+     <button class="icon-button" type="button" data-guide-previous aria-label="${t('Previous')}" ${firstSetup.clip===0?'disabled':''}>${icon('back')}</button>
+     <span aria-live="polite">${firstSetup.clip+1} / 2</span>
+     <button class="icon-button" type="button" data-guide-next aria-label="${t('Continue')}" ${firstSetup.clip===1?'disabled':''}>${icon('back')}</button>
+    </nav>
+   </article>
   </div>
+  <div class="setup-guide-actions">${linkControls}${action}</div>
+  ${note?`<p class="setup-guide-note"${retry?' role="status"':''}>${note}</p>`:''}
  </div>`;
 }
 function setupQuestion(id,local){
  const app=local?localAssistants.items?.find(item=>item.assistant===id):assistantInfo[id];
  if(local&&!app?.configured){
-  if(localAssistants.scanning)return `<div class="setup-columns setup-question-local" role="status">${t('Checking local setup…')}</div>`;
+  if(localAssistants.scanning||localAssistants.pending)return `<div class="setup-columns setup-question-local" role="status">${t('Checking local setup…')}</div>`;
   return `<div class="setup-columns setup-question-local"><p role="alert">${esc(localAssistants.error||t('This app is no longer set up. Choose it again to continue.'))}</p>
    <button class="full-button secondary" data-setup="back">${t('Review setup')}</button></div>`;
  }
  const restart=local&&app.reload!=='automatic'?t(app.reload==='mcp'?'Reload MCP in your assistant before trying.':'Restart the assistant to finish setup.'):'';
  const disabled=!local&&!publicLinkReady();
- return `<div class="setup-columns${local?' setup-question-local':''}">
-  ${local?'':`<div class="setup-demo">${assistantGuide(id,2).content}</div>`}
+ const video=local?'':`<div class="assistant-workspace assistant-journey">
+  <article class="setup-stage" id="setup-stage">
+   <h2 class="sr-only" id="setup-title" tabindex="-1">${t(assistantGuide(id,2).title)}</h2>
+   <div class="setup-content">${assistantGuide(id,2).content}</div>
+   <nav class="video-steps" aria-label="${t('Setup steps')}">
+    <button class="icon-button" type="button" data-guide-previous aria-label="${t('Previous')}" disabled>${icon('back')}</button>
+    <span aria-live="polite">3 / 3</span>
+    <button class="icon-button" type="button" data-guide-next aria-label="${t('Continue')}" disabled>${icon('back')}</button>
+   </nav>
+  </article>
+ </div>`;
+ return `<div class="${local?'setup-columns setup-question-local':'setup-guide setup-guide-try'}">
+  ${video}
   <div class="setup-instructions">
    <p>${restart?restart+' ':''}${esc(t('Send this question in {app}, then come back here.').replace('{app}',app.name))}</p>
    <div class="setup-question"><p>${t('What assignments are due next?')}</p>${copyLinkButton('question',{label:'Copy question'})}</div>
@@ -767,10 +791,7 @@ function onboardingScreen(){
    </div>
   </header>
   ${content}${notice()}
-  <footer class="setup-footer">
-   ${choosing?`<button data-setup="add">${icon('plus')}${t('Add another account')}</button>`:''}
-   <button data-setup="later">${t('Set up later')}</button>
-  </footer>
+  <footer class="setup-footer"><button data-setup="later">${t('Set up later')}</button></footer>
  </section>`;
 }
 function setupAction(button){
@@ -779,7 +800,6 @@ function setupAction(button){
  switch(button.dataset.setup){
   case 'web':return saveSetup({step:'web',assistant:button.dataset.app});
   case 'local':return saveSetup({step:'local'});
-  case 'clip':firstSetup.clip=Number(button.dataset.clip);render();return;
   case 'enable':return send({action:'links',local:state.local,public:true,retry:true});
   case 'try':return saveSetup({step:'try_web',assistant});
   case 'try-local':return saveSetup({step:'try_local',assistant:localAssistants.selected});
@@ -843,8 +863,9 @@ function localAppsScreen(){
  const items=localAssistants.items||[],found=items.filter(app=>app.detected),missing=items.filter(app=>!app.detected);
  const {scanning,error}=localAssistants,scanLabel=t(scanning?'Scanning…':'Scan again');
  const empty=!scanning&&!error&&localAssistants.items&&!found.length;
+ const hasContent=error||empty||items.length;
  const expanded=document.querySelector('.other-apps')?.open;
- return `<section class="local-apps" aria-labelledby="local-apps-title">
+ return `<section class="local-apps${hasContent?' has-content':''}" aria-labelledby="local-apps-title">
   <header class="local-apps-head">
    <h2 id="local-apps-title">${t('Detected apps')}</h2>
    <button class="local-scan" data-assistant-scan title="${scanLabel}" aria-label="${scanLabel}" ${scanning?'aria-disabled="true"':''} ${state.assistantBusy?'disabled':''}>${icon('refresh')}<span>${scanLabel}</span></button>
@@ -856,13 +877,39 @@ function localAppsScreen(){
  </section>`;
 }
 
+async function fetchAssistants(){
+ const result=await api('/assistants');
+ localAssistants.items=result.assistants;
+ localAssistants.error=null;
+}
+function localViewVisible(){
+ return (state.screen==='assistant'&&localAssistants.mode==='local')||
+  (state.screen==='onboarding'&&(firstSetup.progress?.step==='local'||firstSetup.progress?.step==='try_local'));
+}
+function preloadAssistants(){
+ if(localAssistants.items)return Promise.resolve(localAssistants.items);
+ if(localAssistants.pending)return localAssistants.pending;
+ const pending=(async()=>{
+  localAssistants.error=null;
+  try{await fetchAssistants()}
+  catch(error){if(!localAssistants.items)localAssistants.error=error.message}
+  finally{
+   if(localAssistants.pending===pending)localAssistants.pending=null;
+   if(localViewVisible()&&!localAssistants.scanning)render();
+  }
+ })();
+ localAssistants.pending=pending;
+ return pending;
+}
 async function scanAssistants({renderStart=true}={}){
+ if(localAssistants.scanning||state.assistantBusy)return;
+ if(localAssistants.pending)await localAssistants.pending;
  if(localAssistants.scanning||state.assistantBusy)return;
  // Local scans finish in milliseconds; keep one visible turn so feedback never flashes.
  const started=Date.now(),minimumScanMs=900;
  localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;
  if(renderStart)render();
- try{const result=await api('/assistants');localAssistants.items=result.assistants}catch(error){localAssistants.error=error.message}
+ try{await fetchAssistants()}catch(error){localAssistants.error=error.message}
  finally{
   const remaining=minimumScanMs-(Date.now()-started);
   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
@@ -943,9 +990,10 @@ async function api(path,data){
  if(!response.ok)throw Error(value.error||t('Request failed'));
  return value;
 }
-const names={moodle:'Moodle',omnivox:'Omnivox',brightspace:'Brightspace',canvas:'Canvas'};
-// 278 établissements vérifiés par HTTP (200 + titre du portail) le 2026-12-20.
-// Un portail principal par établissement ; ajouter une ligne suffit.
+const serviceIds=['moodle','omnivox','brightspace','canvas','ecoledirecte','pronote'];
+const names={moodle:'Moodle',omnivox:'Omnivox',brightspace:'Brightspace',canvas:'Canvas',ecoledirecte:'EcoleDirecte',pronote:'Pronote'};
+// Annuaire des portails publics. Les établissements qui partagent un portail
+// peuvent figurer comme alias dans la même entrée.
 const schools=[
  {n:'Acadia University',s:'moodle',u:'https://moodle.acadiau.ca',a:'acadia university acadiau'},
  {n:'Algonquin College',s:'brightspace',u:'https://brightspace.algonquincollege.com',a:'algonquin college ottawa algonquincollege'},
@@ -1083,6 +1131,7 @@ const schools=[
  {n:'Michigan State University',s:'brightspace',u:'https://d2l.msu.edu',a:'michigan state university msu'},
  {n:'Mohawk College',s:'canvas',u:'https://mycanvas.mohawkcollege.ca',a:'mohawk college mycanvas hamilton'},
  {n:'Mount Saint Vincent University',s:'moodle',u:'https://learn.msvu.ca',a:'mount saint vincent university learn msvu'},
+ {n:'Nantes Université',s:'moodle',u:'https://madoc.univ-nantes.fr',a:'universite de nantes madoc univ-nantes'},
  {n:'NEOMA Business School',s:'moodle',u:'https://online.neoma-bs.fr',a:'neoma business school online bs'},
  {n:'New Brunswick Community College',s:'brightspace',u:'https://elearning.nbcc.ca',a:'new brunswick community college elearning nbcc'},
  {n:'New Jersey Institute of Technology',s:'canvas',u:'https://njit.instructure.com',a:'new jersey institute technology njit'},
@@ -1130,6 +1179,7 @@ const schools=[
  {n:"Université d'Aix-Marseille",s:'moodle',u:'https://ametice.univ-amu.fr',a:'amu aix marseille universite ametice univ'},
  {n:"Université d'Angers",s:'moodle',u:'https://moodle.univ-angers.fr',a:'universite angers univ'},
  {n:"Université d'Artois",s:'moodle',u:'https://moodle.univ-artois.fr',a:'universite artois univ'},
+ {n:"Université d'Orléans",s:'moodle',u:'https://celene.univ-orleans.fr',a:'universite orleans celene univ-orleans'},
  {n:'Université de Bordeaux',s:'moodle',u:'https://moodle.u-bordeaux.fr',a:'universite bordeaux u'},
  {n:'Université de Caen Normandie',s:'moodle',u:'https://ecampus-vert.unicaen.fr',a:'universite caen normandie ecampus unicaen'},
  {n:'Université de Guyane',s:'moodle',u:'https://cours.univ-guyane.fr',a:'universite guyane cours univ'},
@@ -1141,12 +1191,15 @@ const schools=[
  {n:'Université de Montpellier',s:'moodle',u:'https://moodle.umontpellier.fr',a:'universite montpellier umontpellier'},
  {n:'Université de Montréal',s:'moodle',u:'https://studium.umontreal.ca',a:'udem universite montreal studium umontreal'},
  {n:'Université de Perpignan',s:'moodle',u:'https://cours.univ-perp.fr',a:'universite perpignan cours univ perp'},
+ {n:'Université de Poitiers',s:'moodle',u:'https://updago.univ-poitiers.fr',a:'universite poitiers updago univ-poitiers'},
  {n:'Université de Reims Champagne-Ardenne',s:'moodle',u:'https://cours.univ-reims.fr',a:'universite reims champagne ardenne cours univ'},
+ {n:'Université de Rennes',s:'moodle',u:'https://foad.univ-rennes.fr',a:'universite rennes 1 rennes1 foad univ-rennes'},
  {n:'Université de Sherbrooke',s:'moodle',u:'https://moodle.usherbrooke.ca',a:'udes sherbrooke universite usherbrooke'},
  {n:'Université de Strasbourg',s:'moodle',u:'https://moodle.unistra.fr',a:'universite strasbourg unistra'},
  {n:'Université de Technologie de Belfort-Montbéliard',s:'moodle',u:'https://moodle.utbm.fr',a:'universite technologie belfort montbeliard utbm'},
  {n:'Université de Technologie de Compiègne',s:'moodle',u:'https://moodle.utc.fr',a:'universite technologie compiegne utc'},
  {n:'Université de Technologie de Troyes',s:'moodle',u:'https://moodle.utt.fr',a:'universite technologie troyes utt'},
+ {n:'Université de Tours',s:'moodle',u:'https://celene.univ-tours.fr',a:'universite tours celene univ-tours'},
  {n:"Université du Littoral Côte d'Opale",s:'moodle',u:'https://moodle.univ-littoral.fr',a:'universite littoral cote opale univ'},
  {n:'Université Gustave Eiffel',s:'moodle',u:'https://elearning.univ-eiffel.fr',a:'eiffel universite gustave elearning univ'},
  {n:'Université Jean Moulin Lyon 3',s:'moodle',u:'https://moodle.univ-lyon3.fr',a:'universite jean moulin lyon univ lyon3'},
@@ -1154,12 +1207,17 @@ const schools=[
  {n:'Université Marie-et-Louis-Pasteur',s:'moodle',u:'https://moodle.univ-fcomte.fr',a:'universite marie louis pasteur univ fcomte besancon franche-comte'},
  {n:'Université Paris 8',s:'moodle',u:'https://moodle.univ-paris8.fr',a:'paris8 universite paris univ'},
  {n:'Université Paris Cité',s:'moodle',u:'https://moodle2026.u-pariscite.fr',a:'upcite universite paris cite u'},
+ {n:'Université Paris-Saclay',s:'moodle',u:'https://ecampus.paris-saclay.fr',a:"ecampus paris saclay paris-sud paris sud universite paris 11 uvsq universite de versailles saint quentin en yvelines saint-quentin-en-yvelines universite evry paris-saclay universite d'evry universite d’evry ueve ens paris-saclay ens paris saclay agroparistech centralesupelec centrale supelec iogs institut d'optique institut d’optique graduate school supoptique"},
  {n:'Université Paul-Valéry Montpellier 3',s:'moodle',u:'https://moodle.univ-montp3.fr',a:'universite paul valery montpellier univ montp3'},
  {n:'Université Polytechnique Hauts-de-France',s:'moodle',u:'https://moodle.uphf.fr',a:'universite polytechnique hauts france uphf'},
+ {n:'Université Rennes 2',s:'moodle',u:'https://cursus.univ-rennes2.fr',a:'universite rennes 2 rennes2 cursus univ-rennes2'},
+ {n:'Université Rouen Normandie',s:'moodle',u:'https://universitice.univ-rouen.fr',a:'universite de rouen universitice univ-rouen'},
  {n:'Université Sainte-Anne',s:'moodle',u:'https://moodle.usainteanne.ca',a:"universite sainte anne sainte-anne pointe-de-l'eglise usainteanne"},
  {n:'Université Savoie Mont Blanc',s:'moodle',u:'https://moodle.univ-smb.fr',a:'universite savoie mont blanc univ smb'},
+ {n:'Université Toulouse - Jean Jaurès',s:'moodle',u:'https://iris.univ-tlse2.fr',a:'universite toulouse jean jaures toulouse 2 toulouse ii le mirail ut2j iris univ-tlse2'},
  {n:'University at Albany',s:'brightspace',u:'https://brightspace.albany.edu',a:'university at albany'},
  {n:'University College of the North',s:'brightspace',u:'https://d2l.ucn.ca',a:'university college north nord the pas ucn'},
+ {n:'University of Alberta',s:'canvas',u:'https://canvas.ualberta.ca',a:'university alberta ualberta edmonton uofa'},
  {n:'University of Arizona',s:'brightspace',u:'https://d2l.arizona.edu',a:'university arizona'},
  {n:'University of British Columbia',s:'canvas',u:'https://canvas.ubc.ca',a:'ubc university british columbia vancouver'},
  {n:'University of Calgary',s:'brightspace',u:'https://d2l.ucalgary.ca',a:'ucalgary university calgary'},
@@ -1172,8 +1230,10 @@ const schools=[
  {n:'University of Chicago',s:'canvas',u:'https://canvas.uchicago.edu',a:'uchicago university chicago'},
  {n:'University of Colorado Boulder',s:'canvas',u:'https://canvas.colorado.edu',a:'university colorado boulder'},
  {n:'University of Denver',s:'canvas',u:'https://canvas.du.edu',a:'university denver'},
+ {n:'University of Florida',s:'canvas',u:'https://ufl.instructure.com',a:'university florida ufl gainesville gatorlink'},
  {n:'University of Georgia',s:'brightspace',u:'https://uga.view.usg.edu',a:'university georgia elc'},
  {n:'University of Guelph',s:'brightspace',u:'https://courselink.uoguelph.ca',a:'guelph university courselink'},
+ {n:'University of Houston',s:'canvas',u:'https://canvas.uh.edu',a:'university houston uh cougarnet'},
  {n:'University of Illinois Urbana-Champaign',s:'canvas',u:'https://canvas.illinois.edu',a:'university illinois urbana champaign'},
  {n:'University of Iowa',s:'canvas',u:'https://uiowa.instructure.com',a:'university iowa icon uiowa'},
  {n:'University of Kansas',s:'canvas',u:'https://canvas.ku.edu',a:'university kansas'},
@@ -1183,6 +1243,7 @@ const schools=[
  {n:'University of Michigan',s:'canvas',u:'https://umich.instructure.com',a:'umich university michigan'},
  {n:'University of Missouri',s:'canvas',u:'https://umsystem.instructure.com',a:'university missouri'},
  {n:'University of Nebraska-Lincoln',s:'canvas',u:'https://canvas.unl.edu',a:'university nebraska lincoln unl'},
+ {n:'University of Nevada, Las Vegas',s:'canvas',u:'https://unlv.instructure.com',a:'university nevada las vegas unlv webcampus'},
  {n:'University of Nevada, Reno',s:'canvas',u:'https://webcampus.unr.edu',a:'university nevada reno unr'},
  {n:'University of New Hampshire',s:'canvas',u:'https://mycourses.unh.edu',a:'university new hampshire mycourses unh'},
  {n:'University of New Mexico',s:'canvas',u:'https://unm.instructure.com',a:'university new mexico learn unm'},
@@ -1196,6 +1257,7 @@ const schools=[
  {n:'University of Prince Edward Island',s:'moodle',u:'https://moodle31.upei.ca',a:'upei university prince edward island'},
  {n:'University of Regina',s:'moodle',u:'https://moodle.uregina.ca',a:'university regina uregina'},
  {n:'University of Rhode Island',s:'brightspace',u:'https://brightspace.uri.edu',a:'university rhode island uri'},
+ {n:'University of Saskatchewan',s:'canvas',u:'https://canvas.usask.ca',a:'university saskatchewan usask saskatoon'},
  {n:'University of Southern California',s:'brightspace',u:'https://brightspace.usc.edu',a:'usc university southern california'},
  {n:'University of Tennessee',s:'canvas',u:'https://utk.instructure.com',a:'university tennessee utk'},
  {n:'University of Texas at Dallas',s:'canvas',u:'https://elearning.utdallas.edu',a:'university texas at dallas elearning utdallas'},
@@ -1203,6 +1265,7 @@ const schools=[
  {n:'University of Toronto',s:'canvas',u:'https://q.utoronto.ca',a:'uoft toronto university q utoronto'},
  {n:'University of Utah',s:'canvas',u:'https://utah.instructure.com',a:'university utah'},
  {n:'University of Vermont',s:'brightspace',u:'https://brightspace.uvm.edu',a:'university vermont uvm'},
+ {n:'University of Victoria',s:'brightspace',u:'https://bright.uvic.ca',a:'university victoria uvic uviclearn'},
  {n:'University of Washington',s:'canvas',u:'https://canvas.uw.edu',a:'uw udub university washington'},
  {n:'University of Waterloo',s:'brightspace',u:'https://learn.uwaterloo.ca',a:'uwaterloo university waterloo learn'},
  {n:'University of Windsor',s:'brightspace',u:'https://brightspace.uwindsor.ca',a:'university windsor uwindsor'},
@@ -1228,6 +1291,7 @@ const schools=[
 ];
 function schoolKey(text){return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 for(const school of schools){school.k=schoolKey(school.n+' '+school.a)}
+let visibleSchoolMatches=[];
 const schoolHosts=new Map();
 for(const school of schools){try{const host=new URL(school.u).hostname.toLowerCase().replace(/\.$/,'');const key=school.s+':'+host;if(!schoolHosts.has(key))schoolHosts.set(key,school.n)}catch{}}
 function schoolMatches(value,service=''){
@@ -1255,7 +1319,7 @@ function selectSchool(school){
   $('browser-connect-form').querySelector('[type="submit"]').focus();
   return;
  }
- if(!school){
+ if(!school?.s){
   state.schoolIndex=-1;state.draft={};state.homePlatforms=true;state.homeMissing=true;
   render();document.querySelector('.home-platforms .tile')?.focus({preventScroll:true});
   return;
@@ -1299,8 +1363,11 @@ function normalizeUrl(value,service){const raw=(value||'').trim().replace(/\s+/g
 function findRows(matches){
  const service=state.screen==='service';
  const row=(index,id,content,extra='')=>`<button type="button" class="find-row${extra}" role="option" id="find-opt-${index}" aria-selected="${index===state.schoolIndex}" data-school="${id}" tabindex="-1">${content}</button>`;
- const rows=matches.map((school,index)=>row(index,schools.indexOf(school),service?`<span>${esc(school.n)}</span>`:`<img src="/assets/${school.s}.png" alt=""><span>${esc(school.n)}</span><span class="find-service">${names[school.s]}</span>`)).join('');
- if(matches.length)return rows;
+ if(matches.length)return matches.map((school,index)=>{
+  const name=`<span>${esc(school.n)}</span>`;
+  if(service)return row(index,index,name);
+  return row(index,index,`<img src="/assets/${school.s}.png" alt="">${name}<span class="find-service">${names[school.s]}</span>`);
+ }).join('');
  return row(0,'custom',`<span class="find-custom-plus" aria-hidden="true">${icon('plus')}</span><span class="find-custom-label">${t('Other school')}</span>`,' find-row--custom');
 }
 function findField(school){
@@ -1315,6 +1382,7 @@ function renderFindList(){
  const service=state.screen==='service',query=input.value.trim(),list=$('find-list');
  const matches=schoolMatches(query,service?state.service:'');
  const open=query.length>=2&&(!service||!loginSchool())&&(!tour.searching||matches.length>0);
+ visibleSchoolMatches=open?matches:[];
  list.hidden=!open;list.innerHTML=open?findRows(matches):'';
  input.setAttribute('aria-expanded',String(open));
  const active=list.querySelectorAll('[role="option"]')[state.schoolIndex];
@@ -1401,17 +1469,19 @@ function homeLinkText(ready){
 function homePlatforms(){
  return `<div class="home-platforms" id="home-platforms">
   <p class="home-platforms-hint">${t('Choose the platform for your school.')}</p>
-  <div class="tiles">${['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('')}</div>
+  <div class="tiles">${serviceIds.map(serviceTile).join('')}</div>
  </div>`;
 }
 function home(){
  const ready=publicLinkReady(),active=state.accounts.some(a=>a.enabled!==false);
- const firstRun=!state.accounts.length,adding=state.screen==='add-school';
+ const adding=state.screen==='add-school';
+ const firstRun=!state.accounts.length&&!firstRunSkipped;
+ const skippedDashboard=firstRunSkipped&&!state.accounts.length;
  const stage=active&&ready&&!firstSetup.progress?3:2;
- const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
+ const tiles=serviceIds.map(serviceTile).join('');
  const content=firstRun||adding
-  ? `${adding?pageNav('onboarding','Back'):''}${homeCoach(1,false)}${findField()}${state.homePlatforms?homePlatforms():''}`
-  : `${homeCoach(stage,!active)}${findField()}
+  ? `${adding?pageNav('onboarding','Back'):''}${homeCoach(1,false)}${findField()}${state.homePlatforms?homePlatforms():''}${firstRun?`<footer class="setup-footer"><button type="button" data-skip-setup>${t('Set up later')}</button></footer>`:''}`
+  : `${skippedDashboard?'':homeCoach(stage,!active)}${findField()}
   <div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div>
    <div class="link-card">
     <button class="link-open" data-screen="links" aria-label="${t('Open link settings')}" aria-describedby="home-link-value">
@@ -1432,9 +1502,13 @@ function drawMindMap(){
  const point=(element,side)=>{const r=element.getBoundingClientRect();return {x:r.left-box.left+(side==='left'?0:side==='right'?r.width:r.width/2),y:r.top-box.top+(side==='top'?0:side==='bottom'?r.height:r.height/2)}};
  const link=root.querySelector('.link-card'),linkBox=link.getBoundingClientRect(),compact=matchMedia('(max-width:44rem)').matches;
   const connections=[],tiles=[...root.querySelectorAll('.tile')],assistants=[...root.querySelectorAll('.assistant-entry')];
+ const perSide=Math.ceil(tiles.length/2);
  tiles.forEach((tile,index)=>{
-  const side=compact?'bottom':index<2?'right':'left',source=point(tile,side);
-  const target=compact?{x:linkBox.left-box.left+linkBox.width*(index+1)/5,y:linkBox.top-box.top}:{x:linkBox.left-box.left+(index<2?0:linkBox.width),y:linkBox.top-box.top+linkBox.height/2+(index%2===0?-22:22)};
+  const right=index<perSide,slot=right?index:index-perSide,total=right?perSide:tiles.length-perSide;
+  const side=compact?'bottom':right?'right':'left',source=point(tile,side);
+  const target=compact
+   ?{x:linkBox.left-box.left+linkBox.width*(index+0.5)/tiles.length,y:linkBox.top-box.top}
+   :{x:linkBox.left-box.left+(right?0:linkBox.width),y:linkBox.top-box.top+linkBox.height*(slot+0.5)/total};
    const branchStyle=tile.classList.contains('service-off')?'is-disabled':tile.classList.contains('connected')?'is-connected':'';
    connections.push({source,target,axis:compact?'y':'x',branchStyle});
  });
@@ -1450,23 +1524,22 @@ const mindMapObserver='ResizeObserver' in window?new ResizeObserver(scheduleMind
 window.addEventListener('resize',scheduleMindMap,{passive:true});
 function pageNav(backScreen,backLabel,tools=false){return `<div class="page-nav"><button class="back" data-screen="${backScreen}" aria-label="${t(backLabel)}" title="${t(backLabel)}">${icon('back')}</button>${tools?`<button class="back tools-entry" data-tools aria-label="${t('View tools')}" title="${t('View tools')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v3H4zM11 6.5h9M4 11h3v3H4zM11 12.5h9M4 17h3v3H4zM11 18.5h9"/></svg><span>${t('View tools')}</span></button>`:''}</div>`}
 function header(service,status,account){
- const [face,symbol,message]={
-  signin:['curieux',null,'Connect your {service} account so your assistant can find your courses.'],
-  edit:['curieux','key','Edit sign-in'],
-  waiting:['reflechi'],verify:['curieux'],
-  checking:['reflechi','refresh','Checking connection…'],
-  unchecked:['reflechi','info','Connection not checked. Open the service again in a moment.'],
-  connected:['clin-doeil','check','Connected! Your assistant can use this account.'],
-  paused:['reflechi','pause','This account is paused. Turn it on to give your assistant access.'],
-  failed:['reflechi','alert','Connection failed'],
- }[status];
+ const [symbol,message]={
+  signin:[null,'Connect your {service} account so your assistant can find your courses.'],
+  edit:['key','Edit sign-in'],
+  checking:['refresh','Checking connection…'],
+  unchecked:['info','Connection not checked. Open the service again in a moment.'],
+  connected:['check','Connected! Your assistant can use this account.'],
+  paused:['pause','This account is paused. Turn it on to give your assistant access.'],
+  failed:['alert','Connection failed'],
+ }[status]??[];
  const target=status==='edit'?`${language==='fr'?' ':''}: <bdi class="profile-label">${esc(accountLabel(account))}</bdi>`:'';
  const lead=message?`<p class="service-lead is-${status}" id="service-status" role="status">${symbol?icon(symbol):''}<span>${t(message).replace('{service}',names[service])}${target}</span></p>`:'';
  return `<header class="service-head" data-service="${service}">
   ${pageNav('home','Back to services',true)}
   <div class="service-banner">
    <div class="service-identity"><span class="logo-frame"><img src="/assets/${service}.png" alt=""></span><h1>${names[service]}</h1></div>
-   <img class="lead-face" src="${tutoFaces[face]}" alt="" width="112" height="112">
+   <img class="service-art" src="/assets/banner-${service}.webp" alt="" width="136" height="102">
    ${lead}
   </div>
  </header>`;
@@ -1521,7 +1594,7 @@ function signInLink(action,label){
 }
 function loginScreenContent(){
  const a=selected(),s=state.service;
- const examples={moodle:'https://studium.umontreal.ca',omnivox:'https://cegepxxx.omnivox.ca',brightspace:'https://mycourses2.mcgill.ca',canvas:'https://zonecours2.hec.ca'};
+ const examples={moodle:'https://studium.umontreal.ca',omnivox:'https://cegepxxx.omnivox.ca',brightspace:'https://mycourses2.mcgill.ca',canvas:'https://zonecours2.hec.ca',ecoledirecte:'https://www.ecoledirecte.com',pronote:'https://etab.index-education.net/pronote/'};
  const address=()=>input('url',s==='omnivox'?'Omnivox address':'Site address',examples[s],'url');
  if(!state.manualLogin){
   const school=loginSchool();
@@ -1532,7 +1605,7 @@ function loginScreenContent(){
    ${picker}
    <p class="signin-help">${t('Your school’s site will open in your browser.')}</p>${notice()}
    <button class="full-button primary" type="submit" ${!state.draft.url?.trim()||state.busy?'disabled':''}>${t(state.busy?'Connecting…':'Sign in')}</button>
-   ${s==='canvas'?'':signInLink('manual-login','Manual sign-in')}
+   ${['canvas','ecoledirecte','pronote'].includes(s)?'':signInLink('manual-login','Manual sign-in')}
   </form>`;
  }
  const credentials=s==='brightspace'
@@ -1665,12 +1738,12 @@ function tutoTips(context){
    say('For an installed app, see which ones were detected. You decide whether to configure one.',
     'Pour une appli installée, regarde celles qui ont été détectées. Tu choisis ensuite si tu veux en configurer une.',
     'Si usas una aplicación instalada, consulta las detectadas. Tú decides si quieres configurar una.'));
-  step('.setup-demo','sourire',t('Guided tour'),
+  step('.setup-guide .guide-capture','sourire',t('Guided tour'),
    say('Select the video to enlarge it, pause it or replay a step.',
     'Sélectionne la vidéo pour l’agrandir, la mettre en pause ou revoir une étape.',
     'Selecciona el vídeo para ampliarlo, pausarlo o repetir un paso.'));
-  step('.setup-copy','reflechi',t('Copy link'),t('Paste the complete HTTPS link in the connector settings, not in a conversation. Keep student-mcp running.'));
-  step('.setup-link-state','reflechi',t('Your public link'),setupLinkMessage());
+  step('[data-copy=assistant]','reflechi',t('Copy link'),t('Paste the complete HTTPS link in the connector settings, not in a conversation. Keep student-mcp running.'));
+  if(!publicLinkReady())step('.setup-guide-note','reflechi',t('Your public link'),setupLinkMessage());
   step('.setup-question','clin-doeil',t('Ask your first question'),
    say('Copy the question into your assistant. If it can see your courses, confirm here to finish.',
     'Colle la question dans ton assistant. S’il peut consulter tes cours, confirme ici pour terminer.',
@@ -2065,8 +2138,10 @@ function render(){
  renderedScreen=route;homeRefreshPending=false;
  if(tourDialog.open)renderTuto();
 }
+let assistantsPreloaded=false;
 async function refresh(background=false){
   if(refreshing)return;refreshing=true;const linkRequestVersion=linksVersion;
+  if(!assistantsPreloaded){assistantsPreloaded=true;preloadAssistants()}
  try{
   const version=languageVersion,personalVersion=personalInstructions.version,setupRevision=firstSetup.revision,d=await api('/state');
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
@@ -2126,7 +2201,7 @@ async function checkSelected(){
 function openService(service,accountId,customSite=false){
  state.schoolIndex=-1;state.homePlatforms=false;state.homeMissing=false;
  state.service=service;state.screen='service';state.confirmDisconnect=false;state.manualLogin=false;
- state.editing=false;state.renaming=false;state.draft=customSite?{customSite:true}:{};state.visible={};state.help={};
+ state.editing=false;state.renaming=false;state.draft=customSite?(service==='ecoledirecte'?{url:'https://www.ecoledirecte.com',customSite:true}:{customSite:true}):{};state.visible={};state.help={};
  state.notice=null;state.health=null;
  const a=state.accounts.find(x=>x.service===service&&(accountId===undefined||x.id===accountId));
  state.accountId=a?.id||'';
@@ -2195,6 +2270,10 @@ document.addEventListener('click',async e=>{
    lightbox.showModal();$('lightbox').dataset.trigger=shot.dataset.lightbox;document.body.classList.add('lightbox-open');$('lightbox').querySelector('[data-lightbox-close]').focus();return
   }
   if(e.target.closest('[data-lightbox-close]')||e.target.id==='lightbox'){$('lightbox').close();return}
+  if(e.target.closest('[data-skip-setup]')){
+   firstRunSkipped=true;storage.set('student-mcp.first-run-skipped','1');render();
+   document.querySelector('.tile')?.focus({preventScroll:true});return;
+  }
   const setup=e.target.closest('[data-setup]');
   if(setup&&state.screen==='onboarding'){await setupAction(setup);return}
   if(e.target.closest('[data-assistant-choose]')){
@@ -2205,9 +2284,16 @@ document.addEventListener('click',async e=>{
    return;
   }
   const guideStep=e.target.closest('[data-guide-step]');if(guideStep&&!state.assistantBusy){assistantJourney.step=Number(guideStep.dataset.guideStep);state.assistantConfirm=false;render();return}
-  if(e.target.closest('[data-guide-next],[data-guide-previous]')&&!state.assistantBusy){assistantJourney.step=Math.max(0,Math.min(2,assistantJourney.step+(e.target.closest('[data-guide-next]')?1:-1)));state.assistantConfirm=false;render();$('setup-title')?.focus({preventScroll:true});return}
+  const guideNav=e.target.closest('[data-guide-next],[data-guide-previous]');
+  if(guideNav&&!state.assistantBusy){
+   const delta=guideNav.hasAttribute('data-guide-next')?1:-1;
+   if(state.screen==='onboarding'&&firstSetup.progress?.step==='web'){
+    firstSetup.clip=Math.max(0,Math.min(1,firstSetup.clip+delta));render();return;
+   }
+   assistantJourney.step=Math.max(0,Math.min(2,assistantJourney.step+delta));state.assistantConfirm=false;render();$('setup-title')?.focus({preventScroll:true});return;
+  }
  const assistant=e.target.closest('[data-assistant]');if(assistant){openAssistant(assistant.dataset.assistant);return}
-  const assistantMode=e.target.closest('[data-assistant-mode]');if(assistantMode&&!state.assistantBusy){localAssistants.mode=assistantMode.dataset.assistantMode;state.assistantRemoveConfirm=false;state.notice=null;render();if(localAssistants.mode==='local'&&!localAssistants.items)await scanAssistants();return}
+  const assistantMode=e.target.closest('[data-assistant-mode]');if(assistantMode&&!state.assistantBusy){localAssistants.mode=assistantMode.dataset.assistantMode;state.assistantRemoveConfirm=false;state.notice=null;render();if(localAssistants.mode==='local'&&!localAssistants.items)await preloadAssistants();return}
   if(e.target.closest('[data-assistant-scan]')){await scanAssistants();return}
   const localApp=e.target.closest('[data-local-assistant]');if(localApp&&!state.assistantBusy&&!localAssistants.scanning){localAssistants.selected=localAssistants.selected===localApp.dataset.localAssistant?null:localApp.dataset.localAssistant;state.assistantStatus=localAssistants.items.find(app=>app.assistant===localAssistants.selected);state.assistantConfirm=false;state.assistantRemoveConfirm=false;state.notice=null;render();if(localAssistants.selected)document.querySelector('.local-inline-action')?.focus();return}
   const assistantConfirm=e.target.closest('[data-assistant-confirm]');if(assistantConfirm&&!state.assistantBusy){await configureAssistant(assistantConfirm.dataset.assistantConfirm);return}
@@ -2218,7 +2304,7 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-tools]')){state.screen='tools';render();loadTools(state.service);return}
  if(e.target.closest('[data-tools-retry]')){loadTools(state.service);return}
  const schoolRow=e.target.closest('[data-school]');
- if(schoolRow){selectSchool(schoolRow.dataset.school==='custom'?null:schools[+schoolRow.dataset.school]);return}
+ if(schoolRow){selectSchool(schoolRow.dataset.school==='custom'?null:visibleSchoolMatches[+schoolRow.dataset.school]);return}
  const copy=e.target.closest('[data-copy]');
  if(copy){
   e.stopPropagation();const local=copy.dataset.copy==='local',question=copy.dataset.copy==='question';
@@ -2256,7 +2342,7 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
  const opener=e.target.closest('[data-open]');if(opener){
   const guided=tour.searching,missing=state.homeMissing===true;
-  openService(opener.dataset.open,firstSetup.adding?'':undefined,missing);
+  openService(opener.dataset.open,firstSetup.adding||missing?'':undefined,missing);
   if(guided)openTuto($('settings-button'));
   else if(missing)$('f-url')?.focus({preventScroll:true});
   return;

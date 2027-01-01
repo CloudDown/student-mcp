@@ -173,7 +173,7 @@ fn document_tools_direct_agents_to_shareable_pdf_links() {
             "college_document"
         ])
     );
-    for service in Service::ALL.map(Service::id) {
+    for service in ["moodle", "omnivox", "brightspace", "canvas"] {
         let name = format!("{service}_file");
         assert!(!tools.iter().any(|tool| tool["name"] == name));
         let definition = catalogue::platform_tools(service)

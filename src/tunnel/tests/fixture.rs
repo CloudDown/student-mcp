@@ -157,7 +157,12 @@ fn runtime() -> tokio::runtime::Runtime {
 fn reconnects_with_the_same_identity_and_rejects_other_forward_targets() {
     crate::config::tests::with_temp_config(|| {
         crate::config::Settings::default().save().unwrap();
-        let identity = Identity::load(&crate::config::config_path()).unwrap();
+        let identity = Identity::load(
+            &crate::config::config_path(),
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN,
+        )
+        .unwrap();
         let relay = Relay::start(identity.origin.clone());
         let listener = crate::http::bind(0).unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -233,7 +238,12 @@ fn reconnects_with_the_same_identity_and_rejects_other_forward_targets() {
 fn changed_host_key_is_fatal_and_stop_interrupts_the_handshake() {
     crate::config::tests::with_temp_config(|| {
         let path = crate::config::config_path();
-        let identity = Identity::load(&path).unwrap();
+        let identity = Identity::load(
+            &path,
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN,
+        )
+        .unwrap();
         verify_host(&identity.host_file, b"wrong-pinned-key").unwrap();
         let relay = Relay::start(identity.origin);
         let mut tunnel = relay.tunnel(8420);

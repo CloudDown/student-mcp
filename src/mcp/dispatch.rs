@@ -94,6 +94,8 @@ pub(super) fn dispatch_tool_inner(settings: &Settings, name: &str, args: &Value)
         Some(Service::Omnivox) => omnivox_tool(settings, name, args),
         Some(Service::Brightspace) => brightspace_tool(settings, name, args),
         Some(Service::Canvas) => canvas_tool(settings, name, args),
+        Some(Service::EcoleDirecte) => ecoledirecte_tool(settings, name, args),
+        Some(Service::Pronote) => pronote_tool(settings, name, args),
         Some(Service::Moodle) => crate::moodle::dispatch(settings, name, args),
         None if name == "student_status" => student_status(settings),
         None => Err(format!("Unknown tool \"{name}\".")),
@@ -141,4 +143,20 @@ fn canvas_tool(settings: &Settings, name: &str, args: &Value) -> ToolResult {
         .ok_or("Canvas is not configured: connect it in the student-mcp window.")?;
     let client = crate::canvas::CanvasClient::new(config);
     crate::canvas::dispatch(&client, name, args)
+}
+
+fn ecoledirecte_tool(settings: &Settings, name: &str, args: &Value) -> ToolResult {
+    let config = settings
+        .ecoledirecte()
+        .ok_or("EcoleDirecte is not configured: connect it in the student-mcp window.")?;
+    let client = crate::ecoledirecte::EcoleDirecteClient::new(config);
+    crate::ecoledirecte::dispatch(&client, name, args)
+}
+
+fn pronote_tool(settings: &Settings, name: &str, args: &Value) -> ToolResult {
+    let config = settings
+        .pronote()
+        .ok_or("Pronote is not configured: connect it in the student-mcp window.")?;
+    let client = crate::pronote::PronoteClient::new(config);
+    crate::pronote::dispatch(&client, name, args)
 }

@@ -68,6 +68,9 @@ pub(super) struct Profile {
     pub(super) identity: Option<String>,
     #[serde(default)]
     pub(super) storage: BTreeMap<String, String>,
+    /// Service-specific session snapshot (Pronote protocol state).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) session: Option<Value>,
 }
 
 pub(super) fn wait_for_profile(
@@ -137,11 +140,14 @@ pub(super) fn open(
                     Service::Canvas => "/login/canvas",
                     Service::Brightspace => "/d2l/home",
                     Service::Moodle => "/", // SSO navigates directly to launch.php.
+                    Service::EcoleDirecte => "/login",
+                    Service::Pronote => "/pronote/eleve.html",
                 }
             ),
             mobile: json!({"device":crate::config::random_hex(20),"code":"","info":{}}),
             identity: None,
             storage: BTreeMap::new(),
+            session: None,
         };
         save(&metadata, &profile)?;
         profile
@@ -197,6 +203,39 @@ impl Browser {
         save(&self.dir.join("cookies.json"), &cookies)?;
         save(&self.dir.join("session.json"), &self.profile)
     }
+}
+
+/// Read and update a service session snapshot while holding the profile lock.
+pub(crate) fn with_saved_session<T>(
+    token: &str,
+    service: Service,
+    action: impl FnOnce(&mut Value) -> Result<T, String>,
+) -> Result<T, String> {
+    if !is_profile(token) {
+        return Err("This account has no saved browser session. Reconnect it in the app.".into());
+    }
+    let dir = profile_path(token)?;
+    let lock = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(dir.join("profile.lock"))
+        .map_err(|_| "Cannot open browser profile lock.")?;
+    lock.lock_exclusive()
+        .map_err(|_| "Browser profile is busy. Wait for the current operation, then try again.")?;
+    let bytes = fs::read(dir.join("session.json"))
+        .map_err(|_| "Browser profile is missing. Reconnect this account in the app.")?;
+    let mut profile: Profile = serde_json::from_slice(&bytes)
+        .map_err(|_| "Browser profile is invalid; reconnect this account.")?;
+    if profile.service != service {
+        return Err("Browser profile belongs to another service.".into());
+    }
+    let session = profile
+        .session
+        .as_mut()
+        .ok_or("Saved browser session is unavailable. Reconnect this account in the app.")?;
+    let result = action(session)?;
+    save(&dir.join("session.json"), &profile)?;
+    Ok(result)
 }
 
 pub fn remove(token: &str) -> Result<(), String> {

@@ -1,6 +1,6 @@
 # student-mcp guide
 
-A local browser page plus a Rust MCP server, with a built-in srv.us tunnel client.
+A local browser page plus a Rust MCP server, with a built-in public relay tunnel client.
 
 ## Installation
 
@@ -53,7 +53,6 @@ rather than override the warning. See [Apple's instructions](https://support.app
 Your browser opens a local page with accounts, login, verification, and MCP link
 settings. Its separate loopback listener is never forwarded through the tunnel.
 After your first successful school sign-in, Milo asks which assistant you use.
-You can add another school account here before choosing an assistant.
 
 - **On the web**, open your assistant’s settings and follow the two short
   videos. Copy the private link into the connector URL field. If web access
@@ -93,9 +92,10 @@ the startup entry.
 
 On first launch the home page shows only the school search. Type at least two
 letters and choose your school. Searching from home opens the matching platform
-with the school selected; searching from a platform shows only its schools. If a
-search returns no school, choose **Other school** in the results:
-pick its platform, then enter its site address directly. After you finish or
+with the school selected; searching from a platform shows only its schools. Only schools with a known service and address are suggested; the wider
+institution directory remains stored for future mappings. If a search returns no
+school, choose **Other school** in the results: pick its platform, then enter its
+site address directly. After you finish or
 postpone setup, the home page shows your platform tiles, link settings and
 assistant setup.
 
@@ -129,10 +129,24 @@ MFA in the separate sign-in window. A dedicated per-account profile retains the
 session across restarts. If interaction is needed later, disconnect the
 account and connect it again with **Sign in**. The account is saved only after course access is verified.
 Safari on macOS requires **Develop → Allow Remote Automation**, has no headless
-mode, and is limited to Brightspace/Canvas; Moodle browser sign-in and Omnivox
-need Chrome, Chromium or another Chromium-based browser, or Firefox. **Manual
-sign-in** opens the manual methods described below. See
+mode, and is limited to Brightspace/Canvas; Moodle, Omnivox, EcoleDirecte and
+Pronote browser sign-in need Chrome, Chromium or another Chromium-based browser,
+or Firefox. **Manual sign-in** opens the manual methods described below. See
 [browser setup, persistence and test status](BROWSER-AUTH.md).
+
+**EcoleDirecte and Pronote (read-only).** Pick the service in the platform
+picker (or search your school there). EcoleDirecte prefills its central address
+`https://www.ecoledirecte.com`; Pronote asks for your school's address, ending in
+`/pronote/` (for example `https://etab.index-education.net/pronote/`). Select
+**Sign in** and complete login in the browser window; only a private browser
+profile or session snapshot is saved, never the password. Both toolsets cover
+the **cahier de textes / devoirs**, **emploi du temps** and **notes**:
+`ecoledirecte_homework`, `ecoledirecte_timetable`, `ecoledirecte_grades`,
+`pronote_homework`, `pronote_timetable` and `pronote_grades` (plus their
+`*_status` checks). File downloads and write actions are not included yet.
+Pronote sessions can expire server-side; if a tool asks to reconnect, use the
+account screen to sign in again. Dates use `YYYY-MM-DD`; fields come with
+explanation of coverage and HTML where supplied by the school.
 
 **Moodle.** Choose **Sign in** for SSO, MFA and course screenshots. This
 keeps a private browser session alongside the mobile token. Manual sign-in
@@ -482,9 +496,9 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
 ## 4. Automatic public link for web AI
 
 1. Install the app; its single binary includes the SSH tunnel client.
-2. Connect a service. A free, stable srv.us tunnel starts automatically:
-   no additional account, domain, SSH installation or network setup.
-3. Copy the **complete** `https://<stable-id>.srv.us/mcp/<token>` link
+2. Connect a service. A stable `student-mcp.win` relay tunnel starts automatically:
+   no additional account, domain or SSH installation.
+3. Copy the **complete** `https://<stable-id>.student-mcp.win/mcp/<token>` link
    into your AI's **MCP connector settings**, not a chat message. In Claude,
    choose "Continue anyway" if it warns about OAuth.
 4. Keep the app running and the computer awake and online; you can close its
@@ -494,32 +508,38 @@ References: [D2L API authentication](https://docs.valence.desire2learn.com/basic
 
 The tunnel exposes only the app's current loopback HTTP port. The app reconnects
 automatically after a network interruption and stops all tunnel tasks on quit or
-when public access is disabled. **srv.us terminates HTTPS: its operator can
-technically read/alter exchanges and see/reuse the secret link.** No project-hosted
-relay is used. Anyone holding the complete secret link can use your enabled
-tools, so do not share it or include it in screenshots. Prefer local stdio if
-you do not accept this third-party trust.
+when public access is disabled. **The project relay at `student-mcp.win`
+terminates HTTPS: its operator can technically read/alter exchanges and
+see/reuse the secret link.** Anyone holding the complete secret link can use
+your enabled tools, so do not share it or include it in screenshots. Prefer
+local stdio if you do not accept this trust boundary.
+
+The relay defaults to `relay.student-mcp.win:2222` and derives hostnames under
+`student-mcp.win`. Advanced deployments can override `gateway.relay_host`,
+`gateway.relay_port` and `gateway.relay_domain` in
+`~/.config/student-mcp/config.json`.
 
 **The hostname stays the same across app restarts and port changes.** The app
-generates a dedicated SSH key in `~/.config/student-mcp/srvus-key`; back it up privately.
-Deleting that file means a new hostname. The key is not your school login or MCP
-token. `~/.config/student-mcp/srvus-host` records the relay's host key on first use;
-unexpected changes stop public access instead of reconnecting to a different key.
-These paths follow any custom configuration file location. A corrupted identity
-is left unchanged and reported rather than silently resetting your address.
+generates a dedicated SSH key in `~/.config/student-mcp/srvus-key`; back it up
+privately. Deleting that file means a new hostname. The key is not your school
+login or MCP token. A `relay-host-*` file next to the configuration records the
+relay's host key on first use; unexpected changes stop public access instead of
+reconnecting to a different key. These paths follow any custom configuration
+file location. A corrupted identity is left unchanged and reported rather than
+silently resetting your address.
 
-Replace an old Cloudflare connector URL **once** with this new srv.us URL.
-There is no automatic fallback to temporary hostnames. srv.us is best-effort:
-there is no uptime or two-million-user capacity guarantee. Networks blocking
-outbound TCP port 22 prevent the tunnel from connecting. The current MCP server
-answers with JSON rather than SSE. Compatibility with your actual AI client and
-its connector/subscription rules must still be checked.
+Replace an old connector URL **once** with the new `student-mcp.win` URL.
+There is no automatic fallback to temporary hostnames. The relay is
+best-effort: there is no uptime guarantee. Networks blocking outbound TCP port
+2222 prevent the tunnel from connecting. The current MCP server answers with
+JSON rather than SSE. Compatibility with your actual AI client and its
+connector/subscription rules must still be checked.
 
 SSH host verification is trust on first use: the first key is accepted without
 independent authentication, and later changes are refused. The tunnel key does
 not authenticate visitors; the secret MCP token does. School credentials must
 remain local, but tool results are disclosed to the AI provider and the relay.
-See [srv.us documentation](https://docs.srv.us/).
+See [student-mcp.win](https://student-mcp.win).
 
 The token protects the URL: without it you get a 401. You can rotate the token
 by quitting the app, deleting `gateway.token` in `~/.config/student-mcp/config.json`, then
@@ -639,17 +659,19 @@ command there is preserved.
   the **complete** `/mcp/<token>` link, and choose **Continue anyway**. If your
   Claude version offers request headers, use `Authorization: Bearer <token>`.
 - **No public link**: connect a service first, then open link settings for the
-  error. Network failures retry automatically. Check access to `srv.us` on TCP
-  port 22. Identity file errors require checking folder permissions/restoring
-  your backup; they do not silently regenerate an existing key.
-- **srv.us server identity changed**: public access stops. Verify the change
-  with the provider before touching `~/.config/student-mcp/srvus-host`; do not simply
-  delete it to bypass the warning.
+  error. Network failures retry automatically. Check access to
+  `relay.student-mcp.win` on TCP port 2222. Identity file errors require
+  checking folder permissions/restoring your backup; they do not silently
+  regenerate an existing key.
+- **Public relay server identity changed**: public access stops. Verify the
+  change with the relay operator before touching the
+  `~/.config/student-mcp/relay-host-*` file; do not simply delete it to bypass
+  the warning.
 - **Claude reports HTTP 502 or an expired link**: keep the app open. A freshly
   generated hostname may take time to resolve: first wait and retry the same
   link. The app reconnects automatically, keeping that address. Firewalls or
-  srv.us outages can also block it. A stable URL does not make an offline app
-   reachable.
+  relay outages can also block it. A stable URL does not make an offline app
+  reachable.
 
 ## Developer checks and MCP Inspector
 

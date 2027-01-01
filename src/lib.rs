@@ -23,7 +23,7 @@ mod tunnel;
 mod update;
 mod web;
 
-use services::{brightspace, canvas, moodle, omnivox};
+use services::{brightspace, canvas, ecoledirecte, moodle, omnivox, pronote};
 
 pub use config::VERSION;
 pub use request_log::{activity_log_path, mcp_log_path};

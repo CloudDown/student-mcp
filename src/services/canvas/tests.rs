@@ -368,6 +368,8 @@ fn new_tools_use_shared_account_selection_and_catalogue() {
         id: "second".into(),
         service: "canvas".into(),
         canvas: settings.canvas.take(),
+        ecoledirecte: None,
+        pronote: None,
         moodle: None,
         brightspace: None,
         omnivox: None,

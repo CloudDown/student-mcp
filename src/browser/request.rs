@@ -84,6 +84,7 @@ impl Browser {
             }
             Service::Brightspace => url.path().starts_with("/d2l/api/"),
             Service::Moodle => false, // Moodle uses a web-service token after SSO.
+            Service::EcoleDirecte | Service::Pronote => false, // Dedicated service transport.
         };
         if url.origin().ascii_serialization() != self.profile.origin || !allowed {
             return Err("Browser requests are restricted to the connected school API.".into());

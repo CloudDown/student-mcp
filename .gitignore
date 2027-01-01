@@ -43,3 +43,6 @@ node_modules/
 # Generated explainer exports (rebuild from source, never commit)
 /student-mcp-explique.docx
 /student-mcp-explique.pdf
+
+# Local design-inspection artifacts
+.taste-skill/

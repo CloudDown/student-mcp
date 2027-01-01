@@ -1,4 +1,4 @@
-//! Managed srv.us reverse SSH tunnel. No account, external client or daemon.
+//! Managed public relay reverse SSH tunnel. No account, external client or daemon.
 #[path = "tunnel/identity.rs"]
 mod identity;
 #[path = "tunnel/srvus.rs"]

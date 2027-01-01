@@ -182,6 +182,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert b'name="advanced"' not in home and b'Allow changes' not in manage
         assert b"Mail transfer" not in js and b"/assets/outlook.png" not in js
         assert b'id="app-startup"' in page and b'name="autostart"' in page
+        assert b'institution-search.js' not in page
         assert b'id="settings-menu"' in page and b'id="settings-button"' in page and b'id="update-control"' in page
         assert manage.index(b'accountChoices()') < manage.index(b'data-add')
         assert b'class="manage-actions"' not in manage
@@ -201,11 +202,17 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         translated_tool_names = set(re.findall(
             rb"^ (\w+):\['[^']{20,}','[^']{20,}'\]", translations, re.M
         ))
-        assert b"canvas" in home and b"zonecours2.hec.ca" in js
+        assert b"serviceIds.map(serviceTile)" in home and b"zonecours2.hec.ca" in js
+        assert b"const serviceIds=['moodle','omnivox','brightspace','canvas','ecoledirecte','pronote']" in js
         logo_status, logo = request("/assets/moodle.png", auth=False)
         assert logo_status == 200 and logo.startswith(b"\x89PNG\r\n\x1a\n")
         canvas_status, canvas = request("/assets/canvas.png", auth=False)
         assert canvas_status == 200 and canvas.startswith(b"\x89PNG\r\n\x1a\n")
+        for service in ("moodle", "omnivox", "brightspace", "canvas", "ecoledirecte", "pronote"):
+            status, body = request(f"/assets/banner-{service}.webp", auth=False)
+            assert status == 200 and body.startswith(b"RIFF") and body[8:12] == b"WEBP", service
+            icon_status, icon_body = request(f"/assets/{service}.png", auth=False)
+            assert icon_status == 200 and icon_body.startswith(b"\x89PNG\r\n\x1a\n"), service
         for assistant in ("grok", "claude", "chatgpt", "gemini"):
             status, body = request(f"/assets/{assistant}.png", auth=False)
             assert status == 200 and body.startswith(b"\x89PNG\r\n\x1a\n"), assistant
@@ -275,7 +282,7 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert request("/action", {"action": "update"}, auth=False)[0] == 401
         assert request("/tools/moodle", auth=False)[0] == 401
         assert request("/tools/unknown")[0] == 404
-        for service in ("moodle", "omnivox", "brightspace"):
+        for service in ("moodle", "omnivox", "brightspace", "ecoledirecte", "pronote"):
             status, body = request(f"/tools/{service}")
             assert status == 200
             tools = json.loads(body)["tools"]

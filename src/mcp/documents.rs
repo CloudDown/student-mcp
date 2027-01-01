@@ -59,5 +59,8 @@ pub(super) fn document_tool(settings: &Settings, service: Service, args: &Value)
         ConnectionConfig::Omnivox(config) => {
             crate::omnivox::read_file(&crate::omnivox::OmnivoxClient::new(config), args, &query)
         }
+        ConnectionConfig::EcoleDirecte(_) | ConnectionConfig::Pronote(_) => {
+            Err("File downloads are not supported for this service yet.".into())
+        }
     }
 }

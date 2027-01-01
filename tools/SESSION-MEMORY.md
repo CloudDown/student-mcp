@@ -765,3 +765,69 @@ mémoire. Le tampon est maintenant aussi écrit dans un dossier privé.
   benchmark, 2 README, 7 desktop et 8 install réussis ; test stdio réel :
   refus à 1 MiB, proposition sans écriture, confirmation à 3 MiB, fichier
   synthétique de 2,19 MiB relu intact, rejeu refusé, retour automatique.
+
+## 25. Relancer l’interface web de développement
+
+`school-lab/dev.py` lance `cargo build` par défaut avant de démarrer Student MCP,
+afin que les assets web embarqués correspondent aux sources courantes.
+
+- `python3 school-lab/dev.py --fresh` ouvre l’accueil de première utilisation, sans compte.
+- `python3 school-lab/dev.py --scenario empty` lance le scénario avec compte connecté sans données.
+- `python3 school-lab/dev.py --no-build` réutilise le binaire déjà compilé.
+- `--release` sélectionne la compilation release. `--bin <chemin>` utilise le binaire indiqué tel quel.
+
+Une instance déjà lancée utilise toujours son ancien binaire. L’arrêter avec
+Ctrl-C dans son terminal puis relancer la commande pour charger la nouvelle interface.
+
+## 26. Annuaire élargi des établissements (France, Canada, États-Unis)
+
+`website/maintenance/import-institutions.py` construit `website/assets/institutions.js`
+depuis les exports ouverts officiels : lycées ouverts et principaux établissements
+du supérieur en France, établissements CITE 3 et 4+ de Statistique Canada, écoles
+CCD/PSS offrant les grades 9 à 12 et IPEDS actifs diplômants aux États-Unis.
+Le fichier compte 54 620 fiches (FR 5 645 lycées + 241 supérieurs, CA 5 050 + 1 984,
+US 37 648 + 4 052) et pèse environ 3 Mo ; il est chargé à la première recherche,
+jamais au démarrage.
+
+- Le dépôt garde le fichier `website/assets/institutions.js` et le moteur
+  `website/assets/institution-search.js` ; `src/web.rs` continue de les servir.
+- L’application locale n’affiche que les 293 portails vérifiés de
+  `src/resources/web/app.js` : une fiche sans service/portail connu reste dans
+  la base mais n’est pas proposée dans la recherche. Un établissement absent
+  passe par **Autre établissement** (choix de plateforme puis adresse).
+- `website/maintenance/sync-schools.py` exporte noms, sigles et plateformes vers
+  `website/assets/schools.js` pour la vitrine.
+- Vérifications : `tools/test-browser-ui.mjs` couvre l’absence des fiches non
+  mappées (Louis Le Grand, Earl Haig, Stuyvesant, Évry, Palaiseau) et le passage
+  par **Autre établissement**.
+- Vérifications : `cargo test --locked` (372 tests lib + 3 CLI), 20 tests Python,
+  `node tools/test-browser-ui.mjs` et recherche de la vitrine (Louis Le Grand,
+  Earl Haig, Stuyvesant, Boston University, Paris-Saclay).
+
+## 27. Services EcoleDirecte et Pronote (lecture seule)
+
+Ajoutés comme services à part entière (`Service::EcoleDirecte`, `Service::Pronote`) :
+icônes et bannières embarquées, tuiles et sélecteur de plateforme, connexion
+par profil navigateur, outils MCP dédiés et traductions UI.
+
+- **EcoleDirecte** : profil navigateur sur `https://www.ecoledirecte.com` ; le
+  jeton et le compte courants sont lus dans le localStorage du site par un pont
+  de page borné (`src/resources/browser/ecoledirecte.js`) qui appelle
+  `api.ecoledirecte.com/v3/...` avec `X-Token`/`2FA-Token`. Outils : statut,
+  cahier de texte (`date` facultative), emploi du temps, notes.
+- **Pronote** : la page de connexion est instrumentée avant chargement
+  (`src/resources/browser/pronote.js`) pour capturer les réponses
+  `FonctionParametres` et `ParametresUtilisateur` et l'origine `/pronote`. La
+  sonde enregistre dans le profil un instantané de session (session, clé/IV,
+  ordre, ressource, périodes). Les appels suivants utilisent le protocole
+  HTTP/AES (`src/services/pronote.rs`) sans mot de passe, en mettant à jour
+  l'ordre dans le profil sous verrou. Si Pronote expire la session, les outils
+  demandent de reconnecter le compte. Outils : statut, cahier de textes,
+  emploi du temps, notes.
+- Les deux services sont en **lecture seule**, sans téléchargement de fichiers
+  ni actions d'écriture. Safari n'est pas accepté pour ces deux services ; Chrome/
+  Chromium/Firefox sont requis.
+- Vérifications : `cargo test` (376 tests lib + 3 CLI), `tools/test-browser-ui.mjs`
+  (6 tuiles, formulaires des deux services), `tools/test-assistant-guides.mjs`,
+  `cargo fmt --check`, `tools/smoke-web.py`. Le client Pronote a été essayé en
+  direct sur le site de démonstration officiel, sans conserver d'identifiants.

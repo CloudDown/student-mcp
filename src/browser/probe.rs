@@ -76,6 +76,8 @@ impl Browser {
             Service::Canvas => self.probe_canvas(url, origin),
             Service::Brightspace => self.probe_brightspace(url, origin),
             Service::Moodle => self.verify_moodle_session(),
+            Service::EcoleDirecte => self.probe_ecoledirecte(url, origin),
+            Service::Pronote => self.probe_pronote(url, origin),
         }
     }
 

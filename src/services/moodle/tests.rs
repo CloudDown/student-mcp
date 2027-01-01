@@ -655,6 +655,8 @@ fn document_id_reuses_bytes_after_server_stops_and_cannot_cross_accounts() {
         omnivox: None,
         brightspace: None,
         canvas: None,
+        ecoledirecte: None,
+        pronote: None,
     });
     let other = crate::mcp::dispatch_tool(
         &settings,

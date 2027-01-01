@@ -56,6 +56,8 @@ const ON_DEMAND_READS: &[&str] = &[
     "brightspace_notification_subscriptions",
     "canvas_status",
     "canvas_pages",
+    "ecoledirecte_status",
+    "pronote_status",
 ];
 
 pub(super) fn advertised(settings: &Settings) -> Vec<Value> {
@@ -72,7 +74,11 @@ pub(super) fn advertised(settings: &Settings) -> Vec<Value> {
         .cloned()
         .collect();
     if !services.is_empty() {
-        tools.extend(SHARED_READS.iter().map(|read| read.definition(&services)));
+        tools.extend(
+            SHARED_READS
+                .iter()
+                .filter_map(|read| read.definition(&services)),
+        );
         tools.extend(crate::knowledge::definitions(&services));
     }
     for service in services {
@@ -163,21 +169,27 @@ fn shared_property(key: &str, property: &Value) -> Value {
 }
 
 impl SharedRead {
-    fn platform_tool(&self, service: &str) -> &'static Value {
+    fn platform_tool(&self, service: &str) -> Option<&'static Value> {
         let name = format!("{service}_{}", self.suffix);
-        platform_tools(service)
-            .find(|tool| tool["name"] == name)
-            .expect("shared read has a platform tool")
+        platform_tools(service).find(|tool| tool["name"] == name)
     }
 
-    fn definition(&self, services: &[&str]) -> Value {
+    fn definition(&self, services: &[&str]) -> Option<Value> {
+        let services: Vec<&str> = services
+            .iter()
+            .copied()
+            .filter(|service| self.platform_tool(service).is_some())
+            .collect();
+        if services.is_empty() {
+            return None;
+        }
         let mut properties = Map::new();
         properties.insert("service".into(), json!({
             "type":"string", "enum":services, "description":"Service of the account named by the user. See student_status."
         }));
         let mut file_selectors = Vec::new();
-        for service in services {
-            let platform = self.platform_tool(service);
+        for service in &services {
+            let platform = self.platform_tool(service)?;
             let input = &platform["inputSchema"];
             for (key, property) in input["properties"].as_object().expect("tool properties") {
                 let key = shared_key(key);
@@ -207,19 +219,21 @@ impl SharedRead {
         {
             schema["required"] = json!(["service", "course_id"]);
         }
-        json!({
+        Some(json!({
             "name": self.name,
             "description": self.description,
             "inputSchema": schema,
             "annotations": {"readOnlyHint":true, "openWorldHint":true, "destructiveHint":false, "idempotentHint":true}
-        })
+        }))
     }
 
     fn call(&self, settings: &Settings, args: &Value) -> Value {
         let Some(service) = service(args) else {
-            return tool_error("Provide service as moodle, omnivox, brightspace or canvas.");
+            return tool_error("Provide a connected service (moodle, omnivox, brightspace, canvas, ecoledirecte or pronote).");
         };
-        let platform = self.platform_tool(service);
+        let Some(platform) = self.platform_tool(service) else {
+            return tool_error(&format!("{} is not supported for {service}.", self.name));
+        };
         if !read_only(platform) {
             return tool_error("This operation is not a platform read.");
         }
@@ -311,7 +325,7 @@ fn discover(settings: &Settings, service: &str, query: Option<&str>) -> Value {
 
 pub(super) fn student_call(settings: &Settings, args: &Value) -> Value {
     let Some(service) = service(args) else {
-        return tool_error("Provide service as moodle, omnivox, brightspace or canvas.");
+        return tool_error("Provide a connected service (moodle, omnivox, brightspace, canvas, ecoledirecte or pronote).");
     };
     let tool = args
         .get("tool")

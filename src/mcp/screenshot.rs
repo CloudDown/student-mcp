@@ -14,7 +14,7 @@ pub(super) fn student_screenshot(settings: &Settings, args: &Value) -> Value {
         .and_then(Value::as_str)
         .and_then(Service::from_id)
     else {
-        return tool_error("Provide service as moodle, omnivox, brightspace or canvas.");
+        return tool_error("Provide a connected service (moodle, omnivox, brightspace, canvas, ecoledirecte or pronote).");
     };
     let scoped = match accounts::select(settings, service, args, Call::Screenshot) {
         Ok(Some(scoped)) => scoped,

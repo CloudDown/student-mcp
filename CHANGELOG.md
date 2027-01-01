@@ -5,10 +5,31 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **EcoleDirecte and Pronote (read-only).** Both French services can be added
+  from the platform picker with their own icons and browser sign-in. EcoleDirecte
+  uses its central address; Pronote accepts the school's `/pronote/` address.
+  Read-only tools cover homework, timetable and grades. Only the private browser
+  profile or session snapshot is stored; reconnect if the school expires it.
+  File downloads are not included yet.
 - **Guided first setup.** After your first school sign-in, choose a web or
   installed assistant, follow its setup guide and try a question about your
   assignments. Confirm the result to open the dashboard, or choose **Set up
-  later** and resume from the same step. Existing accounts keep their dashboard.
+  later** and resume from the same step. **Set up later** is also available on
+  the first-run school search, opening the dashboard so you can connect or
+  configure later. Existing accounts keep their dashboard.
+- **Quicker local setup.** Local app detection loads in the background when the
+  page opens, so choosing **On this computer** shows detected apps without a
+  scan animation. The assistant choice screen keeps **Set up later** but no
+  longer offers **Add another account**.
+- **Only known school portals in search.** School suggestions come from the
+  verified service list, so every result has a known platform and address. The
+  wider institution directory stays in the dataset for future mappings, but its
+  unmapped schools are no longer offered; use **Other school** to pick a platform
+  and enter an address.
+- **student-mcp.win public relay.** Public links now default to the project
+  relay (`relay.student-mcp.win:2222`) and derive stable per-user hostnames
+  under `student-mcp.win`. Existing tunnel keys are reused; relay host, port
+  and domain remain configurable in `gateway` settings.
 - **Sign in by school name.** Search within a platform or keep the school
   selected on the home screen. Unlisted schools can still use a site address.
   Manual sign-in is a text link below the main button where supported.

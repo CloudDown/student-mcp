@@ -93,6 +93,8 @@ pub(super) fn base_tool_definitions() -> Vec<Value> {
     tools.extend(crate::omnivox::tools());
     tools.extend(crate::brightspace::tools());
     tools.extend(crate::canvas::tools());
+    tools.extend(crate::ecoledirecte::tools());
+    tools.extend(crate::pronote::tools());
     // inputSchema is required by MCP even when a tool takes no arguments.
     // A strict client can reject the entire tools/list result if one is missing.
     for tool in &mut tools {

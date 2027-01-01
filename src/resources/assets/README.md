@@ -52,6 +52,20 @@ https://cdn.jsdelivr.net/npm/simple-icons@15.4.0/icons/canvas.svg
 Rasterized at 256 × 256 with Canvas red `#E72429`. The Canvas brand belongs
 to Instructure; its use here identifies the service only.
 
+`ecoledirecte-icon.png` is the official Mon EcoleDirecte mobile app icon
+(Aplim) from the Apple App Store listing (`id1296851886`), resized to
+256 × 256. The EcoleDirecte brand belongs to Aplim; its use here identifies
+the service only.
+
+`pronote-icon.png` is the official PRONOTE mobile app icon (Index Éducation)
+from the Apple App Store listing (`id1138223804`), resized to 256 × 256. The
+official logo source is also published at
+https://www.index-education.com/contenu/img/fr/PRONOTE.svg. The PRONOTE brand
+belongs to Index Éducation / Docaposte; its use here identifies the service
+only. `banner-ecoledirecte.webp` and `banner-pronote.webp` place those official
+marks on locally drawn decorative backgrounds in the app's service banner
+style.
+
 `claude-icon.png`, `chatgpt-icon.png` and `gemini-icon.png` are the square app
 symbols from [Simple Icons](https://simpleicons.org/) (CC0), downloaded on
 2026-11-08 from simple-icons@13:

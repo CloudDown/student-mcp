@@ -49,6 +49,8 @@ impl Login {
                 origin
             }
             Service::Canvas => crate::config::normalize_canvas_url(origin)?,
+            Service::EcoleDirecte => crate::config::normalize_ecoledirecte_url(origin)?,
+            Service::Pronote => crate::config::normalize_pronote_url(origin)?,
         };
         if !origin.starts_with("https://") {
             return Err("Browser login requires an HTTPS school address.".into());
@@ -65,6 +67,15 @@ impl Login {
                     "Omnivox browser sign-in requires Chrome, Chromium or Firefox; Safari does not support the mobile page bridge."
                         .into(),
                 )
+            }
+            Some(browser)
+                if browser.kind == discovery::BrowserKind::Safari
+                    && matches!(service, Service::EcoleDirecte | Service::Pronote) =>
+            {
+                return Err(format!(
+                    "{} browser sign-in requires Chrome, Chromium or Firefox. Connect on another installed browser.",
+                    service.label()
+                ))
             }
             Some(browser)
                 if browser.kind == discovery::BrowserKind::Safari
@@ -209,6 +220,18 @@ impl Login {
                     token: Some(token),
                 });
             }
+            Service::EcoleDirecte => {
+                settings.ecoledirecte = Some(crate::config::EcoleDirecteSettings {
+                    url: Some(url),
+                    token: Some(token),
+                });
+            }
+            Service::Pronote => {
+                settings.pronote = Some(crate::config::PronoteSettings {
+                    url: Some(url),
+                    token: Some(token),
+                });
+            }
         }
         settings
             .save_service(self.service.id())
@@ -216,7 +239,11 @@ impl Login {
         // A reused Canvas/Omnivox browser handle is not proof that the same
         // student signed in. Never hand the previous person's notes over.
         let current = crate::knowledge::Memory::scoped(&settings, self.service);
-        if matches!(self.service, Service::Canvas | Service::Omnivox) || old_memory != current {
+        if matches!(
+            self.service,
+            Service::Canvas | Service::Omnivox | Service::EcoleDirecte | Service::Pronote
+        ) || old_memory != current
+        {
             if let Some(memory) = old_memory {
                 let _ = memory.clear();
             }

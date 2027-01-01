@@ -12,7 +12,7 @@ use tokio::sync::Semaphore;
 use tokio::time::{sleep, timeout};
 
 enum Failure {
-    Retry(&'static str),
+    Retry(String),
     Fatal(String),
 }
 
@@ -22,11 +22,23 @@ pub(super) fn supervise(
     stop: Receiver<()>,
     events: &Sender<State>,
 ) -> Result<(), String> {
-    supervise_at(port, config_path, stop, events, ("srv.us", 22))
+    let settings = crate::config::Settings::load();
+    if let Some(error) = settings.config_error {
+        return Err(error);
+    }
+    let gateway = settings.gateway;
+    let relay_port = gateway.relay_port();
+    if relay_port == 0 {
+        return Err("The public relay port is invalid.".into());
+    }
+    let identity = Identity::load(&config_path, gateway.relay_host(), gateway.relay_domain())?;
+    let host = identity.relay_host.clone();
+    supervise_identity(port, &identity, stop, events, (&host, relay_port))
 }
 
 // Kept private to the tunnel module: tests use a local SSH peer, never an
 // environment-selected relay or a production fallback.
+#[cfg(test)]
 pub(super) fn supervise_at(
     port: u16,
     config_path: PathBuf,
@@ -34,7 +46,22 @@ pub(super) fn supervise_at(
     events: &Sender<State>,
     peer: (&str, u16),
 ) -> Result<(), String> {
-    let identity = Identity::load(&config_path)?;
+    let settings = crate::config::Settings::load();
+    if let Some(error) = settings.config_error {
+        return Err(error);
+    }
+    let gateway = settings.gateway;
+    let identity = Identity::load(&config_path, gateway.relay_host(), gateway.relay_domain())?;
+    supervise_identity(port, &identity, stop, events, peer)
+}
+
+fn supervise_identity(
+    port: u16,
+    identity: &Identity,
+    stop: Receiver<()>,
+    events: &Sender<State>,
+    peer: (&str, u16),
+) -> Result<(), String> {
     let mut attempt = 0;
     loop {
         if stop.try_recv() != Err(TryRecvError::Empty) {
@@ -49,7 +76,7 @@ pub(super) fn supervise_at(
         let result = runtime.block_on(async {
             tokio::select! {
                 _ = stopped(&stop) => None,
-                failure = connection(port, &identity, events, peer) => Some(failure),
+                failure = connection(port, identity, events, peer) => Some(failure),
             }
         });
         runtime.shutdown_timeout(Duration::from_millis(250));
@@ -57,7 +84,7 @@ pub(super) fn supervise_at(
             None => return Ok(()),
             Some(Failure::Fatal(message)) => return Err(message),
             Some(Failure::Retry(message)) => {
-                let _ = events.send(State::Reconnecting(message.into()));
+                let _ = events.send(State::Reconnecting(message));
                 // Backoff is interruptible, bounded, and never replaces the key.
                 match stop.recv_timeout(retry_delay(attempt)) {
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
@@ -95,7 +122,7 @@ impl client::Handler for Client {
         let checked = offered
             .public_key()
             .to_bytes()
-            .map_err(|_| "Cannot verify the srv.us server identity.".to_string())
+            .map_err(|_| "Cannot verify the public relay server identity.".to_string())
             .and_then(|bytes| verify_host(&self.host_file, &bytes));
         if let Err(message) = checked {
             *self.host_error.lock().unwrap() = Some(message);
@@ -181,7 +208,10 @@ async fn connection(
             if let Some(message) = host_error.lock().unwrap().take() {
                 return Failure::Fatal(message);
             }
-            return Failure::Retry("Cannot reach srv.us. Retrying automatically with the same link. Check your connection; some networks block SSH port 22.");
+            return Failure::Retry(format!(
+                "Cannot reach {}. Retrying automatically with the same link. Check your connection and that this network allows outbound SSH on port {}.",
+                peer.0, peer.1
+            ));
         }
     };
     // Wait for the relay's acknowledgement, not just a derived hostname.
@@ -213,7 +243,10 @@ async fn connection(
     })
     .await;
     if acknowledged != Ok(true) {
-        return Failure::Retry("srv.us did not confirm the public link. Retrying automatically.");
+        return Failure::Retry(format!(
+            "{} did not confirm the public link. Retrying automatically.",
+            peer.0
+        ));
     }
     let _ = events.send(State::Ready(identity.origin.clone()));
     loop {
@@ -227,6 +260,7 @@ async fn connection(
         }
     }
     Failure::Retry(
-        "The public link was interrupted. Reconnecting automatically; its address stays the same.",
+        "The public link was interrupted. Reconnecting automatically; its address stays the same."
+            .into(),
     )
 }

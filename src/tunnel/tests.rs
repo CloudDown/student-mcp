@@ -11,20 +11,40 @@ mod fixture;
 fn identity_persists_and_does_not_depend_on_the_local_port_or_mcp_token() {
     crate::config::tests::with_temp_config(|| {
         let path = crate::config::config_path();
-        let first = Identity::load(&path).unwrap();
+        let first = Identity::load(
+            &path,
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN,
+        )
+        .unwrap();
         let mut settings = crate::config::Settings::default();
         settings.gateway.token = Some(crate::config::random_hex(24));
         settings.gateway.port = Some(8421);
         settings.save().unwrap();
-        let second = Identity::load(&path).unwrap();
+        let second = Identity::load(
+            &path,
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN,
+        )
+        .unwrap();
         assert_eq!(first.origin, second.origin);
         assert_eq!(first.key.public_key(), second.key.public_key());
         assert!(first.origin.starts_with("https://"));
-        assert!(first.origin.ends_with(".srv.us"));
+        assert!(first.origin.ends_with(".student-mcp.win"));
         let other_dir = path.parent().unwrap().join("other");
         std::fs::create_dir_all(&other_dir).unwrap();
-        let other = Identity::load(&other_dir.join("config.json")).unwrap();
+        let other = Identity::load(
+            &other_dir.join("config.json"),
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN,
+        )
+        .unwrap();
         assert_ne!(first.origin, other.origin);
+        let custom = Identity::load(&path, "127.0.0.1", "example.test").unwrap();
+        assert_eq!(custom.relay_host, "127.0.0.1");
+        assert!(custom.origin.ends_with(".example.test"));
+        assert!(Identity::load(&path, "bad host", "student-mcp.win").is_err());
+        assert!(Identity::load(&path, "relay.student-mcp.win", "bad/domain").is_err());
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -46,7 +66,12 @@ fn corrupted_identity_is_never_silently_replaced() {
         let path = crate::config::config_path();
         let key = path.with_file_name("srvus-key");
         std::fs::write(&key, b"invalid").unwrap();
-        assert!(Identity::load(&path).is_err());
+        assert!(Identity::load(
+            &path,
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN
+        )
+        .is_err());
         assert_eq!(std::fs::read(key).unwrap(), b"invalid");
     });
 }
@@ -60,7 +85,12 @@ fn identity_refuses_symlinks_without_touching_their_targets() {
         let target = path.with_file_name("unrelated");
         std::fs::write(&target, b"leave unchanged").unwrap();
         symlink(&target, path.with_file_name("srvus-key")).unwrap();
-        assert!(Identity::load(&path).is_err());
+        assert!(Identity::load(
+            &path,
+            crate::config::DEFAULT_RELAY_HOST,
+            crate::config::DEFAULT_RELAY_DOMAIN
+        )
+        .is_err());
         assert_eq!(std::fs::read(target).unwrap(), b"leave unchanged");
     });
 }
@@ -68,7 +98,7 @@ fn identity_refuses_symlinks_without_touching_their_targets() {
 #[test]
 fn host_key_is_pinned_and_changes_are_refused_without_overwriting() {
     crate::config::tests::with_temp_config(|| {
-        let path = crate::config::config_path().with_file_name("srvus-host");
+        let path = crate::config::config_path().with_file_name("relay-host-test");
         verify_host(&path, b"original").unwrap();
         verify_host(&path, b"original").unwrap();
         assert!(verify_host(&path, b"replacement").is_err());
@@ -82,7 +112,7 @@ fn reconnect_delay_is_bounded_and_stop_clears_the_copyable_url() {
     assert_eq!(retry_delay(2), Duration::from_secs(4));
     assert_eq!(retry_delay(u32::MAX), Duration::from_secs(30));
     let mut tunnel = Tunnel::default();
-    tunnel.state = State::Ready("https://fixture.srv.us".into());
+    tunnel.state = State::Ready("https://fixture.student-mcp.win".into());
     tunnel.stop();
     assert_eq!(tunnel.origin(), None);
     assert_eq!(tunnel.state, State::Stopped);
@@ -134,7 +164,7 @@ fn check_mcp(origin: &str, token: &str) {
     let endpoint = crate::config::mcp_endpoint(origin, token);
     let response = agent.post(&endpoint).set("Accept", "application/json, text/event-stream")
         .send_json(serde_json::json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{
-            "protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"synthetic-srvus-probe","version":"1"}
+            "protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"synthetic-relay-probe","version":"1"}
         }})).unwrap_or_else(|_| panic!("public initialize failed"));
     let session = response.header("Mcp-Session-Id").unwrap().to_string();
     let initialized: serde_json::Value = response.into_json().unwrap();
@@ -154,7 +184,7 @@ fn check_mcp(origin: &str, token: &str) {
 }
 
 #[test]
-#[ignore = "Opens real srv.us tunnels with an isolated, account-free MCP server"]
+#[ignore = "Opens real public relay tunnels with an isolated, account-free MCP server"]
 fn public_mcp_smoke() {
     crate::config::tests::with_temp_config(|| {
         crate::config::Settings::default().save().unwrap();
@@ -179,6 +209,6 @@ fn public_mcp_smoke() {
         assert_eq!(first, second, "restarting must preserve the full link");
         check_mcp(&second, &gateway.token);
         tunnel.stop();
-        eprintln!("Embedded srv.us tunnel: initialize, tools/list, auth denial, stable restart and stop passed; no school accounts used.");
+        eprintln!("Embedded public relay tunnel: initialize, tools/list, auth denial, stable restart and stop passed; no school accounts used.");
     });
 }

@@ -1,9 +1,12 @@
 pub(crate) mod accounts;
 pub(crate) mod brightspace;
 pub(crate) mod canvas;
+pub(crate) mod date;
 mod download;
+pub(crate) mod ecoledirecte;
 pub(crate) mod moodle;
 pub(crate) mod omnivox;
+pub(crate) mod pronote;
 mod route;
 pub(crate) mod write_response;
 
@@ -15,12 +18,20 @@ pub(crate) enum Service {
     Omnivox,
     Brightspace,
     Canvas,
+    EcoleDirecte,
+    Pronote,
 }
 
 impl Service {
     // Keep the historical order in discovery, instructions and student_status.
-    pub(crate) const ALL: [Self; 4] =
-        [Self::Moodle, Self::Omnivox, Self::Brightspace, Self::Canvas];
+    pub(crate) const ALL: [Self; 6] = [
+        Self::Moodle,
+        Self::Omnivox,
+        Self::Brightspace,
+        Self::Canvas,
+        Self::EcoleDirecte,
+        Self::Pronote,
+    ];
 
     pub(crate) fn from_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|service| service.id() == id)
@@ -32,6 +43,8 @@ impl Service {
             Self::Omnivox => "omnivox",
             Self::Brightspace => "brightspace",
             Self::Canvas => "canvas",
+            Self::EcoleDirecte => "ecoledirecte",
+            Self::Pronote => "pronote",
         }
     }
 
@@ -41,6 +54,8 @@ impl Service {
             Self::Omnivox => "Omnivox",
             Self::Brightspace => "Brightspace",
             Self::Canvas => "Canvas",
+            Self::EcoleDirecte => "EcoleDirecte",
+            Self::Pronote => "Pronote",
         }
     }
 }

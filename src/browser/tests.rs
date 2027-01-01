@@ -24,6 +24,7 @@ fn chromium_moodle_screenshot_resumes_without_launching_mobile_login() {
                 mobile: json!({}),
                 identity: Some("52".into()),
                 storage: Default::default(),
+                session: None,
             },
         )
         .unwrap();
@@ -135,6 +136,7 @@ fn chromium_moodle_sso_captures_redirect_and_confirmation_link() {
                         mobile: json!({}),
                         identity: None,
                         storage: Default::default(),
+                        session: None,
                     },
                 )
                 .unwrap();
@@ -194,6 +196,7 @@ fn chromium_moodle_sso_missing_mobile_endpoint_requires_manual() {
                         mobile: json!({}),
                         identity: None,
                         storage: Default::default(),
+                        session: None,
                     },
                 )
                 .unwrap();

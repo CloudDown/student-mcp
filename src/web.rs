@@ -191,7 +191,7 @@ fn serve(port: Option<u16>, open_window: bool) -> Result<(), String> {
 fn manual_login(settings: &Settings, service: &str, id: &str) -> bool {
     let account = settings.for_account(service, id);
     match Service::from_id(service) {
-        Some(Service::Canvas) | None => false,
+        Some(Service::Canvas | Service::EcoleDirecte | Service::Pronote) | None => false,
         Some(Service::Moodle) => account.moodle().is_some() && account.moodle_profile().is_none(),
         Some(kind) => kind
             .connection(&account)
@@ -316,7 +316,15 @@ fn serve_requests(
                 false,
             )
         } else if request.method() == &Method::Get && path.starts_with("/assets/") {
-            let image: Option<(&'static [u8], &'static str)> = match path.as_str() {
+            let asset: Option<(&'static [u8], &'static str)> = match path.as_str() {
+                "/assets/institution-search.js" => Some((
+                    include_bytes!("../website/assets/institution-search.js"),
+                    "text/javascript; charset=utf-8",
+                )),
+                "/assets/institutions.js" => Some((
+                    include_bytes!("../website/assets/institutions.js"),
+                    "text/javascript; charset=utf-8",
+                )),
                 "/assets/app-icon.png" => Some((
                     include_bytes!("resources/assets/app-icon-64.png"),
                     "image/png",
@@ -336,6 +344,38 @@ fn serve_requests(
                 "/assets/canvas.png" => Some((
                     include_bytes!("resources/assets/canvas-icon.png"),
                     "image/png",
+                )),
+                "/assets/ecoledirecte.png" => Some((
+                    include_bytes!("resources/assets/ecoledirecte-icon.png"),
+                    "image/png",
+                )),
+                "/assets/pronote.png" => Some((
+                    include_bytes!("resources/assets/pronote-icon.png"),
+                    "image/png",
+                )),
+                "/assets/banner-ecoledirecte.webp" => Some((
+                    include_bytes!("resources/assets/banner-ecoledirecte.webp"),
+                    "image/webp",
+                )),
+                "/assets/banner-pronote.webp" => Some((
+                    include_bytes!("resources/assets/banner-pronote.webp"),
+                    "image/webp",
+                )),
+                "/assets/banner-moodle.webp" => Some((
+                    include_bytes!("resources/assets/banner-moodle.webp"),
+                    "image/webp",
+                )),
+                "/assets/banner-omnivox.webp" => Some((
+                    include_bytes!("resources/assets/banner-omnivox.webp"),
+                    "image/webp",
+                )),
+                "/assets/banner-brightspace.webp" => Some((
+                    include_bytes!("resources/assets/banner-brightspace.webp"),
+                    "image/webp",
+                )),
+                "/assets/banner-canvas.webp" => Some((
+                    include_bytes!("resources/assets/banner-canvas.webp"),
+                    "image/webp",
                 )),
                 "/assets/claude.png" => Some((
                     include_bytes!("resources/assets/claude-icon.png"),
@@ -568,8 +608,8 @@ fn serve_requests(
                 )),
                 _ => None,
             };
-            if let Some((image, mime)) = image {
-                (200, mime, image.to_vec(), false)
+            if let Some((asset, mime)) = asset {
+                (200, mime, asset.to_vec(), false)
             } else {
                 (404, "text/plain", Vec::new(), false)
             }
@@ -613,7 +653,7 @@ fn serve_requests(
             }
         } else if request.method() == &Method::Get && path == "/state" {
             let mut accounts = Vec::new();
-            for service in ["moodle", "omnivox", "brightspace", "canvas"] {
+            for service in Service::ALL.into_iter().map(Service::id) {
                 for (id, url) in current.account_list(service) {
                     accounts.push(json!({"service":service,"id":id,"name":current.account_name(service, &id),"url":url,"enabled":current.account_enabled(service, &id),"manual_login":manual_login(&current,service,&id)}));
                 }
@@ -1015,6 +1055,9 @@ fn connection_action(args: &Value, pending: &mut Pending) -> Result<Value, Strin
             crate::brightspace::activate(&mut settings, get("url"), get("token"))?
         }
         Service::Canvas => crate::canvas::activate(&mut settings, get("url"), get("token"))?,
+        Service::EcoleDirecte | Service::Pronote => {
+            return Err("Use browser sign-in for this service.".into())
+        }
         Service::Omnivox => {
             if get("token").is_empty() {
                 match crate::omnivox::activate_login(

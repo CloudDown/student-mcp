@@ -22,9 +22,10 @@ A local page opens. Closing the tab leaves a tray icon.
 
 On first launch, search for your school by name and choose it from the results.
 If your school is not listed, choose **Other school** in the empty search
-results, pick its platform, then enter its site address. Select **Sign in** and
-complete sign-in and MFA in your browser. Only a token or a private browser
-profile is saved — never your password.
+results, pick its platform (Moodle, Omnivox, Brightspace, Canvas, EcoleDirecte or
+Pronote), then enter its site address when asked. Select **Sign in** and complete
+sign-in and MFA in your browser. Only a token or a private browser profile is
+saved — never your password.
 
 <p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle with Université de Montréal selected and the Sign in button" /></p>
 
@@ -61,6 +62,6 @@ Name each account and switch on the ones your assistant may use. Anyone with you
 
 ## Privacy
 
-School passwords are not stored. The public link is a secret, and the `srv.us` relay can read traffic. Moodle metadata is cached privately for 15 minutes, without file bytes. MCP requests are logged locally with redacted paths. Run `student-mcp logs` to see tool calls, Moodle requests and file deliveries.
+School passwords are not stored. The public link is a secret, and the `student-mcp.win` relay can read traffic. Moodle metadata is cached privately for 15 minutes, without file bytes. MCP requests are logged locally with redacted paths. Run `student-mcp logs` to see tool calls, Moodle requests and file deliveries.
 
 Guide, changes and maintenance: [tools/GUIDE.md](tools/GUIDE.md) · [CHANGELOG.md](CHANGELOG.md) · MIT code, [GPL-3.0+ Moodle catalogue](src/services/moodle/catalog/LICENSE.md).

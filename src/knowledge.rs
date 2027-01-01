@@ -101,6 +101,7 @@ impl Memory {
                 "file_id": crate::arguments::json_positive_i64(&args["fileid"])?.to_string()
             }),
             Service::Brightspace => json!({"course_id":course,"topic_id":crate::arguments::json_positive_i64(&args["topicid"])?.to_string()}),
+            Service::EcoleDirecte | Service::Pronote => return None,
             Service::Omnivox => {
                 let kind = args["kind"].as_str().unwrap_or("document");
                 if !matches!(kind, "document" | "assignment_instruction" | "corrected") {

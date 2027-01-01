@@ -5,6 +5,9 @@ use url::Url;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const DEFAULT_PORT: u16 = 8420;
+pub const DEFAULT_RELAY_HOST: &str = "relay.student-mcp.win";
+pub const DEFAULT_RELAY_PORT: u16 = 2222;
+pub const DEFAULT_RELAY_DOMAIN: &str = "student-mcp.win";
 pub const MAX_PERSONAL_INSTRUCTIONS: usize = 2000;
 
 /// Validate and normalize one preference shared by every account. The limit
@@ -64,6 +67,14 @@ pub struct GatewaySettings {
     pub public_enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub local_enabled: Option<bool>,
+    /// SSH endpoint of the public relay; defaults to the project relay.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relay_host: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relay_port: Option<u16>,
+    /// Public suffix under which the relay derives stable user hostnames.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relay_domain: Option<String>,
 }
 
 impl GatewaySettings {
@@ -73,6 +84,26 @@ impl GatewaySettings {
 
     pub fn local_enabled(&self) -> bool {
         self.local_enabled.unwrap_or(true)
+    }
+
+    pub fn relay_host(&self) -> &str {
+        self.relay_host
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(DEFAULT_RELAY_HOST)
+    }
+
+    pub fn relay_port(&self) -> u16 {
+        self.relay_port.unwrap_or(DEFAULT_RELAY_PORT)
+    }
+
+    pub fn relay_domain(&self) -> &str {
+        self.relay_domain
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(DEFAULT_RELAY_DOMAIN)
     }
 }
 
@@ -157,6 +188,50 @@ pub struct CanvasConfig {
     pub token: String,
 }
 
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EcoleDirecteSettings {
+    pub url: Option<String>,
+    pub token: Option<String>,
+}
+
+impl std::fmt::Debug for EcoleDirecteSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EcoleDirecteSettings")
+            .field("url", &self.url)
+            .field("token", &self.token.as_ref().map(|_| "[redacted]"))
+            .finish()
+    }
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PronoteSettings {
+    pub url: Option<String>,
+    pub token: Option<String>,
+}
+
+impl std::fmt::Debug for PronoteSettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PronoteSettings")
+            .field("url", &self.url)
+            .field("token", &self.token.as_ref().map(|_| "[redacted]"))
+            .finish()
+    }
+}
+
+#[derive(Clone)]
+pub struct EcoleDirecteConfig {
+    pub base_url: String,
+    pub token: String,
+}
+
+#[derive(Clone)]
+pub struct PronoteConfig {
+    pub base_url: String,
+    pub token: String,
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ResourcePreferences {
@@ -228,6 +303,10 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub canvas: Option<CanvasSettings>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub ecoledirecte: Option<EcoleDirecteSettings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pronote: Option<PronoteSettings>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f32>,
     /// Language selected in the local settings interface.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -273,6 +352,10 @@ pub struct Account {
     pub brightspace: Option<BrightspaceSettings>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canvas: Option<CanvasSettings>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ecoledirecte: Option<EcoleDirecteSettings>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pronote: Option<PronoteSettings>,
 }
 
 #[derive(Debug, Clone)]
@@ -325,6 +408,8 @@ impl Settings {
             "omnivox" => self.omnivox().map(|c| c.base_url),
             "brightspace" => self.brightspace().map(|c| c.base_url),
             "canvas" => self.canvas().map(|c| c.base_url),
+            "ecoledirecte" => self.ecoledirecte().map(|c| c.base_url),
+            "pronote" => self.pronote().map(|c| c.base_url),
             _ => None,
         };
         if let Some(url) = url {
@@ -337,6 +422,8 @@ impl Settings {
                     "omnivox" => account.omnivox.as_ref().and_then(|c| c.url.clone()),
                     "brightspace" => account.brightspace.as_ref().and_then(|c| c.url.clone()),
                     "canvas" => account.canvas.as_ref().and_then(|c| c.url.clone()),
+                    "ecoledirecte" => account.ecoledirecte.as_ref().and_then(|c| c.url.clone()),
+                    "pronote" => account.pronote.as_ref().and_then(|c| c.url.clone()),
                     _ => None,
                 };
                 if let Some(url) = url {
@@ -348,9 +435,16 @@ impl Settings {
     }
 
     fn has_accounts(&self) -> bool {
-        ["moodle", "omnivox", "brightspace", "canvas"]
-            .iter()
-            .any(|service| !self.account_list(service).is_empty())
+        [
+            "moodle",
+            "omnivox",
+            "brightspace",
+            "canvas",
+            "ecoledirecte",
+            "pronote",
+        ]
+        .iter()
+        .any(|service| !self.account_list(service).is_empty())
     }
 
     fn moodle_binding(&self) -> Option<(String, [u8; 32])> {
@@ -395,6 +489,10 @@ impl Settings {
                 "omnivox" => scoped.omnivox = account.and_then(|a| a.omnivox.clone()),
                 "brightspace" => scoped.brightspace = account.and_then(|a| a.brightspace.clone()),
                 "canvas" => scoped.canvas = account.and_then(|a| a.canvas.clone()),
+                "ecoledirecte" => {
+                    scoped.ecoledirecte = account.and_then(|a| a.ecoledirecte.clone())
+                }
+                "pronote" => scoped.pronote = account.and_then(|a| a.pronote.clone()),
                 _ => {}
             }
         }
@@ -569,6 +667,8 @@ impl Settings {
                     "omnivox" => root.omnivox = self.omnivox.clone(),
                     "brightspace" => root.brightspace = self.brightspace.clone(),
                     "canvas" => root.canvas = self.canvas.clone(),
+                    "ecoledirecte" => root.ecoledirecte = self.ecoledirecte.clone(),
+                    "pronote" => root.pronote = self.pronote.clone(),
                     _ => {}
                 }
             } else {
@@ -585,11 +685,19 @@ impl Settings {
                         .then(|| self.brightspace.clone())
                         .flatten(),
                     canvas: (service == "canvas").then(|| self.canvas.clone()).flatten(),
+                    ecoledirecte: (service == "ecoledirecte")
+                        .then(|| self.ecoledirecte.clone())
+                        .flatten(),
+                    pronote: (service == "pronote")
+                        .then(|| self.pronote.clone())
+                        .flatten(),
                 };
                 if account.moodle.is_some()
                     || account.omnivox.is_some()
                     || account.brightspace.is_some()
                     || account.canvas.is_some()
+                    || account.ecoledirecte.is_some()
+                    || account.pronote.is_some()
                 {
                     root.accounts.push(account);
                 }
@@ -691,6 +799,8 @@ impl Settings {
             "omnivox" => self.omnivox = None,
             "brightspace" => self.brightspace = None,
             "canvas" => self.canvas = None,
+            "ecoledirecte" => self.ecoledirecte = None,
+            "pronote" => self.pronote = None,
             _ => {}
         }
     }
@@ -725,7 +835,16 @@ impl Settings {
 
     /// Persist one account's availability without touching saved credentials.
     pub fn set_account_enabled(service: &str, id: &str, enabled: bool) -> Result<Self, String> {
-        if !["moodle", "omnivox", "brightspace", "canvas"].contains(&service) {
+        if ![
+            "moodle",
+            "omnivox",
+            "brightspace",
+            "canvas",
+            "ecoledirecte",
+            "pronote",
+        ]
+        .contains(&service)
+        {
             return Err("Unknown service".into());
         }
         Self::update(|settings| {
@@ -741,11 +860,18 @@ impl Settings {
     }
 
     pub fn services_active(&self) -> Vec<String> {
-        ["moodle", "omnivox", "brightspace", "canvas"]
-            .into_iter()
-            .filter(|id| self.service_enabled(id))
-            .map(str::to_string)
-            .collect()
+        [
+            "moodle",
+            "omnivox",
+            "brightspace",
+            "canvas",
+            "ecoledirecte",
+            "pronote",
+        ]
+        .into_iter()
+        .filter(|id| self.service_enabled(id))
+        .map(str::to_string)
+        .collect()
     }
 
     pub fn omnivox(&self) -> Option<OmnivoxConfig> {
@@ -800,6 +926,42 @@ impl Settings {
             token: token.to_string(),
         })
     }
+
+    pub fn ecoledirecte(&self) -> Option<EcoleDirecteConfig> {
+        let saved = self.ecoledirecte.as_ref()?;
+        let token = saved.token.as_deref()?.trim();
+        if token.is_empty() {
+            return None;
+        }
+        Some(EcoleDirecteConfig {
+            base_url: normalize_ecoledirecte_url(saved.url.as_deref()?).ok()?,
+            token: token.to_string(),
+        })
+    }
+
+    pub fn pronote(&self) -> Option<PronoteConfig> {
+        let saved = self.pronote.as_ref()?;
+        let token = saved.token.as_deref()?.trim();
+        if token.is_empty() {
+            return None;
+        }
+        Some(PronoteConfig {
+            base_url: normalize_pronote_url(saved.url.as_deref()?).ok()?,
+            token: token.to_string(),
+        })
+    }
+}
+
+pub fn is_ecoledirecte_origin(url: &str) -> bool {
+    Url::parse(url)
+        .ok()
+        .and_then(|parsed| parsed.host_str().map(str::to_ascii_lowercase))
+        .is_some_and(|host| {
+            host == "www.ecoledirecte.com"
+                || host == "ecoledirecte.com"
+                || host == "127.0.0.1"
+                || host == "localhost"
+        })
 }
 
 pub fn is_omnivox_host(url: &str) -> bool {
@@ -944,6 +1106,35 @@ pub fn normalize_canvas_url(input: &str) -> Result<String, String> {
         _ => return Err("Use your Canvas site address, e.g. https://zonecours2.hec.ca.".into()),
     }
     Ok(url.origin().ascii_serialization())
+}
+
+pub fn normalize_ecoledirecte_url(input: &str) -> Result<String, String> {
+    let url = parse_site_url(input)?;
+    let host = url.host_str().unwrap_or("").to_ascii_lowercase();
+    if host == "www.ecoledirecte.com"
+        || host == "ecoledirecte.com"
+        || host == "127.0.0.1"
+        || host == "localhost"
+    {
+        if host == "www.ecoledirecte.com" || host == "ecoledirecte.com" {
+            return Ok("https://www.ecoledirecte.com".into());
+        }
+        return Ok(url.origin().ascii_serialization());
+    }
+    Err("Use your EcoleDirecte address, https://www.ecoledirecte.com.".into())
+}
+
+pub fn normalize_pronote_url(input: &str) -> Result<String, String> {
+    let url = parse_site_url(input)?;
+    let host = url.host_str().unwrap_or("").to_ascii_lowercase();
+    if !(url.scheme() == "https" || host == "127.0.0.1" || host == "localhost") {
+        return Err("Use your school Pronote address, https://…/pronote/.".into());
+    }
+    let path = url.path().trim_end_matches('/');
+    if path.is_empty() || path == "/pronote" || path.starts_with("/pronote/") {
+        return Ok(url.origin().ascii_serialization());
+    }
+    Err("Use your school Pronote address, e.g. https://etab.index-education.net/pronote/.".into())
 }
 
 fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -1246,6 +1437,8 @@ pub(crate) mod tests {
                 omnivox: None,
                 brightspace: None,
                 canvas: None,
+                ecoledirecte: None,
+                pronote: None,
             });
         })
         .unwrap();
@@ -1389,6 +1582,8 @@ pub(crate) mod tests {
                 omnivox: None,
                 brightspace: None,
                 canvas: None,
+                ecoledirecte: None,
+                pronote: None,
             });
             settings.save().unwrap();
 
@@ -1689,6 +1884,8 @@ pub(crate) mod tests {
                 }),
                 brightspace: None,
                 canvas: None,
+                ecoledirecte: None,
+                pronote: None,
             });
             settings.save().unwrap();
             let mut moodle = Settings::load().for_account("moodle", "shared");
@@ -1738,5 +1935,90 @@ pub(crate) mod tests {
         assert!(!token_matches("abcd", Some("abc")));
         assert!(!token_matches("abcd", Some(&"a".repeat(5000))));
         assert!(token_matches("abcd", Some("abcd")));
+    }
+
+    #[test]
+    fn ecoledirecte_and_pronote_settings_validate_roundtrip_and_disconnect() {
+        with_temp_config(|| {
+            assert_eq!(
+                normalize_ecoledirecte_url("https://www.ecoledirecte.com/login").unwrap(),
+                "https://www.ecoledirecte.com"
+            );
+            assert_eq!(
+                normalize_pronote_url("https://demo.index-education.net/pronote/eleve.html")
+                    .unwrap(),
+                "https://demo.index-education.net"
+            );
+            assert!(normalize_pronote_url("https://example.org/not-pronote").is_err());
+            assert!(normalize_ecoledirecte_url("https://evil.example").is_err());
+
+            let profile = "browser-profile:0123456789abcdef0123456789abcdef";
+            let mut settings = Settings::default();
+            settings.ecoledirecte = Some(EcoleDirecteSettings {
+                url: Some("https://www.ecoledirecte.com".into()),
+                token: Some(profile.into()),
+            });
+            settings.pronote = Some(PronoteSettings {
+                url: Some("https://demo.index-education.net".into()),
+                token: Some(profile.into()),
+            });
+            settings.save().unwrap();
+            let loaded = Settings::load();
+            assert_eq!(loaded.ecoledirecte().unwrap().token, profile);
+            assert_eq!(
+                loaded.pronote().unwrap().base_url,
+                "https://demo.index-education.net"
+            );
+            assert_eq!(loaded.services_active(), vec!["ecoledirecte", "pronote"]);
+            assert_eq!(
+                loaded.account_list("ecoledirecte")[0].1,
+                "https://www.ecoledirecte.com"
+            );
+            assert!(!format!("{:?}", loaded.ecoledirecte).contains("0123456789"));
+            assert!(!format!("{:?}", loaded.pronote).contains("0123456789"));
+            let mut disabled = loaded.clone();
+            disabled.disable("ecoledirecte");
+            disabled.save().unwrap();
+            assert!(Settings::load().ecoledirecte().is_none());
+            assert!(Settings::load().pronote().is_some());
+        });
+    }
+
+    #[test]
+    fn ecoledirecte_and_pronote_accounts_scope_and_persist_separately() {
+        with_temp_config(|| {
+            let profile = "browser-profile:9876543210abcdef9876543210abcdef";
+            let mut first = Settings::default().for_account("pronote", "lycee");
+            first.pronote = Some(PronoteSettings {
+                url: Some("https://lycee.index-education.net".into()),
+                token: Some(profile.into()),
+            });
+            first.save_service("pronote").unwrap();
+            let mut second = Settings::default().for_account("ecoledirecte", "college");
+            second.ecoledirecte = Some(EcoleDirecteSettings {
+                url: Some("https://www.ecoledirecte.com".into()),
+                token: Some(profile.into()),
+            });
+            second.save_service("ecoledirecte").unwrap();
+            let loaded = Settings::load();
+            assert_eq!(loaded.account_list("pronote").len(), 1);
+            assert_eq!(loaded.account_list("ecoledirecte").len(), 1);
+            assert_eq!(
+                loaded
+                    .for_account("pronote", "lycee")
+                    .pronote()
+                    .unwrap()
+                    .base_url,
+                "https://lycee.index-education.net"
+            );
+            assert_eq!(
+                loaded
+                    .for_account("ecoledirecte", "college")
+                    .ecoledirecte()
+                    .unwrap()
+                    .base_url,
+                "https://www.ecoledirecte.com"
+            );
+        });
     }
 }

@@ -55,6 +55,8 @@ fn multiple_accounts_require_explicit_routing_and_do_not_leak_tokens() {
             omnivox: None,
             brightspace: None,
             canvas: None,
+            ecoledirecte: None,
+            pronote: None,
         }],
         ..Default::default()
     };
@@ -103,6 +105,8 @@ fn two_moodle_accounts() -> Settings {
             omnivox: None,
             brightspace: None,
             canvas: None,
+            ecoledirecte: None,
+            pronote: None,
         }],
         account_names: [
             ("moodle/moodle".into(), "Léa".into()),
@@ -265,7 +269,14 @@ fn student_screenshot_is_read_only_and_requires_a_browser_profile() {
     assert_eq!(screenshot["annotations"]["readOnlyHint"], true);
     assert_eq!(
         screenshot["inputSchema"]["properties"]["service"]["enum"],
-        json!(["moodle", "omnivox", "brightspace", "canvas"])
+        json!([
+            "moodle",
+            "omnivox",
+            "brightspace",
+            "canvas",
+            "ecoledirecte",
+            "pronote"
+        ])
     );
     let result = dispatch_tool(
         &settings,

@@ -30,7 +30,7 @@ const context=vm.createContext({
 });
 vm.runInContext(source.slice(0,source.lastIndexOf('refresh();const timer='))+`
  render=()=>{};
- globalThis.fixture={state,localAssistants,assistantJourney,openAssistant,assistantScreen,scanAssistants,configureAssistant};
+ globalThis.fixture={state,localAssistants,assistantJourney,openAssistant,assistantScreen,scanAssistants,preloadAssistants,configureAssistant};
 `,context);
 const ui=context.fixture;
 async function click(attribute,value=''){
@@ -43,9 +43,14 @@ await ui.openAssistant('grok');
 assert.equal(requests.length,0,'Opening a web guide must not scan or write');
 assert.match(ui.assistantScreen(),/data-assistant-mode="web" aria-pressed="true"/);
 assert.doesNotMatch(ui.assistantScreen(),/data-local-assistant|data-assistant-setup/);
+const preload=ui.preloadAssistants();
+assert.equal(ui.localAssistants.scanning,false,'Background preload never shows the scan animation');
+assert.deepEqual(requests,[{path:'/assistants',body:null}]);
+await preload;
+assert.equal(ui.localAssistants.items.length,apps.length);
 ui.assistantJourney.step=1;
 await click('assistant-mode','local');
-assert.deepEqual(requests,[{path:'/assistants',body:null}]);
+assert.equal(requests.length,1,'Preloaded apps open without a second scan');
 assert.equal(ui.assistantJourney.step,1,'Local setup must preserve the web step');
 let rendered=ui.assistantScreen();
 assert.doesNotMatch(rendered,/assistant-workspace/i);

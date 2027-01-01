@@ -1,6 +1,9 @@
 //! Resolve a scoped account's connection and manage sign-in from the local UI.
 use super::Service;
-use crate::config::{BrightspaceConfig, CanvasConfig, MoodleConfig, OmnivoxConfig, Settings};
+use crate::config::{
+    BrightspaceConfig, CanvasConfig, EcoleDirecteConfig, MoodleConfig, OmnivoxConfig,
+    PronoteConfig, Settings,
+};
 use crate::moodle::{request_mobile_token, MoodleClient};
 use serde_json::Value;
 
@@ -11,6 +14,8 @@ pub(crate) enum ConnectionConfig {
     Omnivox(OmnivoxConfig),
     Brightspace(BrightspaceConfig),
     Canvas(CanvasConfig),
+    EcoleDirecte(EcoleDirecteConfig),
+    Pronote(PronoteConfig),
 }
 
 impl Service {
@@ -20,6 +25,8 @@ impl Service {
             Self::Omnivox => settings.omnivox().map(ConnectionConfig::Omnivox),
             Self::Brightspace => settings.brightspace().map(ConnectionConfig::Brightspace),
             Self::Canvas => settings.canvas().map(ConnectionConfig::Canvas),
+            Self::EcoleDirecte => settings.ecoledirecte().map(ConnectionConfig::EcoleDirecte),
+            Self::Pronote => settings.pronote().map(ConnectionConfig::Pronote),
         }
     }
 }
@@ -31,6 +38,8 @@ impl ConnectionConfig {
             Self::Omnivox(c) => (&c.base_url, &c.token),
             Self::Brightspace(c) => (&c.base_url, &c.token),
             Self::Canvas(c) => (&c.base_url, &c.token),
+            Self::EcoleDirecte(c) => (&c.base_url, &c.token),
+            Self::Pronote(c) => (&c.base_url, &c.token),
         }
     }
 }
@@ -127,6 +136,14 @@ pub fn test_service(settings: &Settings, id: &str) -> Result<String, String> {
         ConnectionConfig::Canvas(config) => {
             crate::canvas::CanvasClient::new(config).whoami()?;
             Ok("Canvas connected.".into())
+        }
+        ConnectionConfig::EcoleDirecte(config) => {
+            crate::ecoledirecte::EcoleDirecteClient::new(config).whoami()?;
+            Ok("EcoleDirecte connected.".into())
+        }
+        ConnectionConfig::Pronote(config) => {
+            crate::pronote::PronoteClient::new(config).whoami()?;
+            Ok("Pronote connected.".into())
         }
     }
 }

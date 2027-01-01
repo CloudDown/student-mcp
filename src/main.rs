@@ -52,12 +52,12 @@ fn main() {
 
 fn usage() {
     eprintln!(
-        "student-mcp: your local MCP for Moodle, Omnivox, Brightspace and Canvas.
+        "student-mcp: your local MCP for Moodle, Omnivox, Brightspace, Canvas, EcoleDirecte and Pronote.
 
 Commands:
   student-mcp (no command)        stdio MCP server for local AI clients
   student-mcp up [--port=8420]    Local browser configuration + MCP
-                                  (automatic stable public link through srv.us)
+                                  (automatic stable public link through student-mcp.win)
   student-mcp up --background    Start quietly at login (tray only)
   student-mcp install             Opens the local configuration page
   student-mcp settings-url        Print the running local settings URL

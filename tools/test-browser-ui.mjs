@@ -30,7 +30,9 @@ try {
     if(path==='/')return route.fulfill({contentType:'text/html',body:html});
     if(path==='/app.css')return route.fulfill({contentType:'text/css',body:css});
     if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
-    if(/^\/assets\/(moodle|brightspace|omnivox|canvas)\.png$/.test(path))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path.replace('.png','-icon.png'),import.meta.url))});
+    if(['/assets/institution-search.js','/assets/institutions.js'].includes(path))return route.fulfill({contentType:'text/javascript',body:readFileSync(new URL('../website'+path,import.meta.url))});
+    if(/^\/assets\/(moodle|brightspace|omnivox|canvas|ecoledirecte|pronote)\.png$/.test(path))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path.replace('.png','-icon.png'),import.meta.url))});
+    if(/^\/assets\/banner-(moodle|brightspace|omnivox|canvas|ecoledirecte|pronote)\.webp$/.test(path))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(['/assets/livres.webp','/assets/crayon.webp'].includes(path))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path==='/assets/local-hermes.png'||path==='/assets/local-freebuff.png')return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources'+path,import.meta.url))});
     if(path.startsWith('/assets/tuto/'))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources'+path.replace(/^\/assets\/tuto\//,'/assets/tuto/').replace(/\.webp$/,'-256.webp'),import.meta.url))});
@@ -87,6 +89,7 @@ try {
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'1');
   assert.match(await page.locator('.home-coach').innerText(),/Step 1 of 3/);
   assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-sourire/);
+  assert.equal(await page.locator('#personal-button').isVisible(),false,'Personal instructions stay hidden during first-run setup');
   assert.equal(await page.locator('.home-first-run .tile,.home-first-run .link-card,.home-first-run .assistant-entry,.home-first-run .mind-map,.home-first-run .home-platforms,.home-first-run .home-fallback').count(),0,'First-run home offers only school search');
   assert.equal(await page.getByRole('button',{name:'Choose a platform',exact:true}).count(),0,'No permanent platform link under search');
   assert.equal(await page.getByRole('option',{name:'Other school'}).count(),0,'Other school is offered only from search results');
@@ -129,7 +132,10 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'settings-button');
-  // The notebook shows save state without exposing the contents of the draft.
+  // The notebook returns once an account exists, and shows save state without exposing the draft.
+  state.accounts=[{id:'fixture',service:'moodle',url:'https://fixture.example',enabled:true}];
+  await refreshNow();
+  assert.equal(await page.locator('#personal-button').isVisible(),true,'Personal instructions return after first-run setup');
   const personalInput=page.locator('#personal-input'),personalSave=page.locator('#personal-save'),personalStatus=page.locator('#personal-status');
   const personalButton=page.getByRole('button',{name:'Personal instructions',exact:true});
   const personalSummary=page.locator('#personal-summary');
@@ -232,6 +238,8 @@ try {
   await page.locator('#personal-back').click();
   assert.equal(await personalMenu.isHidden(),true);
   assert.equal(await page.locator('#settings-menu').isHidden(),true);
+  state.accounts=[];
+  await refreshNow();
   actions.length=0;
   // The modal reveals the actual control and never forwards a click to a setting.
   const tour=page.locator('#tuto-dialog'),next=page.locator('#tuto-next'),tryIt=page.locator('#tuto-try');
@@ -291,7 +299,10 @@ try {
   await search.press('ArrowDown');
   assert.equal(await search.getAttribute('aria-activedescendant'),'find-opt-0');
   await search.press('Enter');
-  assert.equal(await page.locator('.home-platforms .tile').count(),4,'Unlisted option in home search opens the platform chooser');
+  assert.equal(await page.locator('.home-platforms .tile').count(),6,'Unlisted option in home search opens the platform chooser');
+  assert.equal(await page.locator('.home-platforms .tile[data-open="ecoledirecte"]').count(),1,'EcoleDirecte is offered as a service');
+  assert.equal(await page.locator('.home-platforms .tile[data-open="pronote"]').count(),1,'Pronote is offered as a service');
+  assert.equal(await page.locator('.home-platforms .tile[data-open="ecoledirecte"] img').evaluate(img=>img.decode().then(()=>img.naturalWidth)),256);
   assert.equal(await page.locator('.home-platforms-hint').innerText(),'Choose the platform for your school.');
   assert.equal(await page.locator('.home-platforms .tile').first().evaluate(el=>el===document.activeElement),true,'Missing school opens the platform chooser');
   assert.equal(await page.locator('.home-platforms .link-card,.home-platforms .assistant-entry').count(),0);
@@ -317,6 +328,41 @@ try {
   assert.equal(await page.locator('#school-find').isVisible(),true);
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.equal(await page.locator('.home-platforms .tile,.home-fallback,.home-first-run .link-card,.home-first-run .assistant-entry').count(),0,'Returning home restores the search-only first run');
+  for(const query of ['0750655E','Earl Haig Ontario','Stuyvesant New York']){
+    await search.fill(query);
+    await page.getByRole('option',{name:'Other school'}).waitFor();
+    assert.equal(await page.locator('#find-list .find-row:not(.find-row--custom)').count(),0,`${query} is hidden until it has a known portal`);
+    assert.doesNotMatch(await page.locator('#find-list').innerText(),/Portal to configure/);
+  }
+  await page.getByRole('option',{name:'Other school'}).click();
+  assert.match(await page.locator('.home-platforms-hint').innerText(),/Choose the platform for your school/);
+  await page.locator('.home-platforms .tile[data-open="canvas"]').click();
+  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'');
+  assert.equal(await signIn.isDisabled(),true);
+  assert.deepEqual(actions,[],'Selecting an institution without a portal does not start sign-in');
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await search.fill('zzzz-no-school');
+  await page.getByRole('option',{name:'Other school'}).click();
+  await page.locator('.home-platforms .tile[data-open="ecoledirecte"]').click();
+  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'https://www.ecoledirecte.com','EcoleDirecte prefills its central sign-in address');
+  assert.equal(await page.getByRole('button',{name:'Manual sign-in',exact:true}).count(),0,'EcoleDirecte uses browser sign-in only');
+  assert.equal(await page.getByRole('button',{name:'Sign in',exact:true}).isEnabled(),true);
+  assert.equal(await page.locator('.service-head .service-art').getAttribute('src'),'/assets/banner-ecoledirecte.webp');
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await search.fill('zzzz-no-school');
+  await page.getByRole('option',{name:'Other school'}).click();
+  await page.locator('.home-platforms .tile[data-open="pronote"]').click();
+  assert.equal(await page.getByLabel('Site address',{exact:true}).inputValue(),'','Pronote asks for the school address');
+  assert.equal(await page.getByRole('button',{name:'Sign in',exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:'Manual sign-in',exact:true}).count(),0,'Pronote uses browser sign-in only');
+  await page.getByLabel('Site address',{exact:true}).fill('https://demo.index-education.net/pronote/');
+  assert.equal(await page.getByRole('button',{name:'Sign in',exact:true}).isEnabled(),true);
+  assert.equal(await page.locator('.service-head .service-art').getAttribute('src'),'/assets/banner-pronote.webp');
+  await page.getByRole('button',{name:'Back to services',exact:true}).click();
+  await search.fill('Paris-Saclay');
+  await page.locator('#find-list [role=option]').filter({hasText:'Université Paris-Saclay'}).first().waitFor();
+  assert.equal(await page.locator('#find-list [role=option]').filter({hasText:'Université Évry Paris-Saclay'}).count(),0,'Directory entries without a known portal are not shown');
+  assert.equal(await page.locator('#find-list [role=option]').filter({hasText:'Lycée international Palaiseau Paris-Saclay'}).count(),0,'Other directory entries remain hidden');
   // Version sits bottom-right; appearance and language live inside settings.
   const geometry=await page.locator('#update-label').boundingBox();
   const viewport=page.viewportSize();
@@ -376,8 +422,10 @@ try {
   assert.match(await page.getByRole('option').first().innerText(),/Polytechnique Montréal/);
   await page.getByRole('option').first().click();
   await page.getByRole('combobox',{name:'School',exact:true}).waitFor();
-  const serviceFace=page.locator('.service-banner .lead-face');
-  assert.match(await serviceFace.getAttribute('src'),/milo-curieux/);
+  const serviceArt=page.locator('.service-banner .service-art');
+  assert.equal(await serviceArt.getAttribute('src'),'/assets/banner-moodle.webp');
+  assert.equal(await serviceArt.getAttribute('alt'),'','The service illustration is decorative');
+  await serviceArt.evaluate(img=>img.decode());
   assert.equal(await page.locator('.service-identity h1').innerText(),'Moodle');
   assert.equal(await page.locator('.form-screen .hint').count(),0,'The sign-in form has no informational warning');
   const manual=page.getByRole('button',{name:'Manual sign-in',exact:true});
@@ -420,7 +468,7 @@ try {
   await page.getByRole('combobox').fill('trent');
   assert.equal(await page.getByText('No school found',{exact:true}).count(),0);
   await page.getByRole('combobox').fill('garneau');
-  await page.getByRole('option',{name:/Garneau/}).click();
+  await page.getByRole('option',{name:'Cégep Garneau Omnivox',exact:true}).click();
   assert.equal(await search.inputValue(),'Cégep Garneau');
   await manual.click();
   assert.equal(await page.getByLabel('Omnivox address',{exact:true}).inputValue(),'https://cegepgarneau.omnivox.ca');
@@ -445,7 +493,7 @@ try {
   assert.equal(await signIn.isDisabled(),true);
   await page.getByLabel('Site address',{exact:true}).fill('school.brightspace.com');
   await startSignIn();
-  assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
+  assert.equal(await serviceArt.getAttribute('src'),'/assets/banner-brightspace.webp');
   state.browser_login.progress={phase:'opening'};
   await refreshNow();
   await page.getByText('Opening the sign-in window…',{exact:true}).waitFor();
@@ -464,14 +512,11 @@ try {
   await spotlight('.setup-web-apps');
   await page.keyboard.press('Escape');
   assert.match(await page.locator('.setup-coach').innerText(),/Your Brightspace account is connected/);
+  assert.equal(await page.locator('#personal-button').isVisible(),false,'Personal instructions stay hidden during first setup');
   assert.equal(await page.locator('.manage-card,.mind-map,.link-card,.assistant-entry').count(),0);
-  await page.locator('[data-setup=add]').click();
+  assert.equal(await page.locator('[data-setup=add]').count(),0,'The assistant choice has no Add another account link');
+  assert.equal(await page.locator('[data-setup=later]').count(),1,'Set up later stays available on the assistant choice');
   assert.equal(await page.locator('.mind-map').count(),0);
-  await search.fill('definitely unknown');
-  await page.getByRole('option',{name:'Other school'}).click();
-  await page.locator('[data-open=brightspace]').click();
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
-  await page.locator('.service-head [data-screen=home]').click();
   await page.locator('[data-setup=later]').click();
   await page.getByRole('button',{name:'Resume setup'}).waitFor();
   assert.equal(state.onboarding.deferred,true);
@@ -488,7 +533,7 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('[data-action="edit"]').count(),0,'Browser sign-in has no credentials to edit');
   assert.equal(await page.getByRole('button',{name:'Disconnect',exact:true}).count(),1);
-  assert.match(await serviceFace.getAttribute('src'),/milo-clin-doeil/);
+  assert.equal(await serviceArt.getAttribute('src'),'/assets/banner-brightspace.webp');
   assert.equal(await page.locator('.account-row.active.is-connected').count(),1);
   assert.equal(await page.locator('[data-action="account-info"],[data-action="check"]').count(),0,'Info and Check are gone');
   assert.equal(await page.getByRole('button',{name:'Account information',exact:true}).count(),0);
@@ -504,7 +549,6 @@ try {
   await page.locator('.service-lead.is-checking').waitFor();
   assert.equal(await page.locator('.account-row.is-checking .switch').isChecked(),true);
   assert.equal(await page.locator('.account-row.is-connected').count(),0);
-  assert.match(await serviceFace.getAttribute('src'),/milo-reflechi/);
   finishCheck();checkGate=null;
   await page.getByText(checkError,{exact:true}).waitFor();
   assert.equal(await page.locator('.account-row.active.is-failed [role="alert"]').count(),1);
@@ -775,7 +819,7 @@ try {
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2','After connecting an account, the home coach points to the assistant step');
   assert.doesNotMatch(await page.locator('.home-coach').innerText(),/Step \d of 3/,'The dashboard does not reintroduce the first-run counter');
   assert.equal(await page.locator('.home-first-run').count(),0);
-  assert.equal(await page.locator('.tile').count(),4,'Connected home brings services and setup controls back');
+  assert.equal(await page.locator('.tile').count(),6,'Connected home brings services and setup controls back');
   assert.equal(await page.locator('.link-card').count(),1);
   assert.equal(await page.locator('.assistant-entry').count(),1);
   assert.equal(await page.locator('.home-fallback,.home-platforms').count(),0);
@@ -838,7 +882,7 @@ try {
     const radius=back&&getComputedStyle(back).borderRadius;
     return Boolean(radius)&&radius!=='0px';
   });
-  serviceBackRadius=await page.locator('.service-head .back[data-screen="home"]').evaluate(el=>getComputedStyle(el).borderRadius);
+  serviceBackRadius=await page.evaluate(()=>getComputedStyle(document.querySelector('.service-head .back[data-screen="home"]')).borderRadius);
   assert.match(await page.locator('.service-lead').innerText(),/account is paused/);
   assert.equal(await page.locator('.service-lead.is-connected').count(),0);
   await tourFromHelp();
@@ -868,7 +912,7 @@ try {
   await page.locator('.link-open[data-screen="links"]').click();
   await page.locator('.links-heading h1').waitFor();
   assert.equal(await page.locator('.links-heading .back').isVisible(),true);
-  assert.equal(await page.locator('.links-heading .back').evaluate(el=>getComputedStyle(el).borderRadius),serviceBackRadius,'Back button keeps one shape across screens');
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.links-heading .back')).borderRadius),serviceBackRadius,'Back button keeps one shape across screens');
   assert.equal(await page.locator('.link-setting .section-label').count(),2);
   assert.equal(await page.locator('.links-view .status-dot, .links-view .node-dot').count(),0,'Link cards have no status dots');
   assert.doesNotMatch(await page.locator('.links-view').innerText(),/\bActive\b|\bActif\b/);
@@ -942,6 +986,22 @@ try {
     assert.ok(await page.getByRole('button',{name:button,exact:true}).isEnabled());
     assert.equal(await page.evaluate(()=>state.draft.url),'https://moodle.concordia.ca/moodle');
   }
+  // First-run search can be skipped; the skipped dashboard persists across reloads.
+  state.accounts=[];state.onboarding=null;state.browser_login=null;
+  await page.evaluate(()=>{localStorage.removeItem('student-mcp.first-run-skipped');state.accounts=[];state.onboarding=null;state.screen='home';state.service='';return refresh()});
+  await page.locator('.home-first-run').waitFor();
+  const skipSetup=page.locator('[data-skip-setup]');
+  assert.equal(await skipSetup.count(),1,'School search offers Set up later');
+  await skipSetup.click();
+  assert.equal(await page.locator('.home-first-run').count(),0,'Skipping leaves the first-run search screen');
+  assert.equal(await page.locator('.home-coach').count(),0,'Skipped first run hides the setup coach');
+  assert.equal(await page.locator('.tile').count(),6,'Skipped first run exposes the service tiles');
+  assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('tile')),true,'Skipping moves focus to the first service');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('student-mcp.first-run-skipped')),'1');
+  await page.reload();
+  await page.locator('.tile').first().waitFor();
+  assert.equal(await page.locator('.home-first-run').count(),0,'Skipped first run stays skipped after reload');
+  assert.equal(await page.locator('.tile').count(),6);
   assert.deepEqual(errors,[]);
   console.log('Browser UI passed: sign-in, account selection and access, connection checks, keyboard, tour and assistant setup.');
 } finally {await browser.close()}

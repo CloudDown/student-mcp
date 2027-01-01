@@ -13,7 +13,7 @@ if(shots)mkdirSync(shots,{recursive:true});
 const html=readFileSync(new URL('../src/resources/web/index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../src/resources/web/app.css',import.meta.url),'utf8');
 const js=readFileSync(new URL('../src/resources/web/app.js',import.meta.url),'utf8');
-const assetNames={moodle:'moodle-icon',omnivox:'omnivox-icon',brightspace:'brightspace-icon',canvas:'canvas-icon',grok:'grok-icon',claude:'claude-icon',chatgpt:'chatgpt-icon',gemini:'gemini-icon','app-icon':'app-icon-64'};
+const assetNames={moodle:'moodle-icon',omnivox:'omnivox-icon',brightspace:'brightspace-icon',canvas:'canvas-icon',ecoledirecte:'ecoledirecte-icon',pronote:'pronote-icon',grok:'grok-icon',claude:'claude-icon',chatgpt:'chatgpt-icon',gemini:'gemini-icon','app-icon':'app-icon-64'};
 const fixture={accounts:[
  {id:'fixture',service:'moodle',url:'https://school.example',enabled:true},
  {id:'paused',service:'omnivox',url:'https://college.example',enabled:false},
@@ -38,6 +38,7 @@ try{
     if(assetNames[name])return route.fulfill({contentType:'image/png',body:readFileSync(new URL(`../src/resources/assets/${assetNames[name]}.png`,import.meta.url))});
     if(['local-opencode','local-omp','local-pi'].includes(name))return route.fulfill({contentType:'image/png',body:readFileSync(new URL('../src/resources/assets/'+file,import.meta.url))});
    if(['livres.webp','crayon.webp'].includes(file))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/'+file,import.meta.url))});
+   if(/^banner-(moodle|brightspace|omnivox|canvas|ecoledirecte|pronote)\.webp$/.test(file))return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/'+file,import.meta.url))});
    if(path.startsWith('/assets/tuto/')){
     const face=file.replace('.webp','-256.webp');
     return route.fulfill({contentType:'image/webp',body:readFileSync(new URL('../src/resources/assets/tuto/'+face,import.meta.url))});
@@ -83,7 +84,7 @@ try{
  assert.equal(await page.locator('#personal-hint').count(),0);
  assert.doesNotMatch(await page.locator('.home-coach').innerText(),/Étape \d sur 3/,'A ready link alone is not a successful first question');
  assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-clin-doeil/);
- assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Actif','En pause','Connecter','Connecter']);
+ assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Actif','En pause','Connecter','Connecter','Connecter','Connecter']);
  assert.equal(await page.locator('.tile .dot,.tile .status-dot').count(),0);
  for(const theme of ['light','dark']){
   if(theme==='dark'){await page.locator('#settings-button').click();await page.locator('#theme-toggle').click();await page.keyboard.press('Escape')}
@@ -111,6 +112,8 @@ try{
   assert.deepEqual(serviceBranches,[
    {pathLength:null,dash:'0.01px, 7px'},
    {pathLength:'100',dash:'44px, 12px, 44px, 100px'},
+   {pathLength:null,dash:'none'},
+   {pathLength:null,dash:'none'},
    {pathLength:null,dash:'none'},
    {pathLength:null,dash:'none'},
   ],'Enabled services are dotted, disabled services have one central break, and unconnected services are solid');
@@ -259,7 +262,26 @@ try{
  await page.getByRole('button',{name:'Configurer Claude',exact:true}).click();
    await page.locator('[data-guide-next]').click();
    const webHeader=await assistantHeader();
+   await page.waitForFunction(()=>Array.isArray(localAssistants.items),null,{timeout:3000});
+   const preloadedScans=requests.filter(path=>path==='/assistants').length;
    await page.locator('[data-assistant-mode="local"]').click();
+   await page.locator('[data-local-assistant="claude"]').waitFor();
+   assert.equal(requests.filter(path=>path==='/assistants').length,preloadedScans,'Preloaded apps open without a new scan');
+   assert.equal(await page.evaluate(()=>localAssistants.scanning),false,'Opening preloaded apps shows no scan animation');
+   let finishFirstScan;
+   const firstScanGate=new Promise(resolve=>{finishFirstScan=resolve});
+   await page.route('http://student.test/assistants',async route=>{
+    await firstScanGate;
+    await route.fallback();
+   },{times:1});
+   await page.evaluate(()=>{localAssistants.items=null;render();void scanAssistants({renderStart:true})});
+   try{
+    assert.equal(await page.locator('.local-apps').evaluate(panel=>{
+     const header=panel.querySelector('.local-apps-head');
+     return Math.abs(panel.getBoundingClientRect().bottom-header.getBoundingClientRect().bottom)
+      <=parseFloat(getComputedStyle(panel).borderBottomWidth);
+    }),true,'The initial scan header fills its panel to the bottom border');
+   }finally{finishFirstScan()}
    await page.locator('[data-local-assistant="claude"]').waitFor();
    assert.deepEqual(await assistantHeader(),webHeader,'Opening the local view keeps the web header in place');
    assert.equal(await page.locator('.assistant-workspace').count(),0,'The local view must not show web instructions');
@@ -379,7 +401,7 @@ try{
  const menuBox=await page.locator('#settings-menu').boundingBox();
  assert.ok(menuBox.x>=0&&menuBox.x+menuBox.width<=320&&menuBox.y+menuBox.height<=660,'Mobile submenu stays within the viewport');
  await page.getByRole('button',{name:'Español'}).click();
- assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Activo','En pausa','Conectar','Conectar']);
+ assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Activo','En pausa','Conectar','Conectar','Conectar','Conectar']);
  await page.locator('#settings-button').click();
  await page.getByRole('button',{name:'Ayuda'}).click();
  await page.keyboard.press('ArrowRight');
@@ -404,6 +426,8 @@ try{
  await page.reload();
  await stage('choose');
  assert.equal(await page.locator('.setup-web-apps button').count(),4);
+ assert.equal(await page.locator('[data-setup=add]').count(),0,'The assistant choice has no Add another account link');
+ assert.equal(await page.locator('[data-setup=later]').count(),1,'Set up later stays available on the assistant choice');
  assert.match(await page.locator('.setup-coach').innerText(),/Étape 2 sur 3/);
  for(const theme of ['dark','light']){
   await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
@@ -420,11 +444,18 @@ try{
  for(const id of ['chatgpt','claude','gemini','grok']){
   await page.locator(`[data-setup=web][data-app="${id}"]`).press('Enter');
   await stage('web');
+  assert.equal(await page.locator('.setup-guide').count(),1,'The onboarding guide is the large video view');
+  assert.equal(await page.locator('.setup-columns,.setup-clips,.setup-demo').count(),0,'No split instructions or tabs around the video');
   assert.equal(await page.locator('.guide-shot source').getAttribute('src'),`/assets/guide-${id}-menu.mp4`);
   assert.equal(await page.locator('.first-setup h1').evaluate(h=>h===document.activeElement),true);
   assert.ok(!(await page.locator('.first-setup').innerText()).includes(fixture.link));
-  await page.locator('[data-clip="1"]').press('Enter');
+  assert.ok((await page.locator('.guide-shot').boundingBox()).width>500,'The video takes the large central display');
+  await page.locator('[data-guide-next]').press('Enter');
   assert.equal(await page.locator('.guide-shot source').getAttribute('src'),`/assets/guide-${id}-form.mp4`);
+  assert.equal(await page.locator('.video-steps span').innerText(),'2 / 2');
+  await page.locator('[data-guide-previous]').press('Enter');
+  assert.equal(await page.locator('.guide-shot source').getAttribute('src'),`/assets/guide-${id}-menu.mp4`);
+  await page.locator('[data-guide-next]').press('Enter');
   await page.locator('[data-copy=assistant]').click();
   assert.equal(await page.evaluate(()=>window.fixtureCopied),fixture.link);
   await setup('back').click();
@@ -435,15 +466,16 @@ try{
  await stage('choose');
  await page.locator('[data-app=claude]').click();
  await stage('web');
- assert.equal(await setup('try').isDisabled(),true);
+ assert.equal(await setup('try').count(),0,'The link must be enabled before the continue button appears');
  assert.equal(await page.locator('[data-copy=assistant]').count(),0);
  assert.ok(actions.every(action=>action.action==='onboarding'),'No automatic activation or local setup');
  await setup('enable').click();
  await page.locator('[data-copy=assistant]').waitFor();
+ await setup('try').waitFor();
  fixture.tunnel='Failed(fixture)';
  await page.reload();await stage('web');
- assert.match(await page.locator('.setup-link-state').innerText(),/Lien web indisponible/);
- assert.ok(await setup('try').isDisabled());
+ assert.match(await page.locator('.setup-guide-note').innerText(),/Lien web indisponible/);
+ assert.equal(await setup('try').count(),0);
  await setup('enable').click();
  await page.locator('[data-copy=assistant]').waitFor();
  assert.equal(actions.at(-1).retry,true);
@@ -482,8 +514,11 @@ try{
  fixture.onboarding={step:'choose',deferred:false};
  fixture.public=false;fixture.tunnel='Stopped';actions.length=0;
  await page.reload();await stage('choose');
+ const localScans=requests.filter(path=>path==='/assistants').length;
  await setup('local').press('Enter');await stage('local');
  await page.locator('[data-local-assistant=opencode]').waitFor();
+ assert.equal(requests.filter(path=>path==='/assistants').length,localScans,'Entering local onboarding reuses the background scan');
+ assert.equal(await page.locator('.local-scan[aria-disabled="true"]').count(),0,'Entering local onboarding shows no scan animation');
  assert.equal(await page.locator('.first-setup h1').evaluate(h=>h===document.activeElement),true);
  await page.locator('[data-local-assistant=opencode]').click();
  assert.deepEqual(actions.map(action=>action.action),['onboarding']);
