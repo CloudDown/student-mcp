@@ -1,3 +1,26 @@
+// Sans script, les quatre liens restent directement accessibles.
+const nav = document.querySelector('.nav');
+const toggle = nav.querySelector('.nav-toggle');
+toggle.hidden = false;
+toggle.addEventListener('click', () => {
+  toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') !== 'true');
+});
+function closeNavigation() {
+  toggle.setAttribute('aria-expanded', 'false');
+}
+nav.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+    closeNavigation();
+    toggle.focus();
+  }
+});
+nav.addEventListener('focusout', event => {
+  if (event.relatedTarget && !nav.contains(event.relatedTarget)) closeNavigation();
+});
+document.addEventListener('click', event => {
+  if (!toggle.contains(event.target) && toggle.getAttribute('aria-expanded') === 'true') closeNavigation();
+});
+
 // Le choix reste modifiable, même si le navigateur reconnaît le système.
 const ua = navigator.userAgent;
 const action = document.getElementById('hero-action');
@@ -7,6 +30,8 @@ if (/Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.platform === 'MacIntel'
   const mobileHint = document.querySelector('.install-heading .lead');
   mobileHint.textContent = 'Ouvre cette page sur ton ordinateur.';
   mobileHint.hidden = false;
+  document.querySelector('.phone-url').hidden = false;
+  for (const panel of document.querySelectorAll('.choices > .os-picker, .choices > .package')) panel.hidden = true;
 } else {
   const id = /Windows NT/i.test(ua) ? 'windows' : /Macintosh/i.test(ua) ? 'macos' : /Linux/i.test(ua) && !/CrOS/i.test(ua) ? 'linux' : null;
   if (id) {
@@ -24,20 +49,17 @@ if (/Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.platform === 'MacIntel'
   }
 }
 
-// L’annuaire est celui de l’app. Une coche confirme une entrée, sans tester de compte.
+// La coche indique qu'un portail est renseigné dans l'annuaire de l'app.
 if (typeof schoolDirectory !== 'undefined') {
   const section = document.getElementById('ecoles');
   const finder = document.getElementById('finder');
   const input = document.getElementById('school-search');
   const results = document.getElementById('school-results');
   const status = document.getElementById('search-status');
-  const schoolName = document.getElementById('school-instruction');
-  const defaultName = schoolName.textContent;
-  const logos = [...document.querySelectorAll('#card-portals img')];
-  const platformName = Object.fromEntries(logos.map(img => [img.dataset.portal, img.alt]));
-  const platform = document.querySelector('#card-portals span');
+  const schoolName = document.createElement('strong');
   const bridge = document.querySelector('.bridge');
-  const portals = bridge.querySelectorAll('[data-portal]');
+  const portals = [...bridge.querySelectorAll('[data-portal]')];
+  const logos = new Map(portals.map(item => [item.dataset.portal, item.querySelector('img')]));
   const allPlatforms = bridge.getAttribute('aria-label');
   let selectedSchool;
 
@@ -46,29 +68,49 @@ if (typeof schoolDirectory !== 'undefined') {
   const schools = schoolDirectory.map(([name, portal, aliases]) => ({
     name, portal, key: normalize(name), words: normalize(`${name} ${aliases}`).split(' ')
   }));
+  const institutions = typeof InstitutionSearch === 'function'
+    ? new InstitutionSearch(schools.map(school => school.name)) : null;
+
+  function portalIcon(portal) {
+    const icon = logos.get(portal).cloneNode();
+    icon.alt = '';
+    return icon;
+  }
 
   function showSchool(school) {
     selectedSchool = school;
     const portal = school?.portal;
-    const label = platformName[portal] || '';
-    section.classList.toggle('is-verified', Boolean(school));
-    schoolName.textContent = school?.name || defaultName;
-    schoolName.classList.toggle('long-name', schoolName.textContent.length > 32);
-    platform.textContent = label;
-    for (const logo of logos) {
-      logo.hidden = Boolean(school) && logo.dataset.portal !== portal;
-      logo.alt = school ? '' : platformName[logo.dataset.portal];
-    }
-    bridge.classList.toggle('paired', Boolean(school));
-    for (const item of portals) item.hidden = Boolean(school) && item.dataset.portal !== portal;
-    bridge.setAttribute('aria-label', school ? `${label} relié à ChatGPT, Claude, Gemini et Grok par student-mcp` : allPlatforms);
+    section.classList.toggle('is-verified', Boolean(portal));
+    bridge.classList.toggle('paired', Boolean(portal));
+    for (const item of portals) item.hidden = Boolean(portal) && item.dataset.portal !== portal;
+    bridge.setAttribute('aria-label', portal ? `${logos.get(portal).alt} relié à ChatGPT, Claude, Gemini et Grok par student-mcp` : allPlatforms);
+  }
+
+  // Garder le nom complet visible pour un sigle ou quand le champ devient trop étroit.
+  function updateSchoolName() {
+    if (!selectedSchool) return;
+    const fits = input.value === selectedSchool.name && input.scrollWidth <= input.clientWidth;
+    schoolName.classList.toggle('sr-only', fits);
   }
 
   function confirmSchool(school) {
     results.replaceChildren();
     showSchool(school);
     status.classList.remove('sr-only');
-    status.textContent = `École intégrée · ${platformName[school.portal]}`;
+    schoolName.textContent = school.name;
+    updateSchoolName();
+    if (school.portal) {
+      status.replaceChildren(portalIcon(school.portal), schoolName, ` École intégrée · ${logos.get(school.portal).alt}`);
+    } else {
+      status.replaceChildren(schoolName, ` ${school.place} · Portail à configurer dans l’application.`);
+    }
+  }
+
+  function selectSchool(school) {
+    input.value = school.name;
+    confirmSchool(school);
+    if (matchMedia('(pointer: coarse)').matches) input.blur();
+    else input.focus({ preventScroll: true });
   }
 
   function addResult(school) {
@@ -76,19 +118,13 @@ if (typeof schoolDirectory !== 'undefined') {
     const item = document.createElement('li');
     const button = document.createElement('button');
     const caption = document.createElement('span');
-    const logo = logos.find(img => img.dataset.portal === portal).cloneNode();
-    logo.alt = '';
-    logo.hidden = false;
-    caption.textContent = platformName[portal];
+    caption.textContent = portal ? logos.get(portal).alt : `${school.place} · Portail à configurer`;
     button.type = 'button';
     button.setAttribute('aria-label', `${name}, ${caption.textContent}`);
-    button.append(logo, name, caption);
-    button.addEventListener('click', () => {
-      input.value = name;
-      confirmSchool(school);
-      if (matchMedia('(pointer: coarse)').matches) input.blur();
-      else input.focus({ preventScroll: true });
-    });
+    if (portal) button.append(portalIcon(portal));
+    else button.className = 'school-without-portal';
+    button.append(name, caption);
+    button.addEventListener('click', () => selectSchool(school));
     item.append(button);
     results.append(item);
   }
@@ -108,22 +144,27 @@ if (typeof schoolDirectory !== 'undefined') {
     }
     showSchool(null);
     results.replaceChildren();
-    status.classList.toggle('sr-only', matches.length > 0);
     if (query.length < 2) {
+      status.classList.remove('sr-only');
       status.textContent = query ? 'Deux caractères minimum.' : '';
       return;
     }
-    if (!matches.length) {
-      status.textContent = 'Aucun établissement trouvé sous ce nom.';
-      return;
+    if (institutions && !institutions.request) {
+      institutions.load().then(() => { if (!selectedSchool) searchSchools(); });
     }
     const rank = school => school.key.startsWith(query) ? 0 : school.words.includes(query) ? 1 : 2;
     matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fr'));
-    status.textContent = matches.length > 5 ? `5 résultats sur ${matches.length}` :
-      `${matches.length} résultat${matches.length > 1 ? 's' : ''}`;
-    matches.slice(0, 5).forEach(addResult);
+    const displayed = matches.slice(0, 5);
+    const imported = institutions?.find(query, 5 - displayed.length) || [];
+    displayed.push(...imported.map(({n, place}) => ({name: n, place})));
+    status.classList.toggle('sr-only', displayed.length > 0);
+    status.textContent = displayed.length
+      ? `${displayed.length} suggestion${displayed.length > 1 ? 's' : ''}`
+      : 'Aucun établissement trouvé sous ce nom.';
+    displayed.forEach(addResult);
   }
 
+  if ('ResizeObserver' in window) new ResizeObserver(updateSchoolName).observe(input);
   input.addEventListener('input', searchSchools);
   finder.addEventListener('keydown', event => {
     if (event.isComposing) return;
@@ -135,8 +176,8 @@ if (typeof schoolDirectory !== 'undefined') {
       searchSchools();
       input.focus();
     } else if (event.key === 'Enter' && event.target === input && selectedSchool) {
-      input.value = selectedSchool.name;
-      if (matchMedia('(pointer: coarse)').matches) input.blur();
+      event.preventDefault();
+      selectSchool(selectedSchool);
     } else if (event.key === 'Enter' && event.target === input && buttons.length) {
       event.preventDefault();
       buttons[0].click();
@@ -149,32 +190,6 @@ if (typeof schoolDirectory !== 'undefined') {
   finder.hidden = false;
   searchSchools();
 }
-
-// Le scénario de biologie part de 47 points sur 60 et d’un examen sur 40.
-const target = document.getElementById('target');
-function showGrade() {
-  const goal = target.valueAsNumber;
-  const label = `${goal}\u00a0%`;
-  target.setAttribute('aria-valuetext', label);
-  document.getElementById('target-mark').textContent = label;
-  document.getElementById('target-value').textContent = label;
-  const answer = document.getElementById('grade-answer');
-  const detail = document.getElementById('grade-detail');
-  const remaining = goal - 47;
-  const score = answer.querySelector('strong');
-  if (remaining > 40) {
-    score.textContent = '87\u00a0%';
-    answer.replaceChildren('La meilleure note finale possible est ', score, '.');
-    detail.textContent = 'Tu as 47 points sur 60. Même avec 40 sur 40 à l’examen, tu arriverais à 87 points sur 100.';
-  } else {
-    score.textContent = `${(remaining * 100 / 40).toLocaleString('fr-CA')}\u00a0% à l’examen final`;
-    answer.replaceChildren('Il te faut ', score, '.');
-    detail.textContent = `Tu as déjà 47 points sur 60. Il te manque ${remaining} points sur les 40 que vaut l’examen.`;
-  }
-}
-target.addEventListener('input', showGrade);
-showGrade();
-target.closest('label').hidden = false;
 
 if (navigator.clipboard?.writeText) {
   const copy = document.getElementById('copy');

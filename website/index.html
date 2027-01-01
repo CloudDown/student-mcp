@@ -10,10 +10,10 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/dm-sans/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/dm-sans/font.css">
-  <link rel="stylesheet" href="site.css?v=20261231-12">
-  <link rel="stylesheet" id="palette" href="version-14/palette.css">
+  <link rel="stylesheet" href="site.css?v=20270101-6">
   <script defer src="assets/schools.js"></script>
-  <script defer src="site.js?v=20261231-12"></script>
+  <script defer src="assets/institution-search.js"></script>
+  <script defer src="site.js?v=20270101-6"></script>
 </head>
 <body id="haut">
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -30,7 +30,14 @@
   <header>
     <nav class="wrap nav" aria-label="Navigation principale">
       <a class="brand" href="#haut"><img src="assets/masquotte/milo-clin-doeil.webp" alt="" width="48" height="48">student-mcp</a>
-      <div class="nav-links">
+      <button class="bubble-link nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" hidden>
+        Menu
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21">
+          <path d="M3 6h18M3 12h18M3 18h18"/>
+          <path d="m5 5 14 14M5 19 19 5"/>
+        </svg>
+      </button>
+      <div class="nav-links" id="nav-links">
         <a class="bubble-link" href="#ecoles">
           <svg aria-hidden="true" viewBox="0 0 28 28" width="26" height="26">
             <path fill="var(--paper)" d="M6 11v8q8 6.5 16 0v-8"/>
@@ -118,56 +125,34 @@
         <div class="step-copy">
           <h2 id="ecoles-titre"><span class="number">1<svg aria-hidden="true" viewBox="0 0 64 60"><use href="#step-ring"/></svg></span> Trouve ton école</h2>
           <div class="finder" id="finder" hidden>
-            <div class="search-field">
-              <label class="sr-only" for="school-search">Nom ou sigle de ton école</label>
+            <label class="search-field" for="school-search">
+              <span class="sr-only">Nom ou sigle de ton école</span>
               <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
               <svg class="symbol field-check" viewBox="0 0 40 40" aria-hidden="true"><use href="#verified"/></svg>
-              <input id="school-search" type="search" placeholder="Nom ou sigle" autocomplete="off" spellcheck="false" maxlength="120" aria-describedby="search-status" aria-controls="school-results">
-            </div>
+              <input id="school-search" type="search" placeholder="Nom ou sigle" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="120" aria-describedby="search-status" aria-controls="school-results">
+            </label>
             <p id="search-status" role="status" aria-atomic="true"></p>
             <ul id="school-results" aria-label="Établissements correspondants"></ul>
           </div>
           <noscript><p>Dans student-mcp, recherche le nom de ton école.</p></noscript>
         </div>
-        <div class="campus-art">
-          <svg class="campus-doodle" viewBox="0 0 560 320" aria-hidden="true" fill="none">
-            <path fill="var(--tour)" d="M19 157C30 87 124 35 247 22S493 30 531 94c50 85-54 189-215 209S-2 277 19 157Z"/>
-            <path stroke="currentColor" stroke-width="5" stroke-linecap="round" d="m55 84-26-8m40-10L48 39m45 17-3-24"/>
-            <path fill="currentColor" d="M507 90q3 19 20 21-17 2-20 21-2-19-20-21 18-2 20-21Zm28 39q1 11 11 12-10 1-11 13-1-12-11-13 10-1 11-12Z"/>
+        <div class="campus-art" aria-hidden="true">
+          <svg class="campus-doodle" viewBox="0 0 560 336" fill="none">
+            <path fill="var(--campus)" d="M13 225C13 112 165 49 302 64c148 16 243 57 243 151 0 89-99 113-253 113S13 319 13 225Z"/>
+            <g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+              <path stroke-dasharray="6 10" d="M8 125C23 92 69 83 66 64c-2-15-26-8-17 10 8 16 33 12 54-3"/>
+              <path fill="var(--paper)" d="m93 54 68-22-29 55-16-16-11 10 1-19Z"/>
+              <path fill="var(--marker)" d="m93 54 68-22-55 30Z"/>
+              <path fill="currentColor" d="m106 62 55-30-45 39-11 10Z"/>
+            </g>
+            <path class="campus-stars" fill="currentColor" d="M420 39q3 19 21 22-18 2-21 22-3-20-21-22 18-3 21-22Zm35 36q2 11 12 13-10 2-12 13-2-11-12-13 10-2 12-13Z"/>
           </svg>
-          <div class="student-card">
-            <div class="card-band" aria-hidden="true">
-              <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5ZM5 11v5q7 6 14 0v-5M2 9v8"/></svg>student-mcp
-            </div>
-            <div class="portrait" aria-hidden="true">
-              <img src="assets/masquotte/milo-clin-doeil.webp" alt="" width="256" height="256">
-              <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 0C11 8 8 11 0 12c8 1 11 4 12 12 1-8 4-11 12-12C16 11 13 8 12 0Z"/></svg>
-            </div>
-            <div class="identification">
-              <p id="school-instruction">Carte étudiante</p>
-              <div class="card-portals" id="card-portals">
-                <img src="assets/moodle-icon.png" alt="Moodle" data-portal="moodle" width="30" height="30">
-                <img src="assets/omnivox-icon.png" alt="Omnivox" data-portal="omnivox" width="30" height="30">
-                <img src="assets/brightspace-icon.png" alt="Brightspace" data-portal="brightspace" width="30" height="30">
-                <img src="assets/canvas-icon.png" alt="Canvas" data-portal="canvas" width="30" height="30">
-                <span></span>
-              </div>
-            </div>
-            <svg class="barcode" aria-hidden="true" width="100%" height="24">
-              <defs>
-                <pattern id="bars" width="54" height="24" patternUnits="userSpaceOnUse">
-                  <path fill="currentColor" d="M0 0h2v24H0zM4 0h5v24H4zM11 0h1v24h-1zM14 0h2v24h-2zM19 0h4v24h-4zM25 0h2v24h-2zM29 0h1v24h-1zM32 0h3v24h-3zM39 0h1v24h-1zM42 0h6v24h-6zM50 0h1v24h-1z"/>
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#bars)"/>
-            </svg>
-          </div>
+          <img src="assets/campus.svg" width="504" height="336" alt="">
           <svg class="verified-stamp" viewBox="0 0 96 96" aria-hidden="true">
             <path class="sparks" d="m18 18-6-6m36-1V3m28 17 7-7m1 35h9M19 77l-6 6m35 2v8m29-16 6 6M11 48H3" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
             <circle cx="48" cy="48" r="34" fill="currentColor" stroke="white" stroke-width="5"/>
             <path class="tick" pathLength="1" d="m32 47 11 11 22-23" stroke="white" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <img class="books" src="assets/livres.webp" width="424" height="336" alt="">
         </div>
       </div>
     </section>
@@ -223,10 +208,6 @@
             <label><input type="radio" name="example" value="grades" aria-controls="grades"><span><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16v-4h3v4m3 0V8h3v8m3 0V4h3v12"/></svg>Notes</span></label>
             <label><input type="radio" name="example" value="rubric" aria-controls="rubric"><span><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg>Oral</span></label>
           </fieldset>
-          <label class="target" hidden>
-            <span>Note visée <b id="target-value">75&nbsp;%</b></span>
-            <input type="range" id="target" min="50" max="100" value="75">
-          </label>
         </div>
         <div class="chat-art scenarios">
           <div class="chat claude" role="group" aria-label="Exemples fictifs avec Claude" data-ui>
@@ -253,10 +234,10 @@
                 </div>
               </div>
               <div class="scenario" id="grades">
-                <p class="prompt"><span class="sr-only">Étudiant&nbsp;: </span>Il me faut combien au final pour finir à <span id="target-mark">75&nbsp;%</span> en bio&nbsp;?</p>
+                <p class="prompt"><span class="sr-only">Étudiant&nbsp;: </span>Il me faut combien au final pour finir à 75&nbsp;% en bio&nbsp;?</p>
                 <div class="reply">
-                  <p><span class="sr-only">Claude&nbsp;: </span><span id="grade-answer">Il te faut <strong>70&nbsp;% à l’examen final</strong>.</span></p>
-                  <p id="grade-detail">Tu as déjà 47 points sur 60. Il te manque 28 points sur les 40 que vaut l’examen.</p>
+                  <p><span class="sr-only">Claude&nbsp;: </span>Il te faut <strong>70&nbsp;% à l’examen final</strong>.</p>
+                  <p>Tu as déjà 47 points sur 60. Il te manque 28 points sur les 40 que vaut l’examen.</p>
                 </div>
               </div>
               <div class="scenario" id="rubric">
@@ -363,6 +344,10 @@
             <button id="copy" type="button" hidden>Copier la commande</button>
             <span id="copy-status" role="status"></span>
           </section>
+          <p class="phone-url" hidden>
+            <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3.3 3 13.7 0 17M12 3.5c-3 3.3-3 13.7 0 17"/></svg>
+            <code>student-mcp.win</code>
+          </p>
         </div>
         <a class="bubble-link back-top" href="#haut" aria-label="Retour en haut de page" title="Retour en haut de page">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
