@@ -46,3 +46,6 @@ node_modules/
 
 # Local design-inspection artifacts
 .taste-skill/
+
+# Local agent memory (not distributed)
+/tools/SESSION-MEMORY.md

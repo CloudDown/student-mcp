@@ -6,10 +6,10 @@ Un dépôt = un commit. Secrets dans `~/.config/student-mcp/config.json`, jamais
 ## Mémoire de travail
 
 Le contexte de la session sur les documents, la recherche Moodle et les
-optimisations internes est conservé dans [`tools/SESSION-MEMORY.md`](tools/SESSION-MEMORY.md).
-Le lire pour reprendre ces travaux : décisions, contrats, preuves, limites et
-état des changements y sont regroupés. L’état Git indiqué est historique ;
-revérifier le dépôt avant toute modification.
+optimisations internes est conservé localement dans `tools/SESSION-MEMORY.md`
+(fichier ignoré par git, non distribué). Le lire pour reprendre ces travaux :
+décisions, contrats, preuves, limites et état des changements y sont regroupés.
+L’état Git indiqué est historique ; revérifier le dépôt avant toute modification.
 
 - Priorité utilisateur : retrouver les informations vite et éviter de confondre
   aperçu/extrait avec lecture complète. Aucun couplage à Polytechnique.

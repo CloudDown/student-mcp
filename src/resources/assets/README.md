@@ -2,7 +2,7 @@
 
 `app-icon-source.webp` is the mascot source for the student-mcp icons: the
 3D Milo render used on the site, copied from
-`website/assets/masquotte/milo-sourire.webp` (also `diplome.webp`). Its
+`website/assets/diplome.webp`. Its
 transparent background and strong colors keep the mark clear on light and dark
 surfaces.
 
