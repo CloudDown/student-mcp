@@ -20,8 +20,7 @@ A local page opens. Closing the tab leaves a tray icon.
 
 ## 2. Connect your school
 
-On first launch, search your school by name and choose it from the results. The
-platform tiles and setup controls appear after your first account is connected.
+On first launch, search for your school by name and choose it from the results.
 If your school is not listed, choose **Other school** in the empty search
 results, pick its platform, then enter its site address. Select **Sign in** and
 complete sign-in and MFA in your browser. Only a token or a private browser
@@ -29,21 +28,24 @@ profile is saved — never your password.
 
 <p align="center"><img src="tools/screens/moodle.png" width="100%" alt="Moodle with Université de Montréal selected and the Sign in button" /></p>
 
-Name each account and switch on the ones your assistant may use. Several accounts per platform are fine; one link serves them all.
+## 3. Choose your assistant and try a question
+
+<p align="center"><img src="tools/screens/choose.png" width="100%" alt="Milo offers web assistants, an installed app and the option to finish later" /></p>
+
+Choose a web assistant and paste the private link only into its connector settings. Keep this computer awake. For an installed app, select **An app on this computer** and confirm setup.
+
+Ask your assistant “What assignments are due next?” If it can read your courses, select **Yes, it works!** to open your dashboard. **Set up later** lets you resume when you’re ready.
+
+<details>
+<summary>Manage accounts, links and assistants from your dashboard</summary>
+
+Name each account and switch on the ones your assistant may use. Anyone with your private link can use your enabled tools.
 
 <p align="center"><img src="tools/screens/profile.png" width="100%" alt="Moodle account named Léa, with assistant access switch and account controls" /></p>
 
 <p align="center"><img src="tools/screens/omnivox.png" width="100%" alt="School search on the Omnivox sign-in page" /></p>
 
-## 3. Copy your link
-
-<p align="center"><img src="tools/screens/link.png" width="100%" alt="Local and public link cards with copy buttons; URLs are fictitious examples" /></p>
-
-Copy it and keep this computer awake. The link is a secret: anyone who has it can use your enabled tools. Choose **On this computer** or **From the web**.
-
-## 4. Add your assistant
-
-Paste the complete link into the assistant's MCP connector settings, not into a chat. **Set up an assistant** can also configure a local app for you, with no terminal and no public link.
+<p align="center"><img src="tools/screens/link.png" width="100%" alt="Local and public link cards with copy buttons and example addresses" /></p>
 
 <p align="center"><img src="tools/screens/assistant.png" width="100%" alt="On this computer assistant setup with detected local apps, app logos, and a separate not-detected section" /></p>
 
@@ -54,6 +56,8 @@ Paste the complete link into the assistant's MCP connector settings, not into a 
 | Grok | [Grok](https://grok.com/) → + → Connectors → Manage connectors → Custom. |
 | Gemini | Connectors → + Custom. Eligible accounts and regions only. |
 | OpenCode | MCP settings, or stdio: `student-mcp`. |
+
+</details>
 
 ## Privacy
 

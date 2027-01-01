@@ -160,6 +160,8 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
         assert profile["name"] == "Léa" and profile["account_id"] == "moodle"
         setup = json.loads(request('/state')[1])
         assert setup["accounts"][0]["manual_login"] is True
+        assert setup["onboarding"] is None, "Existing accounts keep the dashboard"
+        assert request("/action", {"action": "onboarding", "progress": None}, auth=False)[0] == 401
         assert "fixture" not in json.dumps(profile)
         assert json.loads(config.read_text())["moodle"]["token"] == "fixture"
         assert request('/action', {**rename, "name": ""})[0] == 200
@@ -380,6 +382,20 @@ with tempfile.TemporaryDirectory(prefix="student-mcp-web-") as tmp:
             code, result = check.result(timeout=5)
             assert code == 200 and "Student" in json.loads(result)["message"], (code, result)
 
+            # A first login on the isolated school creates a resumable checkpoint.
+            assert request("/action", {"action": "disconnect", "service": "moodle", "id": "moodle"})[0] == 200
+            assert not json.loads(request("/state")[1])["accounts"]
+            assert request("/action", {"action": "connect", "service": "moodle", "id": "moodle",
+                                       "url": school_url, "token": "fixture"})[0] == 200
+            assert json.loads(request("/state")[1])["onboarding"] == {"step": "choose", "deferred": False}
+            for step, deferred in [("web", True), ("web", False), ("try_web", False)]:
+                progress = {"step": step, "assistant": "chatgpt", "deferred": deferred}
+                status, body = request("/action", {"action": "onboarding", "progress": progress})
+                assert status == 200 and json.loads(body)["onboarding"] == progress
+                assert json.loads(config.read_text())["onboarding"] == progress
+                assert not json.loads(request("/state")[1])["public"]
+            assert request("/action", {"action": "onboarding", "progress": None})[0] == 200
+            assert "onboarding" not in json.loads(config.read_text())
             school_started.clear()
             school_release.clear()
             check = pool.submit(request, "/action", {"action": "check", "service": "moodle", "id": "moodle"})

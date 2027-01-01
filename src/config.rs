@@ -188,6 +188,32 @@ impl std::fmt::Debug for MoodleProfile {
     }
 }
 
+/// Only the local setup page needs this checkpoint. No account data or link is stored in it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(crate) struct Onboarding {
+    #[serde(default)]
+    pub deferred: bool,
+    #[serde(flatten)]
+    pub step: OnboardingStep,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(tag = "step", rename_all = "snake_case")]
+pub(crate) enum OnboardingStep {
+    #[default]
+    Choose,
+    Web {
+        assistant: String,
+    },
+    Local,
+    TryWeb {
+        assistant: String,
+    },
+    TryLocal {
+        assistant: String,
+    },
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -206,6 +232,9 @@ pub struct Settings {
     /// Language selected in the local settings interface.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Absent on existing installations and once setup is complete.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) onboarding: Option<Onboarding>,
     /// Optional personal preferences shared by all accounts and services.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub personal_instructions: Option<String>,
@@ -316,6 +345,12 @@ impl Settings {
             }
         }
         list
+    }
+
+    fn has_accounts(&self) -> bool {
+        ["moodle", "omnivox", "brightspace", "canvas"]
+            .iter()
+            .any(|service| !self.account_list(service).is_empty())
     }
 
     fn moodle_binding(&self) -> Option<(String, [u8; 32])> {
@@ -520,6 +555,7 @@ impl Settings {
                     message,
                 ));
             }
+            let had_accounts = root.has_accounts();
             if service == "moodle" {
                 root.moodle_profiles.remove(id);
                 if self.moodle_profile().is_some() {
@@ -566,6 +602,13 @@ impl Settings {
                 let key = format!("{service}/{id}");
                 root.account_names.remove(&key);
                 root.disabled_accounts.retain(|known| known != &key);
+            }
+            // Browser sign-in, manual sign-in and MFA all commit the account here.
+            // Keep the checkpoint in the same write even if the tab closed during login.
+            if !root.has_accounts() {
+                root.onboarding = None;
+            } else if !had_accounts {
+                root.onboarding = Some(Onboarding::default());
             }
             return root.save_unlocked();
         }

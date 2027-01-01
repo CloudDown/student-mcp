@@ -5,6 +5,10 @@ Notable changes, newest first. Downloads for each release are on the
 
 ## Unreleased
 
+- **Guided first setup.** After your first school sign-in, choose a web or
+  installed assistant, follow its setup guide and try a question about your
+  assignments. Confirm the result to open the dashboard, or choose **Set up
+  later** and resume from the same step. Existing accounts keep their dashboard.
 - **Sign in by school name.** Search within a platform or keep the school
   selected on the home screen. Unlisted schools can still use a site address.
   Manual sign-in is a text link below the main button where supported.

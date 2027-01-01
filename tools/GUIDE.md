@@ -52,9 +52,22 @@ rather than override the warning. See [Apple's instructions](https://support.app
 
 Your browser opens a local page with accounts, login, verification, and MCP link
 settings. Its separate loopback listener is never forwarded through the tunnel.
-For Claude web, wait for a public HTTPS link; a localhost link only works locally.
-**Set up an assistant** under **Your link** opens the assistant guides; see
-[Local AI assistant](#3-local-ai-assistant).
+After your first successful school sign-in, Milo asks which assistant you use.
+You can add another school account here before choosing an assistant.
+
+- **On the web**, open your assistant’s settings and follow the two short
+  videos. Copy the private link into the connector URL field. If web access
+  is off, you can enable it here or go back to choose an installed app.
+- **On this computer**, select a detected app and confirm setup. See
+  [Local AI assistant](#3-local-ai-assistant) for supported apps.
+- **Try a question** in your assistant. If it can read your courses, return to
+  Student MCP and select **Yes, it works!**. Only you confirm the result.
+  The guide does not send the question or read your conversation.
+
+**Set up later** opens the dashboard. Choose **Resume setup** to continue.
+The step, assistant choice and whether you postponed setup are saved locally
+until you finish or disconnect your last school account. Existing installations
+with accounts open their dashboard directly.
 
 Choose **Guided tour** on the home screen or **⚙ Settings → Help** on any
 screen. **Try it** lets you search for your school and continues the
@@ -82,9 +95,9 @@ On first launch the home page shows only the school search. Type at least two
 letters and choose your school. Searching from home opens the matching platform
 with the school selected; searching from a platform shows only its schools. If a
 search returns no school, choose **Other school** in the results:
-pick its platform, then enter its site address directly. Once an account is
-connected, the home page keeps the platform tiles, link settings and assistant
-setup visible.
+pick its platform, then enter its site address directly. After you finish or
+postpone setup, the home page shows your platform tiles, link settings and
+assistant setup.
 
 **Canvas.** Choose your school and select **Sign in**. Canvas only supports
 browser sign-in. student-mcp stores a private browser profile, not a personal

@@ -57,7 +57,7 @@ await page.route('http://student.test/**',async route=>{
 });
 async function shot(name){
   await page.evaluate(()=>document.fonts.ready);
-  await page.locator('.service-head img,.local-apps img:visible').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+  await page.locator('.service-head img,.local-apps img:visible,.first-setup img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   if(errors.length)throw new Error(errors.join('\n'));
   await page.screenshot({path:new URL(name,out).pathname,animations:'disabled'});
 }
@@ -69,10 +69,15 @@ await page.getByRole('option',{name:'Université de Montréal'}).click();
 await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
 await shot('moodle.png');
 state.accounts=[{id:'moodle',service:'moodle',url:'https://studium.umontreal.ca',enabled:true}];
+state.onboarding={step:'choose',deferred:false};
+await page.evaluate(()=>refresh());
+await page.locator('.setup-web-apps').waitFor();
+await page.mouse.move(0,0);
+await shot('choose.png');
+state.onboarding=null;
 state.tunnel='Ready(https://example.srv.us)';
 state.public=true;
 state.link='https://example.srv.us/mcp/your-link';
-await page.getByRole('button',{name:'Back to services',exact:true}).click();
 await page.evaluate(()=>refresh());
 await page.locator('.link-open[data-screen="links"]').click();
 await page.waitForSelector('[data-link-card="public"] .link-detail');

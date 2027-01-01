@@ -131,6 +131,10 @@ fn local_status(computer: &Computer, executable: &Path, assistant: &Assistant) -
     })
 }
 
+pub(crate) fn supports_local_setup(assistant: &str) -> bool {
+    find(assistant).is_ok()
+}
+
 pub fn status(assistant: &str) -> Result<Value, String> {
     if matches!(assistant, "chatgpt" | "grok") {
         return Ok(

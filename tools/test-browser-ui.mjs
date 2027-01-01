@@ -41,6 +41,10 @@ try {
     if(path.startsWith('/assistant/')){const id=path.slice('/assistant/'.length);return route.fulfill({json:{assistant:id,local:id!=='chatgpt',detected:id==='claude',configured:false}})}
     if(path==='/action'){
       const action=route.request().postDataJSON();actions.push(action);
+      if(action.action==='onboarding'){
+        state.onboarding=action.progress;
+        return route.fulfill({json:{onboarding:state.onboarding}});
+      }
       if(action.action==='language'){state.language=action.language;return route.fulfill({json:{}})}
       if(action.action==='links'){state.local=action.local;state.public=action.public;state.tunnel=state.public?'Ready(fixture)':'Stopped';state.link=state.public?'https://student.example/mcp/fixture':'';return route.fulfill({json:{}})}
       if(action.action==='personal_instructions'){
@@ -455,7 +459,25 @@ try {
   await spotlight('.form-screen [role="status"]');
   state.accounts=[{id:'fixture',service:'brightspace',url:'https://school.brightspace.com',manual_login:false}];
   state.browser_login={...state.browser_login,state:'connected'};
+  state.onboarding={step:'choose',deferred:false};
   await refreshNow();
+  await spotlight('.setup-web-apps');
+  await page.keyboard.press('Escape');
+  assert.match(await page.locator('.setup-coach').innerText(),/Your Brightspace account is connected/);
+  assert.equal(await page.locator('.manage-card,.mind-map,.link-card,.assistant-entry').count(),0);
+  await page.locator('[data-setup=add]').click();
+  assert.equal(await page.locator('.mind-map').count(),0);
+  await search.fill('definitely unknown');
+  await page.getByRole('option',{name:'Other school'}).click();
+  await page.locator('[data-open=brightspace]').click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'f-url');
+  await page.locator('.service-head [data-screen=home]').click();
+  await page.locator('[data-setup=later]').click();
+  await page.getByRole('button',{name:'Resume setup'}).waitFor();
+  assert.equal(state.onboarding.deferred,true);
+  await page.locator('[data-open=brightspace]').click();
+  await page.locator('.account-row.active.is-connected').waitFor();
+  await tourFromHelp();
   await spotlight('.account-row.active .account-row-select');
   assert.equal(await page.locator('#tuto-title').innerText(),'Your account');
   assert.equal(await page.locator('#tuto-count').innerText(),'1 / 3','Info and Check are no longer tour steps');
@@ -703,6 +725,7 @@ try {
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.equal(await page.getByRole('checkbox',{name:'Advanced tools'}).count(),0);
   state.accounts=[{id:'moodle',service:'moodle',url:'https://moodle.polymtl.ca',enabled:true,manual_login:false}];
+  state.onboarding=null; // Fixture for an existing installation.
   await refreshNow();
   await page.getByRole('button',{name:'Moodle manage connection',exact:true}).click();
   await page.locator('.service-lead.is-connected').waitFor();
@@ -750,7 +773,7 @@ try {
   assert.equal(await page.evaluate(()=>state.accountId),'moodle');
   await page.getByRole('button',{name:'Back to services',exact:true}).click();
   assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'2','After connecting an account, the home coach points to the assistant step');
-  assert.match(await page.locator('.home-coach').innerText(),/Step 2 of 3/);
+  assert.doesNotMatch(await page.locator('.home-coach').innerText(),/Step \d of 3/,'The dashboard does not reintroduce the first-run counter');
   assert.equal(await page.locator('.home-first-run').count(),0);
   assert.equal(await page.locator('.tile').count(),4,'Connected home brings services and setup controls back');
   assert.equal(await page.locator('.link-card').count(),1);

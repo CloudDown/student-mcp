@@ -49,6 +49,14 @@ try{
    if(path.startsWith('/assistant/'))throw Error('Web guides must not scan individual local assistants');
   if(path==='/action'){
    const action=route.request().postDataJSON();actions.push(action);
+   if(action.action==='onboarding'){
+    fixture.onboarding=action.progress;
+    return route.fulfill({json:{onboarding:fixture.onboarding}});
+   }
+   if(action.action==='links'){
+    fixture.public=action.public;
+    fixture.tunnel=action.public?'Ready(fixture)':'Stopped';
+   }
    if(action.action==='assistant_setup')return route.fulfill({json:{assistant:action.assistant,detected:true,configured:true,reload:action.assistant==='opencode'?'automatic':'restart'}});
    return route.fulfill({json:{}});
   }
@@ -73,8 +81,7 @@ try{
  assert.equal(await page.locator('#personal-label').innerText(),'Consignes personnelles');
  assert.equal(await page.locator('#personal-summary').innerText(),'Pour tes assistants');
  assert.equal(await page.locator('#personal-hint').count(),0);
- assert.equal(await page.locator('.home-coach').getAttribute('data-step'),'3','A ready account and link end the guided path');
- assert.match(await page.locator('.home-coach').innerText(),/Étape 3 sur 3/);
+ assert.doesNotMatch(await page.locator('.home-coach').innerText(),/Étape \d sur 3/,'A ready link alone is not a successful first question');
  assert.match(await page.locator('.coach-face img').getAttribute('src'),/milo-clin-doeil/);
  assert.deepEqual(await page.locator('.tile-status').allTextContents(),['Actif','En pause','Connecter','Connecter']);
  assert.equal(await page.locator('.tile .dot,.tile .status-dot').count(),0);
@@ -383,6 +390,120 @@ try{
  assert.ok(!(await page.locator('#tuto-dialog').innerText()).includes(fixture.link));
  await page.keyboard.press('Escape');
  await noOverflow();
+
+ // The first account starts a separate guided flow. A tunnel, a finished
+ // recording and a copied question must never count as a successful answer.
+ const stage=async id=>{
+  await page.locator(`.first-setup[data-stage="${id}"]`).waitFor();
+  assert.equal(await page.locator('.mind-map,.manage-card').count(),0);
+  await noOverflow();
+ };
+ const setup=name=>page.locator(`[data-setup="${name}"]`).first();
+ fixture.onboarding={step:'choose',deferred:false};
+ actions.length=0;
+ await page.reload();
+ await stage('choose');
+ assert.equal(await page.locator('.setup-web-apps button').count(),4);
+ assert.match(await page.locator('.setup-coach').innerText(),/Étape 2 sur 3/);
+ for(const theme of ['dark','light']){
+  await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+  const logos=await page.locator('.setup-web-apps img').evaluateAll(async images=>{
+   await Promise.all(images.map(img=>img.decode()));
+   return images.filter(img=>img.naturalWidth&&getComputedStyle(img).filter==='none').length;
+  });
+  assert.equal(logos,4,'Web logos must stay visible on white tiles in '+theme+' mode');
+ }
+ for(const [w,h] of [[320,568],[390,844],[768,800],[1440,900]]){
+  await page.setViewportSize({width:w,height:h});
+  await noOverflow();await snapshot('first-setup-'+w);
+ }
+ for(const id of ['chatgpt','claude','gemini','grok']){
+  await page.locator(`[data-setup=web][data-app="${id}"]`).press('Enter');
+  await stage('web');
+  assert.equal(await page.locator('.guide-shot source').getAttribute('src'),`/assets/guide-${id}-menu.mp4`);
+  assert.equal(await page.locator('.first-setup h1').evaluate(h=>h===document.activeElement),true);
+  assert.ok(!(await page.locator('.first-setup').innerText()).includes(fixture.link));
+  await page.locator('[data-clip="1"]').press('Enter');
+  assert.equal(await page.locator('.guide-shot source').getAttribute('src'),`/assets/guide-${id}-form.mp4`);
+  await page.locator('[data-copy=assistant]').click();
+  assert.equal(await page.evaluate(()=>window.fixtureCopied),fixture.link);
+  await setup('back').click();
+  await stage('choose');
+ }
+ fixture.public=false;fixture.tunnel='Stopped';
+ await page.reload();
+ await stage('choose');
+ await page.locator('[data-app=claude]').click();
+ await stage('web');
+ assert.equal(await setup('try').isDisabled(),true);
+ assert.equal(await page.locator('[data-copy=assistant]').count(),0);
+ assert.ok(actions.every(action=>action.action==='onboarding'),'No automatic activation or local setup');
+ await setup('enable').click();
+ await page.locator('[data-copy=assistant]').waitFor();
+ fixture.tunnel='Failed(fixture)';
+ await page.reload();await stage('web');
+ assert.match(await page.locator('.setup-link-state').innerText(),/Lien web indisponible/);
+ assert.ok(await setup('try').isDisabled());
+ await setup('enable').click();
+ await page.locator('[data-copy=assistant]').waitFor();
+ assert.equal(actions.at(-1).retry,true);
+ await setup('later').click();
+ await page.locator('.mind-map').waitFor();
+ assert.equal(fixture.onboarding.deferred,true);
+ await page.reload();
+ await page.getByRole('button',{name:'Reprendre la configuration'}).click();
+ await stage('web');
+ assert.equal(fixture.onboarding.assistant,'claude');
+ assert.equal(fixture.onboarding.deferred,false);
+ await page.setViewportSize({width:320,height:568});
+ await noOverflow();
+ await setup('try').click();
+ await stage('try_web');
+ await page.reload();
+ await stage('try_web');
+ assert.match(await page.locator('.setup-coach').innerText(),/Étape 3 sur 3/);
+ await page.locator('.guide-shot').dispatchEvent('ended');
+ await page.locator('[data-copy=question]').press('Enter');
+ assert.equal(await page.evaluate(()=>window.fixtureCopied),'Quels sont mes prochains devoirs à rendre ?');
+ await stage('try_web');
+ await page.locator('.setup-help summary').click();
+ assert.ok(await page.evaluate(()=>document.querySelector('.global-bar').getBoundingClientRect().bottom<=document.querySelector('.first-setup').getBoundingClientRect().top),'Header must scroll clear of the guide');
+ await page.locator('.setup-help [data-setup=back]').click();
+ await stage('web');
+ await setup('try').click();
+ await stage('try_web');
+ await setup('finish').click();
+ await page.locator('.mind-map').waitFor();
+ assert.equal(fixture.onboarding,null);
+ assert.match(await page.locator('.coach-title').innerText(),/Tout est prêt/);
+ await page.reload();
+ await page.locator('.mind-map').waitFor();
+
+ fixture.onboarding={step:'choose',deferred:false};
+ fixture.public=false;fixture.tunnel='Stopped';actions.length=0;
+ await page.reload();await stage('choose');
+ await setup('local').press('Enter');await stage('local');
+ await page.locator('[data-local-assistant=opencode]').waitFor();
+ assert.equal(await page.locator('.first-setup h1').evaluate(h=>h===document.activeElement),true);
+ await page.locator('[data-local-assistant=opencode]').click();
+ assert.deepEqual(actions.map(action=>action.action),['onboarding']);
+ await page.locator('[data-assistant-confirm=opencode]').press('Enter');
+ await stage('try_local');
+ assert.match(await page.locator('.setup-instructions').innerText(),/OpenCode/);
+ assert.equal(await page.locator('[data-assistant-remove]').count(),0);
+ assert.equal(actions.filter(action=>action.action==='assistant_setup').length,1);
+ assert.ok(!actions.some(action=>action.action==='links'));
+ await page.route('http://student.test/assistants',route=>route.fulfill({json:{assistants:[
+  {assistant:'opencode',name:'OpenCode',detected:true,configured:true,reload:'automatic'}
+ ]}}));
+ await page.reload();await stage('try_local');
+ await setup('finish').waitFor();
+ await setup('back').click();await stage('local');
+ await page.locator('[data-local-assistant=opencode]').click();
+ await setup('try-local').press('Enter');await stage('try_local');
+ assert.equal(actions.filter(action=>action.action==='assistant_setup').length,1,'Retrying must not rewrite a configured app');
+ await setup('finish').click();
+ await page.locator('.mind-map').waitFor();
  assert.deepEqual(errors,[]);
     console.log('Assistant guides passed: separate web/local views, minimal web guides, lightbox, 320/390/768/1440px, FR/ES/EN, clipboard, polling, keyboard and opt-in automatic local setup.');
 }finally{await browser.close()}

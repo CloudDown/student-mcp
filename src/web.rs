@@ -618,7 +618,7 @@ fn serve_requests(
                     accounts.push(json!({"service":service,"id":id,"name":current.account_name(service, &id),"url":url,"enabled":current.account_enabled(service, &id),"manual_login":manual_login(&current,service,&id)}));
                 }
             }
-            (200, "application/json", json!({"accounts":accounts,"language":current.language,"personal_instructions":current.personal_instructions().unwrap_or_default(),"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
+            (200, "application/json", json!({"accounts":accounts,"onboarding":current.onboarding,"language":current.language,"personal_instructions":current.personal_instructions().unwrap_or_default(),"verification":pending.as_ref().map(|(_,p)| &p.prompt),"browser_login":browser_login.as_ref().map(crate::browser::Login::status),"link":mcp_endpoint(tunnel.origin().unwrap_or(&format!("http://127.0.0.1:{port}")), token),"local_link":mcp_endpoint(&format!("http://127.0.0.1:{port}"), token),"tunnel":format!("{:?}",tunnel.state),"public":current.gateway.public_enabled(),"local":enabled.load(Ordering::SeqCst),"autostart":crate::autostart::enabled().unwrap_or(false)}).to_string().into_bytes(),false)
         } else if request.method() == &Method::Get && path == "/assistants" {
             match crate::assistants::scan() {
                 Ok(status) => (
@@ -779,7 +779,13 @@ fn background_action(action: &str) -> bool {
 fn action_allowed_during_job(action: &str, checking: bool) -> bool {
     matches!(
         action,
-        "stop" | "links" | "autostart" | "language" | "service_enabled" | "personal_instructions"
+        "stop"
+            | "links"
+            | "autostart"
+            | "language"
+            | "service_enabled"
+            | "personal_instructions"
+            | "onboarding"
     ) || (checking && matches!(action, "rename_account"))
 }
 
@@ -808,6 +814,33 @@ fn save_personal_instructions(args: &Value) -> Result<Value, String> {
     Ok(json!({"personal_instructions":updated.personal_instructions().unwrap_or_default()}))
 }
 
+fn save_onboarding(args: &Value) -> Result<Value, String> {
+    use crate::config::{Onboarding, OnboardingStep::*};
+    let value = args.get("progress").ok_or("Missing setup progress.")?;
+    let next: Option<Onboarding> =
+        serde_json::from_value(value.clone()).map_err(|_| "Invalid setup progress.")?;
+    if let Some(progress) = &next {
+        let valid = match &progress.step {
+            Choose | Local => true,
+            Web { assistant } | TryWeb { assistant } => {
+                matches!(assistant.as_str(), "chatgpt" | "claude" | "gemini" | "grok")
+            }
+            TryLocal { assistant } => crate::assistants::supports_local_setup(assistant),
+        };
+        if !valid {
+            return Err("Unknown assistant.".into());
+        }
+    }
+    let updated = Settings::update(|settings| {
+        // A stale tab must not restart a completed journey or recreate it after disconnect.
+        if settings.onboarding.is_some() {
+            settings.onboarding = next;
+        }
+    })
+    .map_err(|e| e.to_string())?;
+    Ok(json!({"onboarding":updated.onboarding}))
+}
+
 fn action(
     args: &Value,
     pending: &mut Option<(Settings, Box<PendingLogin>)>,
@@ -831,6 +864,7 @@ fn action(
             return Ok(json!({}));
         }
         "personal_instructions" => return save_personal_instructions(args),
+        "onboarding" => return save_onboarding(args),
         "autostart" => {
             crate::autostart::set(args["enabled"] == true)?;
             return Ok(json!({}));
@@ -851,7 +885,9 @@ fn action(
                 tunnel.state,
                 crate::tunnel::State::Idle | crate::tunnel::State::Stopped
             );
-            if public && !public_running {
+            let retry =
+                args["retry"] == true && matches!(tunnel.state, crate::tunnel::State::Failed(_));
+            if public && (!public_running || retry) {
                 tunnel.start(port);
             } else if !public && public_running {
                 tunnel.stop();
@@ -1039,6 +1075,60 @@ mod tests {
         assert!(!action_allowed_during_job("advanced_tools", false));
         assert!(!action_allowed_during_job("allow_changes", true));
         assert!(!action_allowed_during_job("allow_changes", false));
+    }
+
+    #[test]
+    fn onboarding_follows_the_first_account_only_and_survives_restarts() {
+        with_temp_config(|| {
+            let save =
+                |progress: Value| run_action(json!({"action":"onboarding","progress":progress}));
+            let checkpoint = || json!(Settings::load().onboarding);
+            let mut first = Settings::load().for_account("moodle", "one");
+            first.moodle = Some(
+                serde_json::from_value(json!({
+                    "url":"https://school.example","token":"fixture"
+                }))
+                .unwrap(),
+            );
+            first.save_service("moodle").unwrap();
+            assert_eq!(checkpoint(), json!({"step":"choose","deferred":false}));
+            let later = json!({"step":"web","assistant":"claude","deferred":true});
+            save(later.clone()).unwrap();
+            let mut second = Settings::load().for_account("moodle", "two");
+            let account = first.moodle.clone();
+            second.moodle = account.clone();
+            second.save_service("moodle").unwrap();
+            first.save_service("moodle").unwrap();
+            assert_eq!(checkpoint(), later);
+            for invalid in [
+                json!({"step":"unknown"}),
+                json!({"step":"web","assistant":"https://school.example"}),
+                json!({"step":"try_local","assistant":"chatgpt"}),
+            ] {
+                assert!(save(invalid).is_err());
+                assert_eq!(checkpoint(), later);
+            }
+            save(json!({"step":"try_local","assistant":"opencode","url":"ignored"})).unwrap();
+            assert_eq!(
+                checkpoint(),
+                json!({"step":"try_local","assistant":"opencode","deferred":false})
+            );
+            save(Value::Null).unwrap();
+            save(later).unwrap();
+            second.save_service("moodle").unwrap();
+            assert!(checkpoint().is_null());
+            first.disable("moodle");
+            first.save_service("moodle").unwrap();
+            second.disable("moodle");
+            second.save_service("moodle").unwrap();
+            assert!(checkpoint().is_null());
+            second.moodle = account;
+            second.save_service("moodle").unwrap();
+            assert_eq!(checkpoint()["step"], "choose");
+            second.disable("moodle");
+            second.save_service("moodle").unwrap();
+            assert!(checkpoint().is_null());
+        });
     }
 
     #[test]

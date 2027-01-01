@@ -264,6 +264,39 @@ Object.assign(translations,{
  'Approve only the tools and actions you recognise.':['N’autorise que les outils et actions que tu reconnais.','Autoriza solo las herramientas y acciones que reconozcas.']
 });
 Object.assign(translations,{
+ 'Which assistant do you use?':['Quel assistant utilises-tu ?','¿Qué asistente usas?'],
+ 'Your {service} account is connected.':['Ton compte {service} est connecté.','Tu cuenta de {service} está conectada.'],
+ 'Your school accounts are connected.':['Tes comptes scolaires sont connectés.','Tus cuentas educativas están conectadas.'],
+ 'An app on this computer':['Une appli sur cet ordinateur','Una aplicación en este ordenador'],
+ 'Set up later':['Configurer plus tard','Configurar más tarde'],
+ 'Resume setup':['Reprendre la configuration','Retomar la configuración'],
+ 'Add another account':['Ajouter un autre compte','Añadir otra cuenta'],
+ 'Choose a detected app, then confirm.':['Choisis une appli détectée, puis confirme.','Elige una aplicación detectada y confirma.'],
+ 'Connect {app}':['Connecte {app}','Conecta {app}'],
+ 'Find the settings':['Trouver les réglages','Buscar los ajustes'],
+ 'Add the link':['Ajouter le lien','Añadir el enlace'],
+ 'Name the connector student-mcp. Paste the link in the URL field and save.':['Nomme le connecteur student-mcp. Colle le lien dans le champ URL et enregistre.','Llama al conector student-mcp. Pega el enlace en el campo URL y guarda.'],
+ 'Keep this link private. Never paste it into a chat.':['Garde ce lien privé. Ne le colle jamais dans une conversation.','Guarda este enlace en privado. Nunca lo pegues en un chat.'],
+ 'Enable web access':['Activer l’accès web','Activar el acceso web'],
+ 'Web access is off. This assistant needs a private link to access your courses.':['L’accès web est désactivé. Cet assistant a besoin d’un lien privé pour accéder à tes cours.','El acceso web está desactivado. Este asistente necesita un enlace privado para acceder a tus cursos.'],
+ 'Web link unavailable':['Lien web indisponible','Enlace web no disponible'],
+ 'I’ve added the link':['J’ai ajouté le lien','Ya añadí el enlace'],
+ 'Try it now':['Faire un essai','Probar ahora'],
+ 'What assignments are due next?':['Quels sont mes prochains devoirs à rendre ?','¿Cuáles son mis próximas entregas?'],
+ 'Copy question':['Copier la question','Copiar la pregunta'],
+ 'Send this question in {app}, then come back here.':['Envoie cette question dans {app}, puis reviens ici.','Envía esta pregunta en {app} y vuelve aquí.'],
+ 'Did your assistant access your courses?':['Ton assistant a pu consulter tes cours ?','¿Tu asistente ha podido consultar tus cursos?'],
+ 'Yes, it works!':['Oui, ça marche !','¡Sí, funciona!'],
+ 'I need help':['J’ai besoin d’aide','Necesito ayuda'],
+ 'Check that student-mcp is enabled in your assistant and your computer is awake. Try asking it to list your courses.':['Vérifie que student-mcp est activé dans ton assistant et que ton ordinateur est allumé. Essaie de lui demander la liste de tes cours.','Comprueba que student-mcp esté activado en tu asistente y que tu ordenador esté encendido. Prueba a pedirle la lista de tus cursos.'],
+ 'Review setup':['Revoir la configuration','Revisar la configuración'],
+ 'Reload MCP in your assistant before trying.':['Recharge MCP dans ton assistant avant de faire l’essai.','Recarga MCP en tu asistente antes de probar.'],
+ 'This app is no longer set up. Choose it again to continue.':['Cette appli n’est plus configurée. Sélectionne-la à nouveau pour continuer.','Esta aplicación ya no está configurada. Vuelve a elegirla para continuar.'],
+ 'Copy failed. Select the text to copy it manually.':['La copie a échoué. Sélectionne le texte pour le copier manuellement.','No se pudo copiar. Selecciona el texto y cópialo manualmente.'],
+ 'Almost there!':['On y est presque !','¡Ya casi está!'],
+ 'Resume where you left off when you’re ready.':['Tu peux reprendre la configuration quand tu veux.','Puedes retomar la configuración cuando quieras.'],
+ 'You’re all set!':['Tout est prêt !','¡Todo listo!'],
+ 'Manage your accounts and assistant access here.':['Tu peux gérer tes comptes et les accès de tes assistants ici.','Aquí puedes gestionar tus cuentas y el acceso de tus asistentes.'],
  'Step 1 of 3':['Étape 1 sur 3','Paso 1 de 3'],
  'Step 2 of 3':['Étape 2 sur 3','Paso 2 de 3'],
  'Step 3 of 3':['Étape 3 sur 3','Paso 3 de 3'],
@@ -623,6 +656,145 @@ const assistantInfo={
 };
 const assistantJourney={step:0};
 const localAssistants={mode:'web',items:null,scanning:false,error:null,selected:null};
+// Only the first account creates this checkpoint. The full dashboard remains
+// the normal route for existing users and for anyone who chooses "later".
+const firstSetup={progress:null,revision:0,saving:false,clip:0,adding:false,finished:false};
+function showSetup(progress){
+ firstSetup.progress=progress;
+ firstSetup.clip=0;
+ firstSetup.adding=false;
+ localAssistants.selected=null;
+ Object.assign(state,{draft:{},visible:{},help:{},schoolIndex:-1,homePlatforms:false,homeMissing:false,
+  notice:null,editing:false,manualLogin:false,renaming:false,confirmDisconnect:false,verification:null});
+ const active=state.accounts.some(account=>account.enabled!==false);
+ state.screen=progress&&!progress.deferred&&active?'onboarding':'home';
+ const needsScan=progress?.step==='local'||(progress?.step==='try_local'&&!localAssistants.items?.some(app=>app.assistant===progress.assistant&&app.configured));
+ if(state.screen==='onboarding'&&needsScan&&!localAssistants.scanning){
+  localAssistants.items=null;
+  scanAssistants({renderStart:false});
+ }
+}
+async function saveSetup(progress){
+ if(firstSetup.saving||state.assistantBusy||state.busy)return;
+ firstSetup.saving=true;
+ firstSetup.revision++;
+ try{
+  const result=await api('/action',{action:'onboarding',progress});
+  firstSetup.finished=progress===null;
+  showSetup(result.onboarding);
+ }catch(error){state.notice={text:error.message,error:true}}
+ finally{firstSetup.saving=false;firstSetup.revision++;render()}
+}
+function setupChoice(){
+ const choices=Object.entries(assistantInfo).map(([id,info])=>
+  `<button data-setup="web" data-app="${id}"><img src="/assets/${id}.png" alt="">${info.name}</button>`).join('');
+ return `<div class="setup-choices">
+  <div class="setup-web-apps" role="group" aria-label="${t('Web')}">${choices}</div>
+  <button class="setup-computer" data-setup="local">${icon('laptop')}${t('An app on this computer')}${icon('back')}</button>
+ </div>`;
+}
+function setupLinkMessage(){
+ switch(publicMessage()){
+  case 'Off':return t('Web access is off. This assistant needs a private link to access your courses.');
+  case 'Unavailable':return t('Web link unavailable');
+  default:return homeLinkText(false);
+ }
+}
+function setupWebLink(){
+ if(publicLinkReady())return `<div class="setup-copy">${copyLinkButton('assistant',{label:'Copy link'})}
+  <span>${t('Keep this link private. Never paste it into a chat.')}</span></div>`;
+ const message=publicMessage(),off=message==='Off',retry=message==='Unavailable';
+ return `<div class="setup-link-state" role="status">
+  <span>${setupLinkMessage()}</span>
+  ${off||retry?`<button class="full-button secondary" data-setup="enable" ${state.busy?'disabled':''}>${t(off?'Enable web access':'Retry')}</button>`:''}
+ </div>`;
+}
+function setupWeb(id){
+ const {content}=assistantGuide(id,firstSetup.clip);
+ const tabs=['Find the settings','Add the link'].map((title,i)=>
+  `<button data-setup="clip" data-clip="${i}" aria-pressed="${firstSetup.clip===i}">${t(title)}</button>`).join('');
+ return `<div class="setup-columns">
+  <div class="setup-demo">${content}<div class="setup-clips" role="group" aria-label="${t('Setup steps')}">${tabs}</div></div>
+  <div class="setup-instructions">
+   ${guideOpen(id)}
+   <p>${t('Name the connector student-mcp. Paste the link in the URL field and save.')}</p>
+   ${setupWebLink()}
+   <button class="full-button primary" data-setup="try" ${publicLinkReady()?'':'disabled'}>${t('I’ve added the link')}${icon('back')}</button>
+  </div>
+ </div>`;
+}
+function setupQuestion(id,local){
+ const app=local?localAssistants.items?.find(item=>item.assistant===id):assistantInfo[id];
+ if(local&&!app?.configured){
+  if(localAssistants.scanning)return `<div class="setup-columns setup-question-local" role="status">${t('Checking local setup…')}</div>`;
+  return `<div class="setup-columns setup-question-local"><p role="alert">${esc(localAssistants.error||t('This app is no longer set up. Choose it again to continue.'))}</p>
+   <button class="full-button secondary" data-setup="back">${t('Review setup')}</button></div>`;
+ }
+ const restart=local&&app.reload!=='automatic'?t(app.reload==='mcp'?'Reload MCP in your assistant before trying.':'Restart the assistant to finish setup.'):'';
+ const disabled=!local&&!publicLinkReady();
+ return `<div class="setup-columns${local?' setup-question-local':''}">
+  ${local?'':`<div class="setup-demo">${assistantGuide(id,2).content}</div>`}
+  <div class="setup-instructions">
+   <p>${restart?restart+' ':''}${esc(t('Send this question in {app}, then come back here.').replace('{app}',app.name))}</p>
+   <div class="setup-question"><p>${t('What assignments are due next?')}</p>${copyLinkButton('question',{label:'Copy question'})}</div>
+   ${disabled?setupWebLink():''}
+   <p>${t('Did your assistant access your courses?')}</p>
+   <button class="full-button primary" data-setup="finish" ${disabled?'disabled':''}>${icon('check')}${t('Yes, it works!')}</button>
+   <details class="setup-help"><summary>${t('I need help')}</summary>
+    <p>${t('Check that student-mcp is enabled in your assistant and your computer is awake. Try asking it to list your courses.')}</p>
+    <button class="full-button secondary" data-setup="back">${t('Review setup')}</button>
+   </details>
+  </div>
+ </div>`;
+}
+function onboardingScreen(){
+ const {step,assistant}=firstSetup.progress;
+ const choosing=step==='choose',trying=step==='try_web'||step==='try_local';
+ const active=state.accounts.filter(account=>account.enabled!==false);
+ const success=active.length===1?t('Your {service} account is connected.').replace('{service}',names[active[0].service]):t('Your school accounts are connected.');
+ const title=choosing?t('Which assistant do you use?'):trying?t('Ask your first question'):step==='web'?
+  t('Connect {app}').replace('{app}',assistantInfo[assistant].name):t('On this computer');
+ const content=choosing?setupChoice():trying?setupQuestion(assistant,step==='try_local'):step==='web'?setupWeb(assistant):localAppsScreen();
+ const face=trying?'clin-doeil':choosing?'sourire':'curieux';
+ return `<section class="first-setup" data-stage="${step}">
+  <header class="setup-coach">
+   ${choosing?'':`<button class="back" data-setup="back" aria-label="${t('Back')}">${icon('back')}</button>`}
+   <img class="setup-milo" src="${tutoFaces[face]}" alt="">
+   <div class="coach-copy">
+    <div class="coach-progress">${t(trying?'Step 3 of 3':'Step 2 of 3')}<span aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <h1 class="coach-title" id="first-setup-title" tabindex="-1">${title}</h1>
+    ${choosing||step==='local'?`<p class="coach-text">${choosing?success:t('Choose a detected app, then confirm.')}</p>`:''}
+   </div>
+  </header>
+  ${content}${notice()}
+  <footer class="setup-footer">
+   ${choosing?`<button data-setup="add">${icon('plus')}${t('Add another account')}</button>`:''}
+   <button data-setup="later">${t('Set up later')}</button>
+  </footer>
+ </section>`;
+}
+function setupAction(button){
+ if(firstSetup.saving||state.assistantBusy||state.busy)return;
+ const {step,assistant}=firstSetup.progress;
+ switch(button.dataset.setup){
+  case 'web':return saveSetup({step:'web',assistant:button.dataset.app});
+  case 'local':return saveSetup({step:'local'});
+  case 'clip':firstSetup.clip=Number(button.dataset.clip);render();return;
+  case 'enable':return send({action:'links',local:state.local,public:true,retry:true});
+  case 'try':return saveSetup({step:'try_web',assistant});
+  case 'try-local':return saveSetup({step:'try_local',assistant:localAssistants.selected});
+  case 'finish':return saveSetup(null);
+  case 'later':return saveSetup({...firstSetup.progress,deferred:true});
+  case 'back':
+   if(step==='try_web')return saveSetup({step:'web',assistant});
+   if(step==='try_local')return saveSetup({step:'local'});
+   return saveSetup({step:'choose'});
+  case 'add':
+   firstSetup.adding=true;
+   state.screen='add-school';state.draft={};state.notice=null;render();
+   $('school-find').focus();return;
+ }
+}
 function assistantModes(){return `<nav class="assistant-modes" aria-label="${t('Choose a local app or the web.')}">${['web','local'].map(mode=>`<button data-assistant-mode="${mode}" aria-pressed="${localAssistants.mode===mode}" ${state.assistantBusy?'disabled':''}>${t(mode==='web'?'Web':'On this computer')}</button>`).join('')}</nav>`}
 function assistantSwitcher(){return `<nav class="assistant-switcher" aria-label="${t('Your assistant')}">${Object.entries(assistantInfo).map(([id,info])=>`<button data-assistant="${id}" aria-pressed="${state.assistant===id}" aria-label="${t('Set up '+info.name)}"><img src="/assets/${id}.png" alt=""><span>${info.name}</span></button>`).join('')}</nav>`}
 function copyLinkButton(target,{label='Copy',disabled=false}={}){
@@ -657,12 +829,14 @@ function localAppCard(app){
  const visual=logo?`<img class="local-app-logo" src="${logo}" alt="" width="128" height="128" loading="${app.detected?'eager':'lazy'}">`:`<span class="local-app-mark" aria-hidden="true">${esc(mark)}</span>`;
  const status=app.configured?`<span class="local-app-state">${icon('check')}${t('Configured')}</span>`:
   app.detected&&!selected?`<span class="local-app-add">${icon('plus')}</span>`:'';
- const action=app.configured?(state.assistantBusy?'Removing…':'Remove setup'):(state.assistantBusy?'Connecting…':'Confirm setup');
+ const tryLocal=app.configured&&state.screen==='onboarding';
+ const action=tryLocal?'Try it now':app.configured?(state.assistantBusy?'Removing…':'Remove setup'):(state.assistantBusy?'Connecting…':'Confirm setup');
+ const command=tryLocal?'data-setup="try-local"':`data-assistant-${app.configured?'remove':'confirm'}="${esc(app.assistant)}"`;
  return `<li class="local-app-item${selected?' is-selected':''}${app.configured?' is-ready':''}">
   <button class="local-app-card" data-local-assistant="${esc(app.assistant)}" aria-pressed="${selected}" ${!app.detected||state.assistantBusy||localAssistants.scanning?'disabled':''}>
    ${visual}<span class="local-app-name"${selected?' id="local-selected-name"':''}>${esc(app.name)}</span>${status}
   </button>
-  ${selected?`<button class="local-inline-action ${app.configured?'is-remove':'is-setup'}" data-assistant-${app.configured?'remove':'confirm'}="${esc(app.assistant)}" aria-describedby="local-selected-name" ${state.assistantBusy?'disabled':''}>${t(action)}</button>`:''}
+  ${selected?`<button class="local-inline-action ${app.configured&&!tryLocal?'is-remove':'is-setup'}" ${command} aria-describedby="local-selected-name" ${state.assistantBusy?'disabled':''}>${t(action)}</button>`:''}
  </li>`;
 }
 function localAppsScreen(){
@@ -682,21 +856,22 @@ function localAppsScreen(){
  </section>`;
 }
 
-async function scanAssistants(){
+async function scanAssistants({renderStart=true}={}){
  if(localAssistants.scanning||state.assistantBusy)return;
  // Local scans finish in milliseconds; keep one visible turn so feedback never flashes.
  const started=Date.now(),minimumScanMs=900;
- localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;render();
+ localAssistants.scanning=true;localAssistants.error=null;localAssistants.selected=null;state.assistantConfirm=false;
+ if(renderStart)render();
  try{const result=await api('/assistants');localAssistants.items=result.assistants}catch(error){localAssistants.error=error.message}
  finally{
   const remaining=minimumScanMs-(Date.now()-started);
   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
   localAssistants.scanning=false;
-  if(state.screen==='assistant')render();
+  if(state.screen==='assistant'||state.screen==='onboarding')render();
  }
 }
-function assistantGuide(id){
- const step=assistantJourney.step,part=['menu','form','chat'][step];
+function assistantGuide(id,step=assistantJourney.step){
+ const part=['menu','form','chat'][step];
  const captions={menu:{grok:'Grok · + → Connectors → Manage connectors',claude:'Claude · Add → Add custom connector',chatgpt:'ChatGPT · Add → Add custom MCP server',gemini:'Gemini · Connectors → + Custom'},form:{grok:'Grok · Add MCP Server',claude:'Claude · Add custom connector',chatgpt:'ChatGPT · Add custom MCP server',gemini:'Gemini · Connect to an MCP server'},chat:{grok:'Write in the message field',claude:'Write in the message field',chatgpt:'Write in the message field',gemini:'Write in the message field'}};
  return {title:['Open the connector settings','Add student-mcp','Ask your first question'][step],content:guideMedia({video:`guide-${id}-${part}`},captions[part][id])};
 }
@@ -738,13 +913,16 @@ async function configureAssistant(id){
   state.assistantStatus=status;state.assistantConfirm=false;
   localAssistants.items=localAssistants.items.map(app=>app.assistant===id?{...app,...status}:app);
  }catch(error){state.notice={text:error.message,error:true}}
- finally{
-  state.assistantBusy=false;
-  if(state.screen==='assistant'){
-   render();
-   // Announce the configured app without moving keyboard focus to Remove.
-   document.querySelector(state.notice?.error?'[data-assistant-confirm]':'.is-selected .local-app-card')?.focus({preventScroll:true});
-  }
+ finally{state.assistantBusy=false}
+ if(state.screen==='onboarding'&&firstSetup.progress?.step==='local'){
+  if(!state.notice?.error&&state.assistantStatus?.configured)return saveSetup({step:'try_local',assistant:id});
+  render();
+  document.querySelector('[data-assistant-confirm]')?.focus({preventScroll:true});
+ }
+ if(state.screen==='assistant'){
+  render();
+  // Announce the configured app without moving keyboard focus to Remove.
+  document.querySelector(state.notice?.error?'[data-assistant-confirm]':'.is-selected .local-app-card')?.focus({preventScroll:true});
  }
 }
 async function removeAssistant(id){
@@ -1082,7 +1260,7 @@ function selectSchool(school){
   render();document.querySelector('.home-platforms .tile')?.focus({preventScroll:true});
   return;
  }
- const account=state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));
+ const account=!firstSetup.adding&&state.accounts.find(a=>a.service===school.s&&a.url.replace(/\/+$/,'')===school.u.replace(/\/+$/,''));
  const guided=tour.searching;
  openService(school.s,account?.id||'');
  if(!account){state.editing=true;state.draft.url=school.u}
@@ -1183,13 +1361,16 @@ function homeCoach(stage,paused){
  if(stage>1&&hidden)return `<h1 class="sr-only">${t('Student MCP')}</h1>`;
  const [face,title,text]=paused?['reflechi','Your services are paused','Open a service and turn on an account.']
   :stage===1?['sourire','Find your school','Enter its name to find your school.']
+  :firstSetup.finished?['clin-doeil','You’re all set!','Manage your accounts and assistant access here.']
+  :firstSetup.progress?['curieux','Almost there!','Resume where you left off when you’re ready.']
   :stage===2?['curieux','Choose your assistant','Open the guide for the web or an app on this computer.']
   :['clin-doeil','Your web link is ready','Copy it into the settings of a trusted assistant.'];
+ const progress=stage===1?`${t('Step 1 of 3')}<span aria-hidden="true"><i></i><i></i><i></i></span>`:'';
  const close=stage>1?`<button class="icon-button coach-close" type="button" data-coach-dismiss="${stage}" aria-label="${t('Hide guide')}" title="${t('Hide guide')}">×</button>`:'';
  return `<div class="home-coach" data-step="${stage}">
   <span class="coach-face"><img src="${tutoFaces[face]}" data-rest="${face}" alt="" width="112" height="112"></span>
   <div class="coach-copy">
-   <div class="coach-progress">${t(`Step ${stage} of 3`)}<span aria-hidden="true"><i></i><i></i><i></i></span>
+   <div class="coach-progress">${progress}
     <button class="coach-tour" data-tuto-open aria-haspopup="dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M6.5 5 11 8l-4.5 3Z"/></svg>${t('Guided tour')}</button>
    </div>
    <h1 class="coach-title">${t(title)}</h1>
@@ -1225,10 +1406,11 @@ function homePlatforms(){
 }
 function home(){
  const ready=publicLinkReady(),active=state.accounts.some(a=>a.enabled!==false);
- const stage=active?(ready?3:2):1,firstRun=!state.accounts.length;
+ const firstRun=!state.accounts.length,adding=state.screen==='add-school';
+ const stage=active&&ready&&!firstSetup.progress?3:2;
  const tiles=['moodle','omnivox','brightspace','canvas'].map(serviceTile).join('');
- const content=firstRun
-  ? `${homeCoach(1,false)}${findField()}${state.homePlatforms?homePlatforms():''}`
+ const content=firstRun||adding
+  ? `${adding?pageNav('onboarding','Back'):''}${homeCoach(1,false)}${findField()}${state.homePlatforms?homePlatforms():''}`
   : `${homeCoach(stage,!active)}${findField()}
   <div class="mind-map">${mapLines()}<div class="tiles">${tiles}</div>
    <div class="link-card">
@@ -1237,9 +1419,9 @@ function home(){
      <span class="link-value" id="home-link-value">${esc(homeLinkText(ready))}</span>
     </button>${copyLinkButton('home',{disabled:!ready})}
    </div>
-   <div class="ais"><button class="assistant-entry" data-assistant-choose>${icon('robot')}<span>${t('Set up an assistant')}</span><span class="assistant-entry-arrow" aria-hidden="true">›</span></button></div>
+   <div class="ais"><button class="assistant-entry" data-assistant-choose>${icon('robot')}<span>${t(firstSetup.progress?'Resume setup':'Set up an assistant')}</span><span class="assistant-entry-arrow" aria-hidden="true">›</span></button></div>
   </div>`;
- return `<section class="home${firstRun?' home-first-run':''}">${content}${notice()}</section>`;
+ return `<section class="home${firstRun||adding?' home-first-run':''}">${content}${notice()}</section>`;
 }
 let mindMapFrame=0;
 function scheduleMindMap(){cancelAnimationFrame(mindMapFrame);mindMapFrame=requestAnimationFrame(drawMindMap)}
@@ -1442,6 +1624,7 @@ function renderChangelog(markdown){
 }
 const tutoFaces={sourire:'/assets/tuto/milo-sourire.webp','clin-doeil':'/assets/tuto/milo-clin-doeil.webp',curieux:'/assets/tuto/milo-curieux.webp',reflechi:'/assets/tuto/milo-reflechi.webp'};
 function tutoContext(){
+ if(state.screen==='onboarding')return firstSetup.progress.step==='local'?'local':'first-setup';
  if(state.screen==='links')return 'links';
  if(state.screen==='tools')return 'tools';
  if(state.screen==='assistant')return localAssistants.mode==='local'?'local':'assistant';
@@ -1473,6 +1656,28 @@ function tutoTips(context){
    `Pega la dirección que usas para abrir ${names[state.service]}. El texto gris es un ejemplo.`),
   say('Edit address','Modifier','Editar'),use('#f-url'));
  switch(context){
+ case 'first-setup':{
+  step('.setup-web-apps','sourire',t('Choose your assistant'),
+   say('Pick the assistant you use in your browser. You’ll get a short video showing where to add your school link.',
+    'Choisis l’assistant que tu utilises sur le web. Une courte vidéo te montrera où ajouter le lien.',
+    'Elige el asistente que usas en el navegador. Un vídeo corto te mostrará dónde añadir el enlace.'));
+  step('.setup-computer','curieux',t('On this computer'),
+   say('For an installed app, see which ones were detected. You decide whether to configure one.',
+    'Pour une appli installée, regarde celles qui ont été détectées. Tu choisis ensuite si tu veux en configurer une.',
+    'Si usas una aplicación instalada, consulta las detectadas. Tú decides si quieres configurar una.'));
+  step('.setup-demo','sourire',t('Guided tour'),
+   say('Select the video to enlarge it, pause it or replay a step.',
+    'Sélectionne la vidéo pour l’agrandir, la mettre en pause ou revoir une étape.',
+    'Selecciona el vídeo para ampliarlo, pausarlo o repetir un paso.'));
+  step('.setup-copy','reflechi',t('Copy link'),t('Paste the complete HTTPS link in the connector settings, not in a conversation. Keep student-mcp running.'));
+  step('.setup-link-state','reflechi',t('Your public link'),setupLinkMessage());
+  step('.setup-question','clin-doeil',t('Ask your first question'),
+   say('Copy the question into your assistant. If it can see your courses, confirm here to finish.',
+    'Colle la question dans ton assistant. S’il peut consulter tes cours, confirme ici pour terminer.',
+    'Pega la pregunta en tu asistente. Si puede consultar tus cursos, confírmalo aquí para terminar.'));
+  step('[data-setup="later"]','sourire',t('Set up later'),t('Resume where you left off when you’re ready.'));
+  break;
+ }
  case 'home':{
   step('.home>.find','sourire',t('Find your school'),
    say('Type at least two letters, then select your school. I’ll fill in its sign-in address for you.',
@@ -1815,6 +2020,13 @@ function bindGuideVideo(playback){
  if(playback&&video.dataset.guideVideo===playback.id&&playback.time>0){try{video.currentTime=playback.time}catch{}if(!playback.paused)video.play().catch(()=>{})}
  if(video.hasAttribute('controls'))return;
  video.addEventListener('ended',()=>{
+  if(state.screen==='onboarding'&&firstSetup.progress?.step==='web'){
+   // Advance the demonstration only. The student confirms setup and the first result.
+   if(!firstSetup.clip&&video.isConnected&&!tourDialog.open&&!$('lightbox').open){
+    firstSetup.clip=1;render();fadeInGuide();
+   }
+   return;
+  }
   if(state.screen!=='assistant'||state.assistantBusy)return;
   const figure=video.closest('.guide-capture');
   const advance=()=>{if(!video.isConnected||tourDialog.open){figure?.classList.remove('is-leaving');return}assistantJourney.step=(assistantJourney.step+1)%3;render();fadeInGuide()};
@@ -1828,14 +2040,18 @@ function render(){
  renderUpdate();
  if(state.screen!=='home')tour.searching=false;
  const startup=$('app-startup'),startupSwitch=startup.querySelector('input');startup.hidden=false;$('app-startup-label').textContent=t('Launch at startup');startupSwitch.checked=state.autostart;startupSwitch.disabled=state.busy;
- const app=document.querySelector('.app');app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',state.screen==='home');app.classList.toggle('links-view',state.screen==='links');app.classList.toggle('assistant-view',state.screen==='assistant');app.classList.toggle('service-view',state.screen==='service');
- const screen=$('screen'),route=state.screen+':'+state.service+':'+state.assistant;
+ const app=document.querySelector('.app'),isHome=state.screen==='home'||state.screen==='add-school';
+ app.classList.toggle('tools-view',state.screen==='tools');app.classList.toggle('home-view',isHome);app.classList.toggle('links-view',state.screen==='links');app.classList.toggle('assistant-view',state.screen==='assistant');app.classList.toggle('service-view',state.screen==='service');
+ app.classList.toggle('onboarding-view',state.screen==='onboarding');
+ const screen=$('screen'),route=state.screen==='onboarding'?'onboarding:'+firstSetup.progress.step:state.screen+':'+state.service+':'+state.assistant;
  const active=document.activeElement;
  const nameSelection=active?.id==='f-profile_name'?[active.selectionStart,active.selectionEnd,active.selectionDirection]:null;
-  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
+  const focus=active&&screen.contains(active)?{id:active.id,attr:['data-app','data-clip','data-setup','data-assistant-choose','data-screen','data-tools','data-copy','data-action','data-eye','data-help','data-open','data-account','data-add','data-assistant','data-guide-step','data-assistant-mode','data-assistant-scan','data-local-assistant','data-assistant-confirm','data-assistant-remove','data-assistant-cancel','name'].find(a=>active.hasAttribute(a)),value:null}:null;
  if(focus?.attr)focus.value=active.getAttribute(focus.attr);
   const previousVideo=screen.querySelector('video[data-guide-video]'),playback=previousVideo?{id:previousVideo.dataset.guideVideo,time:previousVideo.currentTime,paused:previousVideo.paused}:null;
-  screen.innerHTML=state.screen==='home'?home():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
+  const helpOpen=screen.querySelector('.setup-help')?.open;
+  screen.innerHTML=isHome?home():state.screen==='onboarding'?onboardingScreen():state.screen==='links'?linkScreen():state.screen==='tools'?toolsScreen():state.screen==='assistant'?assistantScreen():serviceScreen();
+  if(helpOpen&&screen.querySelector('.setup-help'))screen.querySelector('.setup-help').open=true;
   localize(screen);
   if(state.screen==='assistant'&&localAssistants.mode==='local')alignLocalSetup();
  mindMapObserver?.disconnect();const mindMap=screen.querySelector('.mind-map');if(mindMap){mindMapObserver?.observe(mindMap);scheduleMindMap()}
@@ -1852,25 +2068,37 @@ function render(){
 async function refresh(background=false){
   if(refreshing)return;refreshing=true;const linkRequestVersion=linksVersion;
  try{
-  const version=languageVersion,personalVersion=personalInstructions.version,d=await api('/state');
+  const version=languageVersion,personalVersion=personalInstructions.version,setupRevision=firstSetup.revision,d=await api('/state');
   if(!languageLoaded){languageLoaded=true;if(version===languageVersion&&languages.includes(d.language)){language=d.language;updateLanguageControl()}}
   if(personalVersion===personalInstructions.version)updatePersonalFromState(d.personal_instructions);
    updateState=await api('/update').catch(()=>updateState);renderUpdate();
   // Polling may update status, but must never replace an active form or pending settings.
   const changed=JSON.stringify([state.accounts,state.link,state.localLink,state.tunnel,state.autostart,state.public,state.local])!==JSON.stringify([d.accounts,d.link,d.local_link,d.tunnel,d.autostart,d.public,d.local]);
-   state.accounts=d.accounts;state.link=d.link;state.localLink=d.local_link;if(!linksPending&&linkRequestVersion===linksVersion)state.tunnel=d.tunnel;
+  const added=firstSetup.adding&&d.accounts.length>state.accounts.length;
+  state.accounts=d.accounts;state.link=d.link;state.localLink=d.local_link;if(!linksPending&&linkRequestVersion===linksVersion)state.tunnel=d.tunnel;
   const browserChanged=JSON.stringify(state.browserLogin)!==JSON.stringify(d.browser_login||null);
   state.browserLogin=d.browser_login||null;
   if(browserChanged&&state.browserLogin?.service===state.service){
     if(state.browserLogin.state==='connected'){state.accountId=state.browserLogin.id;state.editing=false;state.draft={};state.notice=null;state.health={text:'Connected'}}
    if(state.browserLogin.state==='manual'){if(state.browserLogin.origin)state.draft.url=state.browserLogin.origin;state.manualLogin=true;state.editing=true;state.notice={text:state.browserLogin.error,error:true}}
    if(state.browserLogin.state==='failed'){if(state.browserLogin.origin)state.draft.url=state.browserLogin.origin;state.notice={text:state.browserLogin.error,error:true};state.editing=true}
-   if(state.screen==='service')render();
   }
   state.autostart=!!d.autostart;
    if((!background||state.screen!=='links')&&!linksPending&&linkRequestVersion===linksVersion){state.local=d.local;state.public=d.public}
-  if(!background){state.verification=d.verification;render()}
-   else if((changed||homeRefreshPending)&&!linksPending&&['home','links','assistant'].includes(state.screen)){
+  let progress=d.onboarding??null;
+  if(['web','try_web'].includes(progress?.step)&&!Object.hasOwn(assistantInfo,progress.assistant)){
+   progress={step:'choose',deferred:progress.deferred};
+  }
+  const setupChanged=!firstSetup.saving&&setupRevision===firstSetup.revision&&(
+   JSON.stringify(progress)!==JSON.stringify(firstSetup.progress)||added||
+   (state.screen==='onboarding'&&!d.accounts.some(account=>account.enabled!==false)));
+  if(setupChanged){firstSetup.finished=false;showSetup(progress)}
+  if(!state.accounts.length)firstSetup.finished=false;
+  if(!background||setupChanged||(browserChanged&&state.screen==='service')){
+   if(!background)state.verification=d.verification;
+   render();
+  }
+   else if((changed||homeRefreshPending)&&!linksPending&&['home','links','assistant','onboarding'].includes(state.screen)){
     if(document.activeElement?.id==='school-find')homeRefreshPending=true;
     else render();
    }
@@ -1916,7 +2144,7 @@ async function send(data){
   else if(['connect','verify','cancel','disconnect'].includes(data.action)){
    state.verification=null;
    if(data.action==='verify'){state.screen='home';state.editing=false}
-   else if(data.action==='cancel'){state.browserLogin=null;state.screen='service'}
+   else if(data.action==='cancel'){state.browserLogin=null;if(state.screen!=='onboarding')state.screen='service'}
    else state.screen='home';
   }
   if(data.action==='connect')state.editing=false;
@@ -1967,7 +2195,15 @@ document.addEventListener('click',async e=>{
    lightbox.showModal();$('lightbox').dataset.trigger=shot.dataset.lightbox;document.body.classList.add('lightbox-open');$('lightbox').querySelector('[data-lightbox-close]').focus();return
   }
   if(e.target.closest('[data-lightbox-close]')||e.target.id==='lightbox'){$('lightbox').close();return}
-  if(e.target.closest('[data-assistant-choose]')){openAssistant('chatgpt');return}
+  const setup=e.target.closest('[data-setup]');
+  if(setup&&state.screen==='onboarding'){await setupAction(setup);return}
+  if(e.target.closest('[data-assistant-choose]')){
+   if(firstSetup.progress){
+    if(!state.accounts.some(account=>account.enabled!==false)){openService(state.accounts[0].service,state.accounts[0].id);return}
+    await saveSetup({...firstSetup.progress,deferred:false});
+   }else openAssistant('chatgpt');
+   return;
+  }
   const guideStep=e.target.closest('[data-guide-step]');if(guideStep&&!state.assistantBusy){assistantJourney.step=Number(guideStep.dataset.guideStep);state.assistantConfirm=false;render();return}
   if(e.target.closest('[data-guide-next],[data-guide-previous]')&&!state.assistantBusy){assistantJourney.step=Math.max(0,Math.min(2,assistantJourney.step+(e.target.closest('[data-guide-next]')?1:-1)));state.assistantConfirm=false;render();$('setup-title')?.focus({preventScroll:true});return}
  const assistant=e.target.closest('[data-assistant]');if(assistant){openAssistant(assistant.dataset.assistant);return}
@@ -1985,26 +2221,42 @@ document.addEventListener('click',async e=>{
  if(schoolRow){selectSchool(schoolRow.dataset.school==='custom'?null:schools[+schoolRow.dataset.school]);return}
  const copy=e.target.closest('[data-copy]');
  if(copy){
-  e.stopPropagation();const local=copy.dataset.copy==='local',url=local?state.localLink:state.link;
-  if(!url||(local?!state.local:!publicLinkReady()))return;
+  e.stopPropagation();const local=copy.dataset.copy==='local',question=copy.dataset.copy==='question';
+  const value=question?t('What assignments are due next?'):local?state.localLink:state.link;
+  if(!value||(!question&&(local?!state.local:!publicLinkReady())))return;
    try{
-    await navigator.clipboard.writeText(url);$('live').textContent=t('Copied');
+    await navigator.clipboard.writeText(value);$('live').textContent=t('Copied');
      clearTimeout(copyFeedbackTimers.get(copy));
      copy.classList.add('copy-confirmed');
      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)copy.querySelector('.copy-success svg').animate([{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'scale(1)'}],{duration:180,easing:'cubic-bezier(0.23, 1, 0.32, 1)'});
      copyFeedbackTimers.set(copy,setTimeout(()=>copy.classList.remove('copy-confirmed'),1300));
    }
-  catch{state.notice={text:'Could not copy the link. Open link settings and select the link to copy it manually.',error:true}}
+  catch{
+   if(state.screen==='onboarding'){
+    const field=document.createElement('textarea');
+    field.readOnly=true;field.className='setup-manual-copy';field.value=value;
+    field.setAttribute('aria-label',t('Copy failed. Select the text to copy it manually.'));
+    copy.parentElement.querySelector('.setup-manual-copy')?.remove();
+    copy.parentElement.append(field);field.focus();field.select();
+    $('live').textContent=t('Copy failed. Select the text to copy it manually.');return;
+   }
+   state.notice={text:'Could not copy the link. Open link settings and select the link to copy it manually.',error:true};
+  }
    if(state.notice?.error)render();return;
  }
  const coachClose=e.target.closest('[data-coach-dismiss]');
  if(coachClose){storage.set('student-mcp.coach-hidden','1');render();$('school-find')?.focus({preventScroll:true});return}
  const screen=e.target.closest('[data-screen]');
- if(screen){if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}state.screen=screen.dataset.screen;state.notice=null;render();return}
+ if(screen){
+  if(screen.dataset.screen==='home'&&state.verification){send({action:'cancel'});state.verification=null;}
+  if(firstSetup.adding&&['home','onboarding'].includes(screen.dataset.screen))showSetup(firstSetup.progress);
+  else state.screen=screen.dataset.screen;
+  state.notice=null;render();return;
+ }
  if(e.target.closest('[data-end-practice]')){endGuidedSearch();return}
  const opener=e.target.closest('[data-open]');if(opener){
   const guided=tour.searching,missing=state.homeMissing===true;
-  openService(opener.dataset.open,undefined,missing);
+  openService(opener.dataset.open,firstSetup.adding?'':undefined,missing);
   if(guided)openTuto($('settings-button'));
   else if(missing)$('f-url')?.focus({preventScroll:true});
   return;
