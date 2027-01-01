@@ -1,9 +1,10 @@
 # Mascotte Milo
 
-Variantes du Milo 3D utilisées par le site, dérivées des deux rendus d’origine :
+Les quinze versions partagent les mêmes rendus 3D.
 
-- `milo-sourire.webp` : copie exacte de `../diplome.webp` (sourire).
-- `milo-clin-doeil.webp` : copie exacte de `../clin-doeil.webp` (clin d’œil).
-
-L’en-tête de toutes les versions utilise `milo-clin-doeil.webp`.
-`milo-sourire.webp` est conservé comme variante disponible.
+- `milo-clin-doeil.webp`, copie de `../clin-doeil.webp`, figure dans l’en-tête,
+  sur la carte étudiante et au-dessus du téléchargement.
+- `milo-curieux.webp`, copie de `src/resources/assets/tuto/milo-curieux-256.webp`
+  dans le dépôt, accompagne la FAQ.
+- `milo-sourire.webp` conserve le rendu de `../diplome.webp` utilisé dans la
+  conversation d’accueil.

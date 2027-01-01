@@ -4,23 +4,9 @@ const action = document.getElementById('hero-action');
 if (/Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
   action.firstElementChild.textContent = 'Installer sur mon ordi';
   action.querySelector('svg').remove();
-  document.querySelector('.install-heading .lead').textContent = 'Ouvre cette page sur ton ordinateur pour installer l’app.';
-  if (location.protocol === 'https:' && navigator.share) {
-    const share = document.getElementById('share-install');
-    const status = document.getElementById('share-status');
-    const url = new URL(location.href);
-    url.search = '';
-    url.hash = 'installer';
-    share.hidden = false;
-    share.addEventListener('click', async () => {
-      status.textContent = '';
-      try {
-        await navigator.share({ title: 'Installer student-mcp', url: url.href });
-      } catch (error) {
-        if (error.name !== 'AbortError') status.textContent = 'Copie l’adresse de cette page depuis ton navigateur.';
-      }
-    });
-  }
+  const mobileHint = document.querySelector('.install-heading .lead');
+  mobileHint.textContent = 'Ouvre cette page sur ton ordinateur.';
+  mobileHint.hidden = false;
 } else {
   const id = /Windows NT/i.test(ua) ? 'windows' : /Macintosh/i.test(ua) ? 'macos' : /Linux/i.test(ua) && !/CrOS/i.test(ua) ? 'linux' : null;
   if (id) {
@@ -31,7 +17,6 @@ if (/Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.platform === 'MacIntel'
     if (download) {
       action.href = download.href;
       action.firstElementChild.textContent = download.textContent;
-      document.querySelector('.install-link').hidden = false;
     } else {
       action.firstElementChild.textContent = 'Installer sous Linux';
       action.addEventListener('click', () => { preferred.checked = true; });
@@ -39,206 +24,157 @@ if (/Android|iPhone|iPad|Mobile/i.test(ua) || (navigator.platform === 'MacIntel'
   }
 }
 
-// Le raccourci, l’annuaire et les boutons radio mènent au même exemple.
-const portalChoices = document.querySelector('.portals');
-function selectPortal(hash, focus = false) {
-  if (!hash.startsWith('#portal-')) return;
-  const choice = document.getElementById(hash.slice(1))?.querySelector('input[name="portal"]');
-  if (!choice) return;
-  choice.checked = true;
-  if (focus) {
-    choice.focus({ preventScroll: true });
-    portalChoices.scrollIntoView({ block: 'nearest' });
-  }
-}
-for (const link of document.querySelectorAll('.bridge a[href^="#portal-"]')) {
-  link.addEventListener('click', () => selectPortal(link.hash));
-}
-selectPortal(location.hash);
-window.addEventListener('hashchange', () => selectPortal(location.hash));
-
-// La vitrine cherche dans un instantané public. Aucune requête au portail.
+// L’annuaire est celui de l’app. Une coche confirme une entrée, sans tester de compte.
 if (typeof schoolDirectory !== 'undefined') {
+  const section = document.getElementById('ecoles');
   const finder = document.getElementById('finder');
   const input = document.getElementById('school-search');
   const results = document.getElementById('school-results');
   const status = document.getElementById('search-status');
-  const hint = status.textContent;
-  const platformName = { moodle: 'Moodle', omnivox: 'Omnivox', brightspace: 'Brightspace', canvas: 'Canvas' };
-  const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").toLowerCase().trim();
+  const schoolName = document.getElementById('school-instruction');
+  const defaultName = schoolName.textContent;
+  const logos = [...document.querySelectorAll('#card-portals img')];
+  const platformName = Object.fromEntries(logos.map(img => [img.dataset.portal, img.alt]));
+  const platform = document.querySelector('#card-portals span');
+  const bridge = document.querySelector('.bridge');
+  const portals = bridge.querySelectorAll('[data-portal]');
+  const allPlatforms = bridge.getAttribute('aria-label');
+  let selectedSchool;
+
+  const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const schools = schoolDirectory.map(([name, portal, aliases]) => ({
-    name, portal, key: normalize(name), words: normalize(`${name} ${aliases}`).split(/[\s-]+/)
+    name, portal, key: normalize(name), words: normalize(`${name} ${aliases}`).split(' ')
   }));
-  function searchSchools() {
+
+  function showSchool(school) {
+    selectedSchool = school;
+    const portal = school?.portal;
+    const label = platformName[portal] || '';
+    section.classList.toggle('is-verified', Boolean(school));
+    schoolName.textContent = school?.name || defaultName;
+    schoolName.classList.toggle('long-name', schoolName.textContent.length > 32);
+    platform.textContent = label;
+    for (const logo of logos) {
+      logo.hidden = Boolean(school) && logo.dataset.portal !== portal;
+      logo.alt = school ? '' : platformName[logo.dataset.portal];
+    }
+    bridge.classList.toggle('paired', Boolean(school));
+    for (const item of portals) item.hidden = Boolean(school) && item.dataset.portal !== portal;
+    bridge.setAttribute('aria-label', school ? `${label} relié à ChatGPT, Claude, Gemini et Grok par student-mcp` : allPlatforms);
+  }
+
+  function confirmSchool(school) {
     results.replaceChildren();
+    showSchool(school);
+    status.classList.remove('sr-only');
+    status.textContent = `École intégrée · ${platformName[school.portal]}`;
+  }
+
+  function addResult(school) {
+    const { name, portal } = school;
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    const caption = document.createElement('span');
+    const logo = logos.find(img => img.dataset.portal === portal).cloneNode();
+    logo.alt = '';
+    logo.hidden = false;
+    caption.textContent = platformName[portal];
+    button.type = 'button';
+    button.setAttribute('aria-label', `${name}, ${caption.textContent}`);
+    button.append(logo, name, caption);
+    button.addEventListener('click', () => {
+      input.value = name;
+      confirmSchool(school);
+      if (matchMedia('(pointer: coarse)').matches) input.blur();
+      else input.focus({ preventScroll: true });
+    });
+    item.append(button);
+    results.append(item);
+  }
+
+  function searchSchools() {
     const query = normalize(input.value);
-    if (query.length < 2) {
-      status.textContent = query ? 'Tape au moins deux caractères.' : hint;
+    const terms = query.split(' ');
+    const matches = query.length < 2 ? [] : schools.filter(school =>
+      terms.every(term => school.words.some(word => word.startsWith(term))));
+    const exact = matches.find(school => school.key === query);
+    // Un sigle ou un nom usuel unique peut être confirmé dès la saisie.
+    // Un simple préfixe reste une suggestion, même avec un seul résultat.
+    const unique = matches.length === 1 && matches[0].words.includes(query);
+    if (exact || unique) {
+      confirmSchool(exact || matches[0]);
       return;
     }
-    const terms = query.split(/[\s-]+/).filter(Boolean);
-    const matches = schools.filter(s => terms.length && terms.every(term => s.words.some(word => word.startsWith(term))));
-    const rank = school => school.key === query ? 0 : school.key.startsWith(query) ? 1 : school.words.includes(query) ? 2 : 3;
-    matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fr'));
-    status.textContent = !matches.length ? 'Aucun résultat. Si ton portail utilise une des quatre plateformes, tu peux saisir son adresse dans l’app.' :
-      matches.length > 5 ? `5 résultats sur ${matches.length}. Précise ta recherche pour en voir moins.` :
-      `${matches.length} établissement${matches.length > 1 ? 's' : ''} dans l’annuaire.`;
-    for (const {name, portal} of matches.slice(0, 5)) {
-      const item = document.createElement('li');
-      const button = document.createElement('button');
-      const caption = document.createElement('span');
-      button.type = 'button';
-      button.setAttribute('aria-label', `${name}, ${platformName[portal]}`);
-      button.append(name, caption);
-      caption.textContent = platformName[portal];
-      button.addEventListener('click', () => {
-        input.value = name;
-        results.replaceChildren();
-        status.textContent = `${name} utilise ${platformName[portal]} selon l’annuaire.`;
-        selectPortal(`#portal-${portal}`, true);
-      });
-      item.append(button);
-      results.append(item);
+    showSchool(null);
+    results.replaceChildren();
+    status.classList.toggle('sr-only', matches.length > 0);
+    if (query.length < 2) {
+      status.textContent = query ? 'Deux caractères minimum.' : '';
+      return;
     }
+    if (!matches.length) {
+      status.textContent = 'Aucun établissement trouvé sous ce nom.';
+      return;
+    }
+    const rank = school => school.key.startsWith(query) ? 0 : school.words.includes(query) ? 1 : 2;
+    matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fr'));
+    status.textContent = matches.length > 5 ? `5 résultats sur ${matches.length}` :
+      `${matches.length} résultat${matches.length > 1 ? 's' : ''}`;
+    matches.slice(0, 5).forEach(addResult);
   }
+
   input.addEventListener('input', searchSchools);
   finder.addEventListener('keydown', event => {
+    if (event.isComposing) return;
     const buttons = [...results.querySelectorAll('button')];
-    if (!buttons.length || event.isComposing) return;
     const index = buttons.indexOf(event.target);
     if (event.key === 'Escape') {
       event.preventDefault();
       input.value = '';
       searchSchools();
       input.focus();
-    } else if (event.key === 'Enter' && event.target === input) {
+    } else if (event.key === 'Enter' && event.target === input && selectedSchool) {
+      input.value = selectedSchool.name;
+      if (matchMedia('(pointer: coarse)').matches) input.blur();
+    } else if (event.key === 'Enter' && event.target === input && buttons.length) {
       event.preventDefault();
       buttons[0].click();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    } else if (buttons.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? buttons.length - 1 : index - 1;
       (buttons[next] || input).focus();
     }
   });
   finder.hidden = false;
+  searchSchools();
 }
 
-// Cas fictif : 47 points déjà acquis, 40 encore en jeu. Aucune note personnelle.
+// Le scénario de biologie part de 47 points sur 60 et d’un examen sur 40.
 const target = document.getElementById('target');
-const gradeAnswer = document.getElementById('grade-answer');
 function showGrade() {
   const goal = target.valueAsNumber;
   const label = `${goal}\u00a0%`;
   target.setAttribute('aria-valuetext', label);
   document.getElementById('target-mark').textContent = label;
-  document.querySelector('.target span').textContent = label;
-  const needed = (goal - 47) * 100 / 40;
-  const score = gradeAnswer.querySelector('strong');
-  score.textContent = needed > 100 ? '87\u00a0%' : `${needed.toLocaleString('fr-CA')}\u00a0%`;
-  gradeAnswer.replaceChildren(score, needed > 100 ? ' au maximum.' : ' à l’examen final.');
+  document.getElementById('target-value').textContent = label;
+  const answer = document.getElementById('grade-answer');
+  const detail = document.getElementById('grade-detail');
+  const remaining = goal - 47;
+  const score = answer.querySelector('strong');
+  if (remaining > 40) {
+    score.textContent = '87\u00a0%';
+    answer.replaceChildren('La meilleure note finale possible est ', score, '.');
+    detail.textContent = 'Tu as 47 points sur 60. Même avec 40 sur 40 à l’examen, tu arriverais à 87 points sur 100.';
+  } else {
+    score.textContent = `${(remaining * 100 / 40).toLocaleString('fr-CA')}\u00a0% à l’examen final`;
+    answer.replaceChildren('Il te faut ', score, '.');
+    detail.textContent = `Tu as déjà 47 points sur 60. Il te manque ${remaining} points sur les 40 que vaut l’examen.`;
+  }
 }
 target.addEventListener('input', showGrade);
 showGrade();
 target.closest('label').hidden = false;
-
-// Un seul fichier par assistant. La légende suit aussi les sauts dans le lecteur natif.
-const video = document.querySelector('.guide video');
-const guidePath = document.getElementById('guide-path');
-const guideLinks = document.querySelectorAll('.guide-links a');
-const defaultPath = guidePath.textContent;
-const chapters = document.querySelector('.chapters');
-const chapterButtons = [...chapters.querySelectorAll('button')];
-let guide = document.querySelector('.guide-links [aria-current]');
-function showChapter() {
-  const { form, chat, path, setup } = guide.dataset;
-  const index = video.currentTime >= Number(chat) ? 2 : video.currentTime >= Number(form) ? 1 : 0;
-  const caption = [
-    path || defaultPath,
-    setup,
-    'Dans le chat, demande : « Utilise student-mcp. Qu’est-ce que j’ai à remettre cette semaine ? »'
-  ][index];
-  if (guidePath.textContent === caption) return;
-  guidePath.textContent = caption;
-  for (const button of chapterButtons) button.removeAttribute('aria-current');
-  chapterButtons[index].setAttribute('aria-current', 'step');
-}
-let pendingSeek;
-function playGuide() {
-  video.play().catch(() => { /* Les commandes natives restent disponibles. */ });
-}
-async function jumpTo(seconds) {
-  pendingSeek?.abort();
-  // Sur un serveur sans requêtes HTTP Range, le lecteur reçoit le fichier
-  // entier mais refuse les sauts. Une URL locale rétablit la navigation.
-  if (seconds && video.src.startsWith('http') &&
-      (!video.seekable.length || video.seekable.end(0) < seconds)) {
-    const request = new AbortController();
-    pendingSeek = request;
-    chapters.setAttribute('aria-busy', 'true');
-    try {
-      const response = await fetch(guide.href, { signal: request.signal });
-      if (response.ok) {
-        const blob = await response.blob();
-        if (request.signal.aborted) return;
-        video.src = URL.createObjectURL(blob);
-      }
-    } catch {
-      if (request.signal.aborted) return;
-      // Le lecteur garde sa source initiale si la copie locale est indisponible.
-    } finally {
-      if (pendingSeek === request) {
-        pendingSeek = null;
-        chapters.removeAttribute('aria-busy');
-      }
-    }
-  }
-  video.currentTime = seconds;
-  showChapter();
-  playGuide();
-}
-for (const [index, button] of chapterButtons.entries()) {
-  button.addEventListener('click', () => {
-    jumpTo(Number([0, guide.dataset.form, guide.dataset.chat][index]));
-  });
-}
-video.addEventListener('timeupdate', showChapter);
-chapters.hidden = false;
-
-function selectGuide(link) {
-  pendingSeek?.abort();
-  document.querySelector('input[name="mode"][value="web"]').checked = true;
-  if (guide !== link) {
-    guide.removeAttribute('aria-current');
-    guide = link;
-    guide.setAttribute('aria-current', 'true');
-    video.poster = guide.href.replace(/\.mp4$/, '.webp');
-    if (video.src.startsWith('blob:')) URL.revokeObjectURL(video.src);
-    video.src = guide.href;
-    document.getElementById('guide-name').textContent = `Guide vidéo de ${guide.textContent}`;
-    showChapter();
-  }
-  playGuide();
-}
-for (const link of document.querySelectorAll('.bridge a[data-guide]')) {
-  link.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    selectGuide(document.getElementById(`guide-${link.dataset.guide}`));
-  });
-}
-for (const link of guideLinks) {
-  link.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    selectGuide(link);
-  });
-}
-document.querySelector('.mode-picker').addEventListener('change', () => {
-  pendingSeek?.abort();
-  video.pause();
-});
-document.querySelector('.mode-copy a[href="#questions"]').addEventListener('click', () => {
-  document.querySelector('.answers details').open = true;
-});
 
 if (navigator.clipboard?.writeText) {
   const copy = document.getElementById('copy');
@@ -263,6 +199,6 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'Intersecti
       entrances.unobserve(entry.target);
     }
   });
-  const parts = '.bridge nav, .wrap h2, .wrap > .lead, .tour-intro p, .catalog-intro p, .finder, .portals, .steps, .mode-picker, .mode-copy, .answers, .install-heading img, .install-heading p, .choices';
+  const parts = '.step-copy, .campus-art, .bridge, .mcp-link, .scenarios, .faq-art, .answers, .install-heading img, .choices';
   for (const part of document.querySelectorAll(parts)) entrances.observe(part);
 }

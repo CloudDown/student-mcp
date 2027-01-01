@@ -6,57 +6,53 @@
   <meta name="robots" content="noindex">
   <title>Comparer les versions de student-mcp</title>
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
+  <link rel="stylesheet" href="assets/dm-sans/font.css">
   <style>
-    :root { height: 100%; font: 100%/1.3 system-ui, sans-serif; color: #10244e; background: white; }
+    :root { height: 100%; font: 100%/1.3 "DM Sans", system-ui, sans-serif; color: #10244e; background: white; }
     body { margin: 0; height: 100%; height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
-    header, nav, a { display: flex; align-items: center; justify-content: center; }
-    header { padding: .5rem 2vw; justify-content: space-between; gap: .5rem; }
-    h1 { margin: 0; font-size: 1.1rem; letter-spacing: -.025em; }
-    nav { gap: .3rem; }
-    a { gap: .45rem; color: inherit; text-decoration: none; font-weight: 600; min-height: 2.75rem; padding: 0 1rem; border-radius: 2rem; }
-    a:hover { background: #edf2fa; }
-    a:focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
-    a[aria-current] { color: white; background: #10244e; }
-    nav a::before {
-      content: ""; width: .9rem; height: 1.45rem; border-radius: 2rem;
+    header, nav, a, button, .picker { display: flex; align-items: center; justify-content: center; }
+    header { gap: .75rem; padding: .5rem 1vw; border-bottom: 1px solid #dfe6f3; /* taste-skill-ignore: séparation du bandeau du comparateur */ }
+    h1 { margin: 0; font-size: 1rem; letter-spacing: -.025em; }
+    nav { gap: .125rem; }
+    a, button, select { font-family: inherit; font-size: .875rem; font-weight: 700; color: inherit; cursor: pointer; border: 0; border-radius: .9rem; background: transparent; }
+    a, button { gap: .3rem; text-decoration: none; min-height: 2.75rem; min-width: 2.75rem; padding: 0; }
+    :is(a, button, select):hover { background-color: #edf2fa; }
+    :focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
+    nav a { flex-direction: column; font-size: .75rem; gap: .1rem; padding-block: .2rem; }
+    nav a[aria-current] { color: white; background: #10244e; }
+    nav a::before, .color {
+      content: ""; width: .9rem; height: 1rem; border-radius: 2rem;
       background: var(--banner); border-right: .9rem solid var(--demo);
     }
-    #open { color: #004eaa; min-width: 2.75rem; }
+    .picker { position: relative; background: #f4f7fc; border-radius: 1rem; }
+    select { min-height: 2.75rem; padding-inline: 2.75rem .4rem; width: 13.75rem; }
+    .color { position: absolute; left: .65rem; height: 1.5rem; pointer-events: none; z-index: 1; }
+    #open { color: #004eaa; padding-inline: .5rem; }
     iframe { display: block; width: 100%; height: 100%; min-height: 0; border: 0; }
-    @media (max-width: 66rem) {
-      h1 { position: absolute; clip-path: inset(50%); }
-      nav { flex: 1; }
-      a { flex: 1; padding-inline: .5rem; }
-      #open { flex: none; padding: 0; }
+    @media (max-width: 80rem) { h1 { position: absolute; clip-path: inset(50%); } header { gap: .25rem; } }
+    @media (max-width: 72rem) { nav { display: none; } }
+    @media (max-width: 28rem) {
+      #open { padding: 0; }
       #open span { display: none; }
-    }
-    @media (max-width: 48rem) {
-      header { gap: .2rem; }
-      nav a { display: grid; grid-template-columns: auto auto; align-content: center; font-size: .875rem; gap: .15rem .25rem; padding: 0; border-radius: .75rem; }
-      nav a::before { grid-column: 1 / -1; justify-self: center; width: .8rem; height: .85rem; border-right-width: .8rem; }
-    }
-    @media (max-width: 36rem) {
-      nav a { grid-template-columns: auto; }
-      nav span { display: none; }
+      select { width: min(13.75rem, 96vw - 9rem); padding-left: .5rem; font-size: .8125rem; }
+      .color { display: none; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Versions</h1>
-    <nav aria-label="Comparer les versions">
-      <a href="version-1/index.html" data-layout="commun" style="--banner:#ffda43;--demo:#40dfcd" aria-label="V1 Originale">V1 <span>Originale</span></a>
-      <a href="version-2/index.html" data-layout="commun" style="--banner:#fff0bc;--demo:#b9dfff" aria-label="V2 Vanille">V2 <span>Vanille</span></a>
-      <a href="version-3/index.html" data-layout="commun" style="--banner:#d7ecff;--demo:#ffcca5" aria-label="V3 Ciel">V3 <span>Ciel</span></a>
-      <a href="version-4/index.html" data-layout="commun" style="--banner:#ffe3d4;--demo:#0066cc" aria-label="V4 Pêche">V4 <span>Pêche</span></a>
-      <a href="version-5/index.html" data-layout="commun" style="--banner:#fff0bc;--demo:#b9dfff" aria-label="V5 Vanille actuelle" aria-current="true">V5 <span>Vanille</span></a>
-    </nav>
-    <a id="open" href="version-5/index.html" aria-label="Ouvrir la version sélectionnée">
+    <h1>Palettes</h1>
+    <button id="prev" aria-label="Palette précédente"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="picker"><span class="color"></span><select aria-label="Choisir une palette"></select></div>
+    <button id="next" aria-label="Palette suivante"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></button>
+    <nav aria-label="Comparer les versions"></nav>
+    <a id="open" href="version-14/index.html" aria-label="Ouvrir la version sélectionnée">
       <span>Ouvrir</span>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg>
     </a>
   </header>
-  <iframe src="version-5/index.html" title="Aperçu de student-mcp"></iframe>
+  <iframe allowfullscreen src="version-14/index.html" title="Aperçu de student-mcp"></iframe>
+  <script src="assets/palettes.js?v=20261231-11"></script>
   <script>
     const preview = document.querySelector('iframe');
     const openVersion = document.getElementById('open');
@@ -64,12 +60,12 @@
       openVersion.hash = preview.contentDocument?.location.hash || '';
     });
 
-    // Les versions actuelles partagent la mise en page; garder le repositionnement pour les futures refontes.
+    // Restaurer la position et les choix si la mise en page change.
     function changeLayout(url) {
       const doc = preview.contentDocument;
       const { scrollTop, scrollHeight, clientHeight } = doc.scrollingElement;
       const atEnd = scrollTop + clientHeight >= scrollHeight - 1;
-      const section = [...doc.querySelectorAll('main > section[id]')].findLast(s => s.offsetTop <= scrollTop + 1);
+      const section = [...doc.querySelectorAll('main section[id]:not(.package)')].findLast(s => s.offsetTop <= scrollTop + 1);
       const offset = scrollTop - (section?.offsetTop || 0);
       const hash = doc.location.hash;
       const choices = [...doc.querySelectorAll('input[type="radio"]:checked')].map(input =>
@@ -91,24 +87,50 @@
       preview.contentWindow.location.replace(url);
     }
 
-    for (const link of document.querySelectorAll('nav a')) {
+    const links = palettes.map(palette => {
+      const link = paletteLink(palette);
+      if (link.href === openVersion.href) link.setAttribute('aria-current', 'true');
+      document.querySelector('nav').append(link);
+      return link;
+    });
+    const picker = document.querySelector('select');
+    const swatch = document.querySelector('.color');
+    const fromHash = () => links.find(link => '#' + link.textContent.toLowerCase() === location.hash.toLowerCase());
+    function mark(link) {
+      document.querySelector('nav [aria-current]').removeAttribute('aria-current');
+      link.setAttribute('aria-current', 'true');
+      picker.selectedIndex = links.indexOf(link);
+      swatch.style.cssText = link.style.cssText;
+      openVersion.href = link.href;
+    }
+    function choose(link) {
+      const current = document.querySelector('nav [aria-current]');
+      if (current === link) return;
+      const palette = preview.contentDocument?.getElementById('palette');
+      if (!palette) {
+        preview.src = link.href;
+      } else if (current.dataset.layout === link.dataset.layout && !preview.onload) {
+        switchPaletteStyles(palette, link.href);
+      } else {
+        changeLayout(link.href);
+      }
+      mark(link);
+      location.replace('#' + link.textContent.toLowerCase());
+    }
+    for (const link of links) {
+      picker.add(new Option(link.title));
       link.addEventListener('click', event => {
-        const palette = preview.contentDocument?.getElementById('palette');
-        if (!palette || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        const current = document.querySelector('nav [aria-current]');
-        if (current === link) return;
-        if (current.dataset.layout === link.dataset.layout && !preview.onload) {
-          // Toutes les versions actuelles partagent la mise en page : seule la palette change.
-          palette.href = new URL('palette.css', link.href).href;
-        } else {
-          changeLayout(link.href);
-        }
-        current.removeAttribute('aria-current');
-        link.setAttribute('aria-current', 'true');
-        openVersion.href = link.href;
+        choose(link);
       });
     }
+    picker.onchange = () => choose(links[picker.selectedIndex]);
+    document.getElementById('prev').onclick = () => choose(links.at(picker.selectedIndex - 1));
+    document.getElementById('next').onclick = () => choose(links[(picker.selectedIndex + 1) % links.length]);
+    mark(fromHash() || document.querySelector('nav [aria-current]'));
+    if (preview.src !== openVersion.href) preview.src = openVersion.href;
+    window.addEventListener('hashchange', () => { if (fromHash()) choose(fromHash()); });
   </script>
 </body>
 </html>
